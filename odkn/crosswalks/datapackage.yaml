@@ -1,0 +1,23 @@
+name: lapaz-datos-crosswalks
+title: La Paz Datos — Tablas de Correspondencia XKOS
+resources:
+- name: distritos-a-macrodistritos
+  path: distritos-a-macrodistritos.csv
+  format: csv
+  mediatype: text/csv
+  schema: distritos-a-macrodistritos.schema.json
+- name: codigos-dpa-20101-a-020101
+  path: codigos-dpa-20101-a-020101.csv
+  format: csv
+  mediatype: text/csv
+  schema: codigos-dpa-20101-a-020101.schema.json
+- name: fuentes-gamlp-normalizacion
+  path: fuentes-gamlp-normalizacion.csv
+  format: csv
+  mediatype: text/csv
+  schema: fuentes-gamlp-normalizacion.schema.json
+- name: macrodistritos-variantes-texto
+  path: macrodistritos-variantes-texto.csv
+  format: csv
+  mediatype: text/csv
+  schema: macrodistritos-variantes-texto.schema.json

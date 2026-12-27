@@ -1,0 +1,114 @@
+{
+  "$schema": "https://specs.frictionlessdata.io/schemas/table-schema.json",
+  "missingValues": [
+    ""
+  ],
+  "fields": [
+    {
+      "name": "estacion_id",
+      "type": "string",
+      "description": "Identificador único estable de la estación de monitoreo de calidad del aire en La Paz.",
+      "constraints": {
+        "required": true,
+        "unique": true
+      }
+    },
+    {
+      "name": "estacion_nombre",
+      "type": "string",
+      "description": "Nombre descriptivo de la estación de monitoreo ambiental.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "fuente",
+      "type": "string",
+      "description": "Red u organismo público responsable del monitoreo (GAMLP o SIARH MMAyA).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "lat",
+      "type": "number",
+      "description": "Latitud geográfica WGS84 (EPSG:4326) de la estación en grados decimales.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "lon",
+      "type": "number",
+      "description": "Longitud geográfica WGS84 (EPSG:4326) de la estación en grados decimales.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "macrodistrito_codigo",
+      "type": "string",
+      "description": "Código oficial (1 a 9) del Macrodistrito donde opera o se asigna la estación.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "macrodistrito_nombre",
+      "type": "string",
+      "description": "Nombre canónico del Macrodistrito asignado.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "distrito_codigo",
+      "type": "string",
+      "description": "Código oficial (1 a 23) del Distrito Municipal asignado.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "fecha_min",
+      "type": "date",
+      "description": "Fecha ISO (YYYY-MM-DD) de la primera medición disponible para la estación.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "fecha_max",
+      "type": "date",
+      "description": "Fecha ISO (YYYY-MM-DD) de la última medición disponible para la estación.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "observaciones",
+      "type": "integer",
+      "description": "Número total de registros históricos reales de ICA disponibles para la estación.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "ica_promedio",
+      "type": "number",
+      "description": "Índice de Calidad del Aire (ICA) promedio histórico de la estación.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "ica_ultimo",
+      "type": "number",
+      "description": "Último valor observado del Índice de Calidad del Aire (ICA) en el corte disponible.",
+      "constraints": {
+        "required": true
+      }
+    }
+  ],
+  "primaryKey": "estacion_id"
+}

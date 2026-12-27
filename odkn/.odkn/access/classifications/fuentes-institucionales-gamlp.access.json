@@ -1,0 +1,18 @@
+{
+  "schema_version": "0.4",
+  "concept_id": "classifications/fuentes-institucionales-gamlp",
+  "resources": [
+    {
+      "id": "fuentes-institucionales-gamlp-csv",
+      "access_kind": "tabular-descriptor",
+      "distribution_ref": "classifications/fuentes-institucionales-gamlp.csv",
+      "contract_ref": "classifications/fuentes-institucionales-gamlp.schema.json",
+      "connector_id": "duckdb-tabular",
+      "capabilities": [
+        "select",
+        "filter"
+      ],
+      "max_bytes_hint": 1048576
+    }
+  ]
+}

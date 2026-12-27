@@ -1,0 +1,6 @@
+# Computaciones Sancionadas
+
+* [Cobertura de Observaciones GAMLP por Macrodistrito con Preservación de Residuos 1:0](cobertura-gamlp-macrodistritos.md) - Consulta DuckDB sancionada que cuantifica las observaciones del Anuario GAMLP en los 9 Macrodistritos oficiales preservando explícitamente los 4 residuos 1:0.
+* [Auditoría Territorial de Superficie Geodésica y Agregación de 23 Distritos a 9 Macrodistritos](auditoria-territorial-superficie.md) - Consulta DuckDB sancionada que reconcilia la superficie geodésica corregida de los 9 Macrodistritos frente a la suma de sus 23 Distritos Municipales e indicadores espaciales.
+* [Perfil Ponderado por Días del Índice de Calidad del Aire por Estación](perfil-calidad-aire-estaciones.md) - Consulta DuckDB sancionada que calcula el ICA histórico ponderado por días medidos, el máximo registrado y los meses en categoría Mala para las 3 estaciones de La Paz.
+* [Auditoría de Separación entre Indicadores Municipales (020101) y Contexto Departamental](separacion-municipal-vs-departamental.md) - Consulta DuckDB sancionada que audita la cobertura de fuentes e indicadores federados por nivel territorial sin mezclar cifras departamentales con el núcleo municipal 020101.

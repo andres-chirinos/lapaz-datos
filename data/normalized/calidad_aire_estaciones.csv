@@ -1,0 +1,4 @@
+estacion_id,estacion_nombre,fuente,lat,lon,macrodistrito_codigo,macrodistrito_nombre,distrito_codigo,fecha_min,fecha_max,observaciones,ica_promedio,ica_ultimo
+lpz-garaje-municipal,Garaje Municipal,Red MoniCA — GAMLP,-16.4977984,-68.1336858,7,Centro,1,2025-07-29,2026-06-26,12747,41.97,97.37
+lpz-hospital-los-pinos,Hospital Los Pinos,Red MoniCA — GAMLP,-16.5424872,-68.0716009,5,Sur,18,2025-06-13,2026-06-26,8901,57.96,80.0
+lpz-siarh-zona-sur,La Paz (SIARH),SIARH — MMAyA,-16.544536,-68.018835,5,Sur,19,2016-01-01,2025-12-29,2823,60.4,22.0

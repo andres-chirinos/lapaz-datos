@@ -1,0 +1,25 @@
+{
+  "checked_at": "2026-12-27T03:49:49Z",
+  "concept_id": "crosswalks/macrodistritos-variantes-texto",
+  "distributions": [
+    {
+      "observed_profile": {
+        "byte_size": 1486,
+        "checks": [
+          {
+            "affected_count": 0,
+            "rule_id": "crosswalk-integrity",
+            "severity": "info",
+            "status": "pass"
+          }
+        ],
+        "profiled_at": "2026-12-27T03:49:49Z",
+        "row_count": 24
+      },
+      "target_ref": "crosswalks/macrodistritos-variantes-texto.csv",
+      "target_sha256": "ee61b5e9bc50dd95dc6004fc000e2f1bf9734b0768a7bbfa2879be99c7c086ec"
+    }
+  ],
+  "evidence_class": "observed_attestation",
+  "status": "ok"
+}

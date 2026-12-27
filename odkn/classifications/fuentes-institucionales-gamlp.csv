@@ -1,0 +1,17 @@
+code,label,parent_code,valid_from,valid_to,notes
+GAMLP,Gobierno Autónomo Municipal de La Paz,,2023-09-20,,Entidad matriz municipal (código paraguas para dependencias GAMLP).
+GAMLP-EMAVERDE,"Empresa Municipal de Áreas Verdes, Parques y Forestación",GAMLP,2023-09-20,,Mencionada en 1 serie del catálogo GAMLP (incluyendo coautorías divididas por '+').
+GAMLP-EMAVIAS,Empresa Municipal de Asfaltos y Vías,GAMLP,2023-09-20,,Mencionada en 2 series del catálogo GAMLP (incluyendo coautorías divididas por '+').
+GAMLP-SIREMU,Sistema de Regulación y Supervisión Municipal,GAMLP,2023-09-20,,Mencionada en 6 series del catálogo GAMLP (incluyendo coautorías divididas por '+').
+GAMLP-SMCT,Secretaría Municipal de Culturas y Turismo,GAMLP,2023-09-20,,Mencionada en 5 series del catálogo GAMLP (incluyendo coautorías divididas por '+').
+GAMLP-SMDE,Secretaría Municipal de Desarrollo Económico,GAMLP,2023-09-20,,Mencionada en 2 series del catálogo GAMLP (incluyendo coautorías divididas por '+').
+GAMLP-SMEDS,Secretaría Municipal de Educación y Desarrollo Social,GAMLP,2023-09-20,,Mencionada en 1 serie del catálogo GAMLP (incluyendo coautorías divididas por '+').
+GAMLP-SMGAER,Secretaría Municipal de Gestión Ambiental y Energías Renovables,GAMLP,2023-09-20,,Mencionada en 5 series del catálogo GAMLP (incluyendo coautorías divididas por '+').
+GAMLP-SMGIR,Secretaría Municipal de Gestión Integral de Riesgos,GAMLP,2023-09-20,,Mencionada en 1 serie del catálogo GAMLP (incluyendo coautorías divididas por '+').
+GAMLP-SMIP,Secretaría Municipal de Infraestructura Pública,GAMLP,2023-09-20,,Mencionada en 6 series del catálogo GAMLP (incluyendo coautorías divididas por '+').
+GAMLP-SMMSC,Secretaría Municipal de Movilidad y Seguridad Ciudadana,GAMLP,2023-09-20,,Mencionada en 5 series del catálogo GAMLP (incluyendo coautorías divididas por '+').
+GAMLP-SMP,Secretaría Municipal de Planificación,GAMLP,2023-09-20,,Mencionada en 19 series del catálogo GAMLP (incluyendo coautorías divididas por '+').
+GAMLP-SMSD,Secretaría Municipal de Salud y Deportes,GAMLP,2023-09-20,,Mencionada en 2 series del catálogo GAMLP (incluyendo coautorías divididas por '+').
+GAMLP-SUBALCALDIAS,Subalcaldías,GAMLP,2023-09-20,,Mencionada en 1 serie del catálogo GAMLP (incluyendo coautorías divididas por '+').
+INE,Instituto Nacional de Estadística,,2023-09-20,,Mencionada en 8 series del catálogo GAMLP (incluyendo coautorías divididas por '+').
+UDAPE,Unidad de Análisis de Políticas Sociales y Económicas,,2023-09-20,,Mencionada en 2 series del catálogo GAMLP (incluyendo coautorías divididas por '+').

@@ -1,0 +1,80 @@
+---
+import '../styles/editorial.css';
+import SearchDialog from '../components/SearchDialog.astro';
+
+interface Props {
+  title: string;
+  description: string;
+  activeNav: 'resumen' | 'indicadores' | 'territorio' | 'datos';
+}
+
+const { title, description, activeNav } = Astro.props;
+const rawBase = import.meta.env.BASE_URL || '/lapaz-datos/';
+const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
+---
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%231D4E6E'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='Georgia,serif' font-size='14' font-weight='700' fill='%23FAFAF8'%3ELP%3C/text%3E%3C/svg%3E"
+    />
+    <title>{title} — La Paz</title>
+  </head>
+  <body data-base={base}>
+    <a class="sr-only skip-link" href="#contenido">Ir al contenido principal</a>
+
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="site-brand" href={base}>
+          <span class="brand-title">La Paz</span>
+          <span class="brand-sub">Municipio de Nuestra Señora de La Paz</span>
+        </a>
+
+        <nav class="site-nav" aria-label="Navegación principal">
+          <a href={base} aria-current={activeNav === 'resumen' ? 'page' : undefined}>Resumen</a>
+          <a href={`${base}indicadores/`} aria-current={activeNav === 'indicadores' ? 'page' : undefined}>Indicadores</a>
+          <a href={`${base}territorio/`} aria-current={activeNav === 'territorio' ? 'page' : undefined}>Territorio</a>
+          <span class="nav-divider" aria-hidden="true"></span>
+          <a href={`${base}datos/`} aria-current={activeNav === 'datos' ? 'page' : undefined}>Datos</a>
+        </nav>
+
+        <button
+          type="button"
+          id="nav-search-btn"
+          class="search-trigger"
+          command="show-modal"
+          commandfor="search-dialog"
+          aria-label="Buscar indicadores, territorios y fuentes"
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <line x1="16.65" y1="16.65" x2="21" y2="21" />
+          </svg>
+          <span>Buscar</span>
+          <kbd class="search-kbd">⌘K</kbd>
+        </button>
+      </div>
+    </header>
+
+    <main id="contenido">
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer-inner">
+        <span>Municipio de Nuestra Señora de La Paz · Datos públicos municipales y contexto estadístico oficial</span>
+        <span>Fuentes: GAMLP, INE, SNIS, Ministerio Público, Órgano Judicial, SEPREC, ASFI y Red MoniCA · CC-BY-4.0</span>
+      </div>
+    </footer>
+
+    <SearchDialog />
+    <script>
+      import '../scripts/search.js';
+    </script>
+  </body>
+</html>

@@ -1,0 +1,24 @@
+code,label,parent_code,subalcaldia,tipo,superficie_ha,valid_from,valid_to,notes
+1,Distrito 1,7,Centro,Urbano,204.9,2016-01-01,,Ley Municipal Autonómica 166/2016; Macrodistrito Centro (Centro).
+2,Distrito 2,7,Centro,Urbano,266.86,2016-01-01,,Ley Municipal Autonómica 166/2016; Macrodistrito Centro (Centro).
+3,Distrito 3,1,Cotahuma,Urbano,236.42,2016-01-01,,Ley Municipal Autonómica 166/2016; Macrodistrito Cotahuma (Cotahuma).
+4,Distrito 4,1,Cotahuma,Urbano,1247.9,2016-01-01,,Ley Municipal Autonómica 166/2016; Macrodistrito Cotahuma (Cotahuma).
+5,Distrito 5,1,Cotahuma,Urbano,158.09,2016-01-01,,Ley Municipal Autonómica 166/2016; Macrodistrito Cotahuma (Cotahuma).
+6,Distrito 6,1,Cotahuma,Urbano,128.95,2016-01-01,,Ley Municipal Autonómica 166/2016; Macrodistrito Cotahuma (Cotahuma).
+7,Distrito 7,2,Max Paredes,Urbano,157.89,2016-01-01,,Ley Municipal Autonómica 166/2016; Macrodistrito Max Paredes (Max Paredes).
+8,Distrito 8,2,Max Paredes,Urbano,160.64,2016-01-01,,Ley Municipal Autonómica 166/2016; Macrodistrito Max Paredes (Max Paredes).
+9,Distrito 9,2,Max Paredes,Urbano,281.47,2016-01-01,,Ley Municipal Autonómica 166/2016; Macrodistrito Max Paredes (Max Paredes).
+10,Distrito 10,2,Max Paredes,Urbano,691.41,2016-01-01,,Ley Municipal Autonómica 166/2016; Macrodistrito Max Paredes (Max Paredes).
+11,Distrito 11,3,Periférica,Urbano,826.92,2016-01-01,,Ley Municipal Autonómica 166/2016; Macrodistrito Periférica (Periférica).
+12,Distrito 12,3,Periférica,Urbano,343.64,2016-01-01,,Ley Municipal Autonómica 166/2016; Macrodistrito Periférica (Periférica).
+13,Distrito 13,3,Periférica,Urbano,556.08,2016-01-01,,Ley Municipal Autonómica 166/2016; Macrodistrito Periférica (Periférica).
+14,Distrito 14,4,San Antonio,Urbano,229.32,2016-01-01,,Ley Municipal Autonómica 166/2016; Macrodistrito San Antonio (San Antonio).
+15,Distrito 15,4,San Antonio,Urbano,153.16,2016-01-01,,Ley Municipal Autonómica 166/2016; Macrodistrito San Antonio (San Antonio).
+16,Distrito 16,4,San Antonio,Urbano,419.55,2016-01-01,,Ley Municipal Autonómica 166/2016; Macrodistrito San Antonio (San Antonio).
+17,Distrito 17,4,San Antonio,Urbano,423.11,2016-01-01,,Ley Municipal Autonómica 166/2016; Macrodistrito San Antonio (San Antonio).
+18,Distrito 18,5,Calacoto,Urbano,2305.23,2016-01-01,,Ley Municipal Autonómica 166/2016; Macrodistrito Sur (Calacoto).
+19,Distrito 19,5,Ovejuyo,Urbano,1167.72,2016-01-01,,Ley Municipal Autonómica 166/2016; Macrodistrito Sur (Ovejuyo).
+20,Distrito 20,6,Mallasa,Urbano,3622.74,2016-01-01,,Ley Municipal Autonómica 166/2016; Macrodistrito Mallasa (Mallasa).
+21,Distrito 21,5,Obrajes,Urbano,1311.82,2016-01-01,,Ley Municipal Autonómica 166/2016; Macrodistrito Sur (Obrajes).
+22,Distrito 22,8,Hampaturi,Rural,46332.66,2016-01-01,,Ley Municipal Autonómica 166/2016; Macrodistrito Hampaturi (Hampaturi).
+23,Distrito 23,9,Zongo,Rural,241612.65,2016-01-01,,Ley Municipal Autonómica 166/2016; Macrodistrito Zongo (Zongo).

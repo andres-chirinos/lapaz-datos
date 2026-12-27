@@ -1,0 +1,18 @@
+{
+  "schema_version": "0.4",
+  "concept_id": "datasets/calidad-aire-mensual",
+  "resources": [
+    {
+      "id": "calidad-aire-mensual-csv",
+      "access_kind": "tabular-descriptor",
+      "distribution_ref": "datasets/calidad_aire_mensual.csv",
+      "contract_ref": "datasets/calidad-aire-mensual.schema.json",
+      "connector_id": "duckdb-tabular",
+      "capabilities": [
+        "select",
+        "filter"
+      ],
+      "max_bytes_hint": 1048576
+    }
+  ]
+}

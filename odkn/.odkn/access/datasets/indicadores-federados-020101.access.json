@@ -1,0 +1,18 @@
+{
+  "schema_version": "0.4",
+  "concept_id": "datasets/indicadores-federados-020101",
+  "resources": [
+    {
+      "id": "indicadores-federados-020101-csv",
+      "access_kind": "tabular-descriptor",
+      "distribution_ref": "datasets/federado_indicadores.csv",
+      "contract_ref": "datasets/indicadores-federados-020101.schema.json",
+      "connector_id": "duckdb-tabular",
+      "capabilities": [
+        "select",
+        "filter"
+      ],
+      "max_bytes_hint": 1048576
+    }
+  ]
+}

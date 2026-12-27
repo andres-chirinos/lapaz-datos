@@ -1,0 +1,83 @@
+apiVersion: v3.2.0
+kind: DataContract
+id: territorio-macrodistritos-v1
+name: Indicadores y Superficie Geodésica de los 9 Macrodistritos de La Paz
+version: 1.0.0
+status: active
+domain: territorio
+dataProduct: lapaz-datos-020101
+schema:
+- name: territorio-macrodistritos
+  physicalType: csv
+  description: Resumen territorial de los 9 Macrodistritos oficiales de Nuestra Señora de La Paz con superficie geodésica WGS84 corregida y agregaciones espaciales federadas.
+  properties:
+  - name: macrodistrito_codigo
+    logicalType: string
+    required: true
+    description: Código oficial del Macrodistrito de Nuestra Señora de La Paz (1 a 9).
+    primaryKey: true
+  - name: macrodistrito_nombre
+    logicalType: string
+    required: true
+    description: Nombre canónico en español del Macrodistrito.
+  - name: tipo
+    logicalType: string
+    required: true
+    description: Clasificación territorial del Macrodistrito (Urbano o Rural).
+  - name: superficie_ha
+    logicalType: number
+    required: true
+    description: Superficie geodésica real en hectáreas calculada sobre polígono WGS84 sin simplificar (corrige Sur).
+  - name: superficie_ha_raw
+    logicalType: number
+    required: true
+    description: Atributo ha bruto reportado en la capa WFS lapaz:macrodistritos_2020.
+  - name: num_distritos
+    logicalType: integer
+    required: true
+    description: Cantidad de distritos municipales (Ley 166/2016) contenidos en el Macrodistrito.
+  - name: poblacion_reciente
+    logicalType: integer
+    required: true
+    description: Población más reciente agregada por Macrodistrito según series municipales vigentes.
+  - name: robos_2025
+    logicalType: integer
+    required: true
+    description: Número de hechos de robo 2025 del Ministerio Público asignados por punto en polígono.
+  - name: empresas_seprec
+    logicalType: integer
+    required: true
+    description: Cantidad de unidades económicas formales SEPREC geolocalizadas en el Macrodistrito.
+  - name: puntos_financieros_asfi
+    logicalType: integer
+    required: true
+    description: Cantidad de puntos de atención financiera ASFI geolocalizados en el Macrodistrito.
+  - name: estaciones_combustible
+    logicalType: integer
+    required: true
+    description: Cantidad de estaciones de servicio ANH geolocalizadas dentro del Macrodistrito.
+  - name: estaciones_teleferico
+    logicalType: integer
+    required: true
+    description: Cantidad de estaciones de Mi Teleférico cubiertas por el polígono del Macrodistrito.
+  - name: oficinas_justicia
+    logicalType: integer
+    required: true
+    description: Cantidad de oficinas geolocalizadas de atención y justicia (OBS-OJ/FELCV) en el Macrodistrito.
+  - name: ofertas_inmobiliarias
+    logicalType: integer
+    required: true
+    description: Cantidad de ofertas inmobiliarias activas (inmobiliaria-bo) geolocalizadas en el Macrodistrito.
+  - name: precio_m2_venta_usd_mediana
+    logicalType: number
+    required: false
+    description: Mediana del precio de venta por metro cuadrado en dólares estadounidenses (USD/m²).
+  - name: estaciones_aire
+    logicalType: integer
+    required: true
+    description: Cantidad de estaciones verificadas de monitoreo de calidad del aire asignadas al Macrodistrito.
+slaProperties:
+- property: freshness
+  value: P7D
+  unit: ISO8601
+  description: Refresco automatizado semanal mediante GitHub Actions con preservación transaccional de instantáneas normalizadas.

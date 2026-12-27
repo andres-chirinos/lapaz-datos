@@ -1,0 +1,156 @@
+{
+  "$schema": "https://specs.frictionlessdata.io/schemas/table-schema.json",
+  "missingValues": [
+    ""
+  ],
+  "fields": [
+    {
+      "name": "serie_id",
+      "type": "string",
+      "description": "Identificador canónico estable de la serie normalizada del Anuario Estadístico GAMLP.",
+      "constraints": {
+        "required": true,
+        "unique": true
+      }
+    },
+    {
+      "name": "codigo_tabla",
+      "type": "string",
+      "description": "Código jerárquico oficial del cuadro CSV del Anuario Estadístico Municipal.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "dab_id_actual",
+      "type": "integer",
+      "description": "Identificador numérico del recurso descargado en la edición vigente del portal GAMLP.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "dab_anr_id",
+      "type": "integer",
+      "description": "Identificador de la edición del Anuario Estadístico utilizada (4 vigente o 3 respaldo).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "dab_id_ref_anr2",
+      "type": "integer",
+      "description": "Identificador histórico dab_id en la edición anr=2 para trazabilidad con datos-abiertos-lapaz.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "titulo",
+      "type": "string",
+      "description": "Título normalizado de la serie estadística y cobertura temporal declarada.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "categoria_id",
+      "type": "integer",
+      "description": "Código entero (1 a 9) de la categoría temática canónica del GAMLP tras reclasificación.",
+      "constraints": {
+        "required": true,
+        "minimum": 1,
+        "maximum": 9
+      }
+    },
+    {
+      "name": "categoria_nombre",
+      "type": "string",
+      "description": "Nombre oficial en español de la categoría temática asignada.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "fuente_raw",
+      "type": "string",
+      "description": "Cadena textual original de la fuente institucional declarada en el catálogo GAMLP.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "fuente_codigo",
+      "type": "string",
+      "description": "Código institucional normalizado (coautorías unidas con '+'; desagregables vía crosswalk).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "fuente_nombre",
+      "type": "string",
+      "description": "Nombre institucional completo correspondiente al código normalizado.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "anio_min",
+      "type": "integer",
+      "description": "Primer año con observaciones registradas en la serie normalizada.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "anio_max",
+      "type": "integer",
+      "description": "Último año con observaciones registradas en la serie normalizada.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "nivel_territorial",
+      "type": "string",
+      "description": "Granularidad territorial predominante de la serie estadística.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "unidad",
+      "type": "string",
+      "description": "Unidad de medida canónica del indicador principal de la serie.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "filas",
+      "type": "integer",
+      "description": "Cantidad de filas de observaciones normalizadas emitidas para la serie.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "url_descarga",
+      "type": "string",
+      "description": "URL pública del servicio proxy del GAMLP empleada para descargar la serie.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "notas_calidad",
+      "type": "string",
+      "description": "Anotaciones de auditoría sobre correcciones de encabezado, categoría o cobertura.",
+      "constraints": {
+        "required": false
+      }
+    }
+  ],
+  "primaryKey": "serie_id"
+}

@@ -1,0 +1,18 @@
+{
+  "schema_version": "0.4",
+  "concept_id": "datasets/territorio-macrodistritos",
+  "resources": [
+    {
+      "id": "territorio-macrodistritos-csv",
+      "access_kind": "tabular-descriptor",
+      "distribution_ref": "datasets/territorio_macrodistritos.csv",
+      "contract_ref": "datasets/territorio-macrodistritos.schema.json",
+      "connector_id": "duckdb-tabular",
+      "capabilities": [
+        "select",
+        "filter"
+      ],
+      "max_bytes_hint": 1048576
+    }
+  ]
+}

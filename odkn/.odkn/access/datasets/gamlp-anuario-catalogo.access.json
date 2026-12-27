@@ -1,0 +1,18 @@
+{
+  "schema_version": "0.4",
+  "concept_id": "datasets/gamlp-anuario-catalogo",
+  "resources": [
+    {
+      "id": "gamlp-anuario-catalogo-csv",
+      "access_kind": "tabular-descriptor",
+      "distribution_ref": "datasets/gamlp_catalogo.csv",
+      "contract_ref": "datasets/gamlp-anuario-catalogo.schema.json",
+      "connector_id": "duckdb-tabular",
+      "capabilities": [
+        "select",
+        "filter"
+      ],
+      "max_bytes_hint": 1048576
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "schema_version": "0.4",
+  "concept_id": "crosswalks/fuentes-gamlp-normalizacion",
+  "resources": [
+    {
+      "id": "fuentes-gamlp-normalizacion-csv",
+      "access_kind": "tabular-descriptor",
+      "distribution_ref": "crosswalks/fuentes-gamlp-normalizacion.csv",
+      "contract_ref": "crosswalks/fuentes-gamlp-normalizacion.schema.json",
+      "connector_id": "duckdb-tabular",
+      "capabilities": [
+        "select",
+        "filter"
+      ],
+      "max_bytes_hint": 1048576
+    }
+  ]
+}

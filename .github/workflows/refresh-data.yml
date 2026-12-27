@@ -1,0 +1,100 @@
+name: Refrescar Datos Abiertos de La Paz
+
+on:
+  schedule:
+    - cron: "0 7 * * 1" # Semanal: lunes 07:00 UTC (03:00 hora Bolivia)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-data
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    name: Refrescar instantáneas, regenerar ODKN y validar
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Clonar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar uv y Python 3.12
+        uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Instalar dependencias Python
+        run: uv sync --frozen
+
+      - name: Refrescar datos upstream de forma secuencial y tolerante a fallos
+        run: uv run lapaz-datos refresh --polite-delay 0.4 --keep-snapshot-on-error
+
+      - name: Regenerar paquete federado ODKN v0.4 / OKF v0.3
+        run: uv run lapaz-datos build-odkn
+
+      - name: Rechazar symlinks en odkn/ y data/
+        run: |
+          set -euo pipefail
+          symlinks="$(find odkn data -type l 2>/dev/null || true)"
+          if [ -n "$symlinks" ]; then
+            echo "::error::Symlinks no permitidos en odkn/ o data/: $symlinks"
+            exit 1
+          fi
+
+      - name: Validar los 5 gates estrictos ODKN / OKF antes de confirmar cambios
+        env:
+          OKF_VALIDATE_URL: https://raw.githubusercontent.com/andres-chirinos/odkn/a63cb2eff6d21aaf8b63097cb68f103c9e1c7167/skills/okf-generate/scripts/validate.py
+          OKF_VALIDATE_SHA256: 7f92df7d6a2118a5b7e5c388aa97de48f6ad31b942abc9e2fc7d344830661f49
+        run: |
+          set -euo pipefail
+          curl -fsSL "$OKF_VALIDATE_URL" -o "$RUNNER_TEMP/validate.py"
+          printf '%s  %s\n' "$OKF_VALIDATE_SHA256" "$RUNNER_TEMP/validate.py" | sha256sum -c -
+          uv run python "$RUNNER_TEMP/validate.py" --strict odkn
+          OUT="$(uv run odkn validate --strict --check-crosswalk --json odkn)"
+          echo "$OUT"
+          test "$OUT" = "[]"
+          uv run odkn schema-index --check odkn
+          rm -rf "$RUNNER_TEMP/odkn_copy"
+          cp -R odkn "$RUNNER_TEMP/odkn_copy"
+          uv run odkn profile "$RUNNER_TEMP/odkn_copy" --strict --json > "$RUNNER_TEMP/odkn_profile.json"
+          uv run python -c '
+          import json, os
+          with open(os.path.join(os.environ["RUNNER_TEMP"], "odkn_profile.json"), encoding="utf-8") as fh:
+              data = json.load(fh)
+          hb = data["run_heartbeat"]
+          print("profile_heartbeat:", hb)
+          assert hb["concepts_checked"] > 0, hb
+          assert hb["drifted_count"] == 0, hb
+          assert hb["error_count"] == 0, hb
+          '
+          rm -f "$RUNNER_TEMP/lapaz-datos-odkn.tar.gz"
+          uv run odkn pack odkn -o "$RUNNER_TEMP/lapaz-datos-odkn.tar.gz"
+          uv run odkn verify --all --min-trust discovery "$RUNNER_TEMP/lapaz-datos-odkn.tar.gz" > "$RUNNER_TEMP/odkn_verify.json"
+          uv run python -c '
+          import json, os
+          with open(os.path.join(os.environ["RUNNER_TEMP"], "odkn_verify.json"), encoding="utf-8") as fh:
+              items = json.load(fh)
+          all_ok = all(x.get("ok") for x in items)
+          print(f"verified_concepts: {len(items)}, all_ok: {all_ok}")
+          assert len(items) > 0 and all_ok
+          '
+
+      - name: Confirmar y publicar instantáneas actualizadas (solo data/ y odkn/)
+        if: ${{ github.ref == 'refs/heads/main' }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- data/ odkn/
+          if git diff --cached --quiet -- data/normalized/ data/geo/ data/manifest.json odkn/; then
+            echo "Sin cambios nuevos en data/ ni odkn/."
+            git reset --quiet -- data/ odkn/
+            exit 0
+          fi
+          git commit -m "data(refresh): actualizar instantáneas normalizadas y paquete ODKN"
+          git push origin HEAD:main

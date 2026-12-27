@@ -1,0 +1,14 @@
+.agents/
+dashboard/public/data/
+dashboard/dist/
+dashboard/.astro/
+dashboard/test-results/
+dashboard/playwright-report/
+node_modules/
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+*.py[cod]
+.ruff_cache/
+*.tar.gz

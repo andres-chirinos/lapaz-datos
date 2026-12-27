@@ -1,0 +1,165 @@
+name: CI — ODKN, Datos y Explorador
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  validate-odkn-and-python:
+    name: Validar ODKN v0.4 / OKF v0.3 y pruebas Python
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Clonar repositorio
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Configurar uv y Python 3.12
+        uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Instalar dependencias Python
+        run: uv sync --frozen
+
+      - name: Rechazar symlinks en odkn/ y data/
+        run: |
+          set -euo pipefail
+          symlinks="$(find odkn data -type l 2>/dev/null || true)"
+          if [ -n "$symlinks" ]; then
+            echo "::error::Symlinks no permitidos en odkn/ o data/: $symlinks"
+            exit 1
+          fi
+
+      - name: Descargar y verificar validador OKF v0.3 fijado
+        env:
+          OKF_VALIDATE_URL: https://raw.githubusercontent.com/andres-chirinos/odkn/a63cb2eff6d21aaf8b63097cb68f103c9e1c7167/skills/okf-generate/scripts/validate.py
+          OKF_VALIDATE_SHA256: 7f92df7d6a2118a5b7e5c388aa97de48f6ad31b942abc9e2fc7d344830661f49
+        run: |
+          set -euo pipefail
+          curl -fsSL "$OKF_VALIDATE_URL" -o "$RUNNER_TEMP/validate.py"
+          printf '%s  %s\n' "$OKF_VALIDATE_SHA256" "$RUNNER_TEMP/validate.py" | sha256sum -c -
+
+      - name: Gate 1 — Validación estricta OKF v0.3
+        run: uv run python "$RUNNER_TEMP/validate.py" --strict odkn
+
+      - name: Gate 2 — Validación estricta ODKN v0.4 y crosswalks (exige [])
+        run: |
+          set -euo pipefail
+          OUT="$(uv run odkn validate --strict --check-crosswalk --json odkn)"
+          echo "$OUT"
+          test "$OUT" = "[]"
+
+      - name: Gate 3 — Verificar índice Contract-First de variables
+        run: uv run odkn schema-index --check odkn
+
+      - name: Gate 4 — Perfilado estricto offline sobre copia temporal
+        run: |
+          set -euo pipefail
+          rm -rf "$RUNNER_TEMP/odkn_copy"
+          cp -R odkn "$RUNNER_TEMP/odkn_copy"
+          uv run odkn profile "$RUNNER_TEMP/odkn_copy" --strict --json > "$RUNNER_TEMP/odkn_profile.json"
+          uv run python -c '
+          import json, os
+          with open(os.path.join(os.environ["RUNNER_TEMP"], "odkn_profile.json"), encoding="utf-8") as fh:
+              data = json.load(fh)
+          hb = data["run_heartbeat"]
+          print("profile_heartbeat:", hb)
+          assert hb["concepts_checked"] > 0, hb
+          assert hb["drifted_count"] == 0, hb
+          assert hb["error_count"] == 0, hb
+          '
+
+      - name: Gate 5 — Empaquetar y verificar offline el bundle ODKN
+        run: |
+          set -euo pipefail
+          rm -f "$RUNNER_TEMP/lapaz-datos-odkn.tar.gz"
+          uv run odkn pack odkn -o "$RUNNER_TEMP/lapaz-datos-odkn.tar.gz"
+          uv run odkn verify --all --min-trust discovery "$RUNNER_TEMP/lapaz-datos-odkn.tar.gz" > "$RUNNER_TEMP/odkn_verify.json"
+          uv run python -c '
+          import json, os
+          with open(os.path.join(os.environ["RUNNER_TEMP"], "odkn_verify.json"), encoding="utf-8") as fh:
+              items = json.load(fh)
+          all_ok = all(x.get("ok") for x in items)
+          print(f"verified_concepts: {len(items)}, all_ok: {all_ok}")
+          assert len(items) > 0 and all_ok
+          '
+
+      - name: Ejecutar pruebas unitarias y de integración Python
+        run: uv run pytest tests/ --ignore=tests/e2e -v
+
+  build-and-test-explorer:
+    name: Compilar Astro 5 y verificar Playwright (offline + accesibilidad)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Clonar repositorio
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: dashboard/package-lock.json
+
+      - name: Instalar dependencias del explorador
+        working-directory: dashboard
+        run: npm ci
+
+      - name: Compilar sitio estático Astro 5 (100% offline)
+        working-directory: dashboard
+        env:
+          ASTRO_TELEMETRY_DISABLED: "1"
+          SITE_URL: https://andres-chirinos.github.io
+          BASE_PATH: /${{ github.event.repository.name }}/
+        run: npm run build
+
+      - name: Verificar sincronización estrictamente read-only sobre odkn/ y data/
+        run: |
+          set -euo pipefail
+          git diff --exit-code -- odkn/ data/
+          status="$(git status --porcelain -- odkn/ data/)"
+          if [ -n "$status" ]; then
+            echo "::error::Se detectaron archivos modificados o sin seguimiento en odkn/ o data/:"
+            echo "$status"
+            exit 1
+          fi
+
+      - name: Verificar paridad de publicación de odkn/ y .nojekyll en dashboard/dist/
+        run: |
+          set -euo pipefail
+          rm -rf dashboard/dist/odkn
+          cp -R odkn dashboard/dist/odkn
+          touch dashboard/dist/.nojekyll
+          test -f dashboard/dist/.nojekyll
+          test -f dashboard/dist/odkn/index.md
+          test -d dashboard/dist/odkn/.odkn/access
+          test -d dashboard/dist/odkn/.odkn/policy
+          test -d dashboard/dist/odkn/.odkn/drift
+          diff -rq odkn dashboard/dist/odkn
+
+      - name: Instalar Chromium de Playwright
+        working-directory: dashboard
+        run: npx playwright install --with-deps chromium
+
+      - name: Ejecutar pruebas Playwright del explorador editorial
+        working-directory: dashboard
+        env:
+          PLAYWRIGHT_SKIP_BUILD: "1"
+          BASE_PATH: /${{ github.event.repository.name }}/
+        run: npm run test:e2e

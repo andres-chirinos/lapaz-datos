@@ -1,0 +1,120 @@
+{
+  "$schema": "https://specs.frictionlessdata.io/schemas/table-schema.json",
+  "missingValues": [
+    ""
+  ],
+  "fields": [
+    {
+      "name": "fuente_id",
+      "type": "string",
+      "description": "Identificador canónico de la fuente federada en el catálogo del ecosistema datos-bo.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "fuente_nombre",
+      "type": "string",
+      "description": "Nombre legible en español de la fuente estadística o repositorio federado.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "tema",
+      "type": "string",
+      "description": "Eje temático sectorial del indicador (Demografía, Salud, Seguridad, Economía, Vivienda, etc.).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "indicador",
+      "type": "string",
+      "description": "Descripción clara del indicador o medida agregada para La Paz.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "anio",
+      "type": "integer",
+      "description": "Año calendario de referencia del indicador.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "periodo",
+      "type": "string",
+      "description": "Etiqueta de corte o periodicidad del registro (anual, corte_2025, corte_2026, etc.).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "nivel_territorial",
+      "type": "string",
+      "description": "Ámbito territorial explícito (municipal, macrodistrito, departamental o nacional).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "macrodistrito_codigo",
+      "type": "string",
+      "description": "Código oficial del Macrodistrito (1 a 9) cuando el indicador está desagregado por zona.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "distrito_codigo",
+      "type": "string",
+      "description": "Código oficial del Distrito Municipal (1 a 23) cuando existe desagregación distrital.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "desagregacion",
+      "type": "string",
+      "description": "Categoría o estrato analítico de la fila (sexo, modalidad, sector, grupo, total, etc.).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "valor",
+      "type": "number",
+      "description": "Valor numérico normalizado del indicador.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "unidad",
+      "type": "string",
+      "description": "Unidad de medida del indicador.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "repositorio",
+      "type": "string",
+      "description": "Identificador del repositorio público de procedencia en GitHub.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "url_fuente",
+      "type": "string",
+      "description": "URL pública verificada de la fuente de datos o paquete de origen.",
+      "constraints": {
+        "required": true
+      }
+    }
+  ]
+}

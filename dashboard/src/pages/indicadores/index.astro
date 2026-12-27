@@ -1,0 +1,175 @@
+---
+import fs from 'node:fs';
+import path from 'node:path';
+import EditorialLayout from '../../layouts/EditorialLayout.astro';
+import PageHeader from '../../components/PageHeader.astro';
+
+const metaPath = path.resolve(process.cwd(), 'public', 'data', 'meta.json');
+const meta = JSON.parse(fs.readFileSync(metaPath, 'utf8'));
+const fmtInt = (n: number) => new Intl.NumberFormat('es-BO', { maximumFractionDigits: 0 }).format(n);
+---
+<EditorialLayout
+  title="Indicadores"
+  description={`Exploración interactiva de las ${fmtInt(meta.totales.seriesGamlp)} series del Anuario Estadístico Municipal del GAMLP e indicadores sectoriales de La Paz.`}
+  activeNav="indicadores"
+>
+  <PageHeader
+    title="Indicadores"
+    subtitle={`Exploración interactiva de las ${fmtInt(meta.totales.seriesGamlp)} series del Anuario Municipal y de los indicadores sectoriales de salud, economía, seguridad, vivienda, educación y ambiente.`}
+    source="GAMLP, INE, SNIS, SERECÍ, SEPREC, ASFI, Ministerio Público, Órgano Judicial, ANH y Mi Teleférico"
+    updatedAt={`Corte ${meta.fechaCorte}`}
+  />
+
+  <div class="tab-bar" role="tablist" aria-label="Bloques de indicadores" id="indicadores-tabs">
+    <button type="button" role="tab" id="tab-ind-anuario" aria-selected="true" aria-controls="panel-ind-anuario" data-panel="anuario">Anuario</button>
+    <button type="button" role="tab" id="tab-ind-federados" aria-selected="false" aria-controls="panel-ind-federados" data-panel="federados" tabindex="-1">Federados</button>
+    <button type="button" role="tab" id="tab-ind-contexto" aria-selected="false" aria-controls="panel-ind-contexto" data-panel="contexto" tabindex="-1">Contexto</button>
+  </div>
+
+  <!-- Panel 1: Anuario GAMLP (9 categorías, 60 series) -->
+  <div id="panel-ind-anuario" class="tab-panel" role="tabpanel" aria-labelledby="tab-ind-anuario">
+    <div class="editorial-card" style="margin-bottom: 18px;">
+      <div class="controls-bar">
+        <div class="control-field">
+          <label for="ind-gamlp-cat">Categoría temática ({fmtInt(meta.totales.categoriasGamlp)})</label>
+          <select id="ind-gamlp-cat" aria-label="Categoría del Anuario GAMLP"></select>
+        </div>
+        <div class="control-field">
+          <label for="ind-gamlp-serie">Serie oficial ({fmtInt(meta.totales.seriesGamlp)})</label>
+          <select id="ind-gamlp-serie" aria-label="Serie del Anuario GAMLP"></select>
+        </div>
+      </div>
+      <div id="ind-gamlp-guard" class="editorial-callout" hidden></div>
+    </div>
+
+    <div class="editorial-grid">
+      <section class="editorial-card span-8">
+        <div class="card-head">
+          <div class="card-head-left">
+            <h2>Serie</h2>
+            <span id="ind-gamlp-badge" class="scope-badge scope-badge--municipal">Municipal</span>
+          </div>
+          <span id="ind-gamlp-code" class="card-subtitle"></span>
+        </div>
+        <p class="card-subtitle" id="ind-gamlp-title">Seleccione una categoría y serie para visualizar la evolución histórica.</p>
+        <div class="chart-host" id="chart-ind-gamlp"></div>
+        <div class="card-footer">
+          <span id="ind-gamlp-source">Fuente: Anuario Estadístico Municipal GAMLP</span>
+          <span id="ind-gamlp-span"></span>
+        </div>
+      </section>
+
+      <section class="editorial-card span-4">
+        <div class="card-head">
+          <h2>Desglose</h2>
+        </div>
+        <p class="card-subtitle" id="ind-gamlp-breakdown-sub">Último corte disponible de la serie seleccionada.</p>
+        <dl class="fact-list" id="ind-gamlp-facts"></dl>
+        <div class="chart-host" id="chart-ind-gamlp-breakdown"></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Panel 2: Indicadores Federados (14 temas, 21 fuentes) -->
+  <div id="panel-ind-federados" class="tab-panel" role="tabpanel" aria-labelledby="tab-ind-federados" hidden>
+    <div class="editorial-card" style="margin-bottom: 18px;">
+      <div class="controls-bar">
+        <div class="control-field control-field--compact">
+          <label for="ind-fed-tema">Tema</label>
+          <select id="ind-fed-tema" aria-label="Filtrar indicadores por tema"></select>
+        </div>
+        <div class="control-field">
+          <label for="ind-fed-fuente">Fuente pública</label>
+          <select id="ind-fed-fuente" aria-label="Seleccionar fuente pública"></select>
+        </div>
+        <div class="control-field">
+          <label for="ind-fed-indicador">Indicador</label>
+          <select id="ind-fed-indicador" aria-label="Seleccionar indicador"></select>
+        </div>
+      </div>
+    </div>
+
+    <div class="editorial-grid">
+      <section class="editorial-card span-8">
+        <div class="card-head">
+          <div class="card-head-left">
+            <h2>Tendencia</h2>
+            <span id="ind-fed-badge" class="scope-badge scope-badge--municipal">Municipal</span>
+          </div>
+        </div>
+        <p class="card-subtitle" id="ind-fed-title"></p>
+        <div class="chart-host" id="chart-ind-fed"></div>
+        <div class="card-footer">
+          <span id="ind-fed-source"></span>
+          <span id="ind-fed-unit"></span>
+        </div>
+      </section>
+
+      <section class="editorial-card span-4">
+        <div class="card-head">
+          <h2>Detalle</h2>
+        </div>
+        <p class="card-subtitle" id="ind-fed-detail-sub">Resumen de observaciones disponibles.</p>
+        <dl class="fact-list" id="ind-fed-facts"></dl>
+      </section>
+    </div>
+  </div>
+
+  <!-- Panel 3: Contexto Departamental y Nacional -->
+  <div id="panel-ind-contexto" class="tab-panel" role="tabpanel" aria-labelledby="tab-ind-contexto" hidden>
+    <div class="editorial-grid">
+      <section class="editorial-card span-6">
+        <div class="card-head">
+          <div class="card-head-left">
+            <h2>Departamental</h2>
+            <span class="scope-badge scope-badge--departamental">Contexto departamental</span>
+          </div>
+          <div class="control-field control-field--compact">
+            <label for="ind-ctx-dept-select" class="sr-only">Serie departamental</label>
+            <select id="ind-ctx-dept-select" aria-label="Seleccionar serie de contexto departamental">
+              <option value="comex">Comercio exterior de La Paz (M USD)</option>
+              <option value="ley348">Causas ingresadas Ley 348 (departamento)</option>
+              <option value="pib">PIB departamental de La Paz</option>
+            </select>
+          </div>
+        </div>
+        <p class="card-subtitle" id="ind-ctx-dept-sub">
+          Indicadores del departamento de La Paz etiquetados explícitamente fuera del núcleo municipal.
+        </p>
+        <div class="chart-host" id="chart-ind-ctx-dept"></div>
+        <div class="card-footer">
+          <span id="ind-ctx-dept-source">Fuente: Comercio Exterior / INE</span>
+          <span>Ámbito departamental</span>
+        </div>
+      </section>
+
+      <section class="editorial-card span-6">
+        <div class="card-head">
+          <div class="card-head-left">
+            <h2>Nacional</h2>
+            <span class="scope-badge scope-badge--nacional">Contexto nacional</span>
+          </div>
+          <div class="control-field control-field--compact">
+            <label for="ind-ctx-nac-select" class="sr-only">Serie nacional</label>
+            <select id="ind-ctx-nac-select" aria-label="Seleccionar serie de contexto nacional">
+              <option value="ipc">Variación interanual del IPC Bolivia (%)</option>
+              <option value="pobreza">Líneas de pobreza Bolivia (Bs/persona/mes)</option>
+            </select>
+          </div>
+        </div>
+        <p class="card-subtitle" id="ind-ctx-nac-sub">
+          Indicadores macroeconómicos nacionales de referencia para contextualizar series municipales.
+        </p>
+        <div class="chart-host" id="chart-ind-ctx-nac"></div>
+        <div class="card-footer">
+          <span id="ind-ctx-nac-source">Fuente: Instituto Nacional de Estadística (INE)</span>
+          <span>Ámbito nacional</span>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    import '../../ojs/indicadores.ojs.js';
+  </script>
+</EditorialLayout>

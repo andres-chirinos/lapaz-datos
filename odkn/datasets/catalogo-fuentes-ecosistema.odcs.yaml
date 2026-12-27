@@ -1,0 +1,59 @@
+apiVersion: v3.2.0
+kind: DataContract
+id: catalogo-fuentes-ecosistema-v1
+name: Catálogo Auditado de Fuentes del Ecosistema de Datos de La Paz
+version: 1.0.0
+status: active
+domain: gobernanza-catalogo
+dataProduct: lapaz-datos-020101
+schema:
+- name: catalogo-fuentes-ecosistema
+  physicalType: csv
+  description: Registro transparente de las 32 fuentes auditadas del ecosistema datos-bo, GAMLP y repositorios hermanos, distinguiendo fuentes ingestadas, contexto departamental y solo catálogo.
+  properties:
+  - name: fuente_id
+    logicalType: string
+    required: true
+    description: Identificador único estable de la fuente auditada del ecosistema datos-bo y repositorios hermanos.
+    primaryKey: true
+  - name: nombre
+    logicalType: string
+    required: true
+    description: Nombre legible en español de la fuente o conjunto de datos.
+  - name: repositorio
+    logicalType: string
+    required: true
+    description: Repositorio GitHub o entidad mantenedora de la fuente.
+  - name: tema
+    logicalType: string
+    required: true
+    description: Categoría temática principal de la fuente.
+  - name: estado
+    logicalType: string
+    required: true
+    description: Estado de integración en el snapshot (ingestado, contexto_departamental o solo_catalogo).
+  - name: nivel_territorial
+    logicalType: string
+    required: true
+    description: Granularidad territorial principal disponible en la fuente.
+  - name: registros_lapaz
+    logicalType: integer
+    required: true
+    description: Cantidad de registros reales procesados para La Paz (0 cuando es solo_catalogo).
+  - name: cobertura_temporal
+    logicalType: string
+    required: true
+    description: Rango temporal cubierto por la fuente o instantánea auditada.
+  - name: motivo_catalogo
+    logicalType: string
+    required: false
+    description: Justificación transparente cuando la fuente permanece como solo_catalogo sin datos inventados.
+  - name: url_externa
+    logicalType: string
+    required: true
+    description: Enlace público externo al repositorio, portal o conjunto de datos original.
+slaProperties:
+- property: freshness
+  value: P7D
+  unit: ISO8601
+  description: Refresco automatizado semanal mediante GitHub Actions con preservación transaccional de instantáneas normalizadas.

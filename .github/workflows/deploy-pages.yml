@@ -1,0 +1,113 @@
+name: Desplegar Explorador Editorial (GitHub Pages)
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "dashboard/**"
+      - "data/**"
+      - "odkn/**"
+      - ".github/workflows/deploy-pages.yml"
+  workflow_run:
+    workflows: ["Refrescar Datos Abiertos de La Paz"]
+    types: [completed]
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Compilar explorador Astro 5 y empaquetar paquete ODKN
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # En workflow_run, checkout sin `ref` obtiene la punta actualizada de `main`
+      # (incluyendo el commit recién publicado por refresh-data.yml, no el head_sha previo).
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Rechazar symlinks en odkn/ y data/
+        run: |
+          set -euo pipefail
+          symlinks="$(find odkn data -type l 2>/dev/null || true)"
+          if [ -n "$symlinks" ]; then
+            echo "::error::Symlinks no permitidos en odkn/ o data/: $symlinks"
+            exit 1
+          fi
+
+      - name: Configurar GitHub Pages
+        id: pages
+        uses: actions/configure-pages@v5
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: dashboard/package-lock.json
+
+      - name: Instalar dependencias del explorador
+        working-directory: dashboard
+        run: npm ci
+
+      - name: Compilar explorador estático Astro 5 + Observable JS (100% offline)
+        working-directory: dashboard
+        env:
+          ASTRO_TELEMETRY_DISABLED: "1"
+          SITE_URL: ${{ steps.pages.outputs.origin }}
+          BASE_PATH: /${{ github.event.repository.name }}/
+        run: npm run build
+
+      - name: Verificar sincronización estrictamente de solo lectura
+        run: |
+          set -euo pipefail
+          git diff --exit-code -- odkn/ data/
+          untracked="$(git status --porcelain -- odkn/ data/)"
+          if [ -n "$untracked" ]; then
+            echo "::error::Archivos no rastreados generados en odkn/ o data/: $untracked"
+            exit 1
+          fi
+
+      - name: Publicar paquete ODKN junto al explorador (base_uri canónico)
+        run: |
+          set -euo pipefail
+          rm -rf dashboard/dist/odkn
+          cp -R odkn dashboard/dist/odkn
+          touch dashboard/dist/.nojekyll
+          test -f dashboard/dist/odkn/index.md
+          test -d dashboard/dist/odkn/.odkn/access
+          test -d dashboard/dist/odkn/.odkn/policy
+          test -d dashboard/dist/odkn/.odkn/drift
+          test -f dashboard/dist/.nojekyll
+          diff -rq odkn dashboard/dist/odkn
+
+      - name: Subir artefacto para GitHub Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dashboard/dist
+
+  deploy:
+    name: Desplegar en GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Desplegar sitio en GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

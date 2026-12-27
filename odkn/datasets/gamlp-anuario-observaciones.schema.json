@@ -1,0 +1,138 @@
+{
+  "$schema": "https://specs.frictionlessdata.io/schemas/table-schema.json",
+  "missingValues": [
+    ""
+  ],
+  "fields": [
+    {
+      "name": "serie_id",
+      "type": "string",
+      "description": "Identificador canónico de la serie a la que pertenece la observación.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "codigo_tabla",
+      "type": "string",
+      "description": "Código jerárquico del cuadro estadístico de origen en el Anuario GAMLP.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "categoria_id",
+      "type": "integer",
+      "description": "Código entero (1 a 9) de la categoría temática canónica.",
+      "constraints": {
+        "required": true,
+        "minimum": 1,
+        "maximum": 9
+      }
+    },
+    {
+      "name": "anio",
+      "type": "integer",
+      "description": "Año calendario de referencia de la observación estadística.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "estado_anio",
+      "type": "string",
+      "description": "Estado de publicación del dato anual (definitivo, preliminar o proyectado).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "nivel_territorial",
+      "type": "string",
+      "description": "Nivel geográfico explícito (municipal, macrodistrito, distrito_municipal, distrito_catastral, estacion, departamental o nacional).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "macrodistrito_codigo",
+      "type": "string",
+      "description": "Código oficial (1 a 9) del Macrodistrito de La Paz; vacío en residuos 1:0 o niveles no macrodistritales.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "macrodistrito_nombre",
+      "type": "string",
+      "description": "Nombre canónico del Macrodistrito de La Paz; vacío cuando no corresponde a polígono oficial.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "distrito_codigo",
+      "type": "string",
+      "description": "Código oficial (1 a 23) del Distrito Municipal (Ley 166/2016); siempre vacío en series catastrales.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "unidad_territorial_raw",
+      "type": "string",
+      "description": "Etiqueta territorial preservada textualmente desde el archivo de origen antes de normalización.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "dimension",
+      "type": "string",
+      "description": "Nombre de la dimensión categórica secundaria del cuadro estadístico, cuando existe.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "categoria_valor",
+      "type": "string",
+      "description": "Valor de la dimensión categórica secundaria para la observación.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "indicador",
+      "type": "string",
+      "description": "Nombre normalizado de la variable o indicador medido en la fila.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "valor",
+      "type": "number",
+      "description": "Valor numérico decimal normalizado; vacío cuando el origen reporta faltante (n.d., n.a., n.r.).",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "valor_raw",
+      "type": "string",
+      "description": "Representación textual original del valor antes de normalización numérica española.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "unidad",
+      "type": "string",
+      "description": "Unidad de medida normalizada de la observación.",
+      "constraints": {
+        "required": true
+      }
+    }
+  ]
+}

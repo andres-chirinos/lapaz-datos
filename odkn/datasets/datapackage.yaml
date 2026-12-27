@@ -1,0 +1,43 @@
+name: lapaz-datos-datasets
+title: La Paz Datos — Conjuntos Tabulares Normalizados (020101)
+resources:
+- name: gamlp-anuario-catalogo
+  path: gamlp_catalogo.csv
+  format: csv
+  mediatype: text/csv
+  schema: gamlp-anuario-catalogo.schema.json
+- name: gamlp-anuario-observaciones
+  path: gamlp_observaciones.csv
+  format: csv
+  mediatype: text/csv
+  schema: gamlp-anuario-observaciones.schema.json
+- name: territorio-macrodistritos
+  path: territorio_macrodistritos.csv
+  format: csv
+  mediatype: text/csv
+  schema: territorio-macrodistritos.schema.json
+- name: territorio-distritos
+  path: territorio_distritos.csv
+  format: csv
+  mediatype: text/csv
+  schema: territorio-distritos.schema.json
+- name: calidad-aire-estaciones
+  path: calidad_aire_estaciones.csv
+  format: csv
+  mediatype: text/csv
+  schema: calidad-aire-estaciones.schema.json
+- name: calidad-aire-mensual
+  path: calidad_aire_mensual.csv
+  format: csv
+  mediatype: text/csv
+  schema: calidad-aire-mensual.schema.json
+- name: indicadores-federados-020101
+  path: federado_indicadores.csv
+  format: csv
+  mediatype: text/csv
+  schema: indicadores-federados-020101.schema.json
+- name: catalogo-fuentes-ecosistema
+  path: fuentes_catalogo.csv
+  format: csv
+  mediatype: text/csv
+  schema: catalogo-fuentes-ecosistema.schema.json

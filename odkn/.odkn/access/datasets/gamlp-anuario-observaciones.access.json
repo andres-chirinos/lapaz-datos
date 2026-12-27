@@ -1,0 +1,18 @@
+{
+  "schema_version": "0.4",
+  "concept_id": "datasets/gamlp-anuario-observaciones",
+  "resources": [
+    {
+      "id": "gamlp-anuario-observaciones-csv",
+      "access_kind": "tabular-descriptor",
+      "distribution_ref": "datasets/gamlp_observaciones.csv",
+      "contract_ref": "datasets/gamlp-anuario-observaciones.schema.json",
+      "connector_id": "duckdb-tabular",
+      "capabilities": [
+        "select",
+        "filter"
+      ],
+      "max_bytes_hint": 5242880
+    }
+  ]
+}

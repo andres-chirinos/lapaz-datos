@@ -1,0 +1,146 @@
+{
+  "$schema": "https://specs.frictionlessdata.io/schemas/table-schema.json",
+  "missingValues": [
+    ""
+  ],
+  "fields": [
+    {
+      "name": "distrito_codigo",
+      "type": "string",
+      "description": "Código oficial del Distrito Municipal de La Paz (1 a 23, Ley Municipal Autonómica 166/2016).",
+      "constraints": {
+        "required": true,
+        "unique": true
+      }
+    },
+    {
+      "name": "distrito_nombre",
+      "type": "string",
+      "description": "Nombre oficial del Distrito Municipal (Distrito 1 a Distrito 23).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "macrodistrito_codigo",
+      "type": "string",
+      "description": "Código oficial (1 a 9) del Macrodistrito al que pertenece el Distrito Municipal.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "macrodistrito_nombre",
+      "type": "string",
+      "description": "Nombre canónico del Macrodistrito contenedor.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "subalcaldia",
+      "type": "string",
+      "description": "Nombre de la Subalcaldía responsable de la administración del Distrito.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "tipo",
+      "type": "string",
+      "description": "Clasificación territorial del Distrito Municipal (Urbano o Rural).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "superficie_ha",
+      "type": "number",
+      "description": "Superficie geodésica real en hectáreas calculada sobre el polígono sit:distritos2016.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "poblacion_reciente",
+      "type": "integer",
+      "description": "Población más reciente registrada para el Distrito Municipal.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "robos_2025",
+      "type": "integer",
+      "description": "Número de hechos de robo 2025 del Ministerio Público geolocalizados en el Distrito.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "empresas_seprec",
+      "type": "integer",
+      "description": "Cantidad de empresas formales SEPREC geolocalizadas en el Distrito.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "puntos_financieros_asfi",
+      "type": "integer",
+      "description": "Cantidad de puntos de atención financiera ASFI geolocalizados en el Distrito.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "estaciones_combustible",
+      "type": "integer",
+      "description": "Cantidad de estaciones de servicio ANH geolocalizadas en el Distrito.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "estaciones_teleferico",
+      "type": "integer",
+      "description": "Cantidad de estaciones de Mi Teleférico cubiertas por el polígono del Distrito.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "oficinas_justicia",
+      "type": "integer",
+      "description": "Cantidad de oficinas de atención y justicia (OBS-OJ/FELCV) geolocalizadas en el Distrito.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "ofertas_inmobiliarias",
+      "type": "integer",
+      "description": "Cantidad de ofertas inmobiliarias activas geolocalizadas en el Distrito.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "precio_m2_venta_usd_mediana",
+      "type": "number",
+      "description": "Mediana del precio de venta inmobiliaria por metro cuadrado en USD/m².",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "estaciones_aire",
+      "type": "integer",
+      "description": "Cantidad de estaciones verificadas de monitoreo de calidad del aire asignadas al Distrito.",
+      "constraints": {
+        "required": true
+      }
+    }
+  ],
+  "primaryKey": "distrito_codigo"
+}

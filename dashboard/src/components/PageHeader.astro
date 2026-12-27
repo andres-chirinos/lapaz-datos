@@ -1,0 +1,28 @@
+---
+interface Props {
+  eyebrow?: string;
+  title: string;
+  subtitle: string;
+  source: string;
+  updatedAt?: string;
+}
+
+const {
+  eyebrow = 'Municipio de Nuestra Señora de La Paz',
+  title,
+  subtitle,
+  source,
+  updatedAt,
+} = Astro.props;
+---
+<header class="page-header">
+  <p class="page-eyebrow">{eyebrow}</p>
+  <h1 class="page-title">{title}</h1>
+  <p class="page-subtitle">{subtitle}</p>
+  <div class="source-pill">
+    <span class="source-pill-label">Fuente:</span>
+    <span>{source}</span>
+    {updatedAt && <span class="source-pill-sep" aria-hidden="true">·</span>}
+    {updatedAt && <span>{updatedAt}</span>}
+  </div>
+</header>

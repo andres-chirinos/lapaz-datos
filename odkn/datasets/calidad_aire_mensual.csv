@@ -1,0 +1,134 @@
+estacion_id,estacion_nombre,anio,mes,ica_promedio,ica_max,dias_medidos,categoria_ica
+lpz-garaje-municipal,Garaje Municipal,2025,7,46.98,99.55,2,Buena
+lpz-garaje-municipal,Garaje Municipal,2025,8,57.44,88.15,28,Regular
+lpz-garaje-municipal,Garaje Municipal,2025,9,45.2,69.85,28,Buena
+lpz-garaje-municipal,Garaje Municipal,2025,10,35.54,59.64,31,Buena
+lpz-garaje-municipal,Garaje Municipal,2025,11,37.52,58.7,30,Buena
+lpz-garaje-municipal,Garaje Municipal,2025,12,32.47,51.6,11,Buena
+lpz-garaje-municipal,Garaje Municipal,2026,1,27.78,42.81,31,Buena
+lpz-garaje-municipal,Garaje Municipal,2026,2,43.41,55.73,4,Buena
+lpz-garaje-municipal,Garaje Municipal,2026,3,29.81,59.02,29,Buena
+lpz-garaje-municipal,Garaje Municipal,2026,4,35.88,56.6,30,Buena
+lpz-garaje-municipal,Garaje Municipal,2026,5,44.64,97.91,31,Buena
+lpz-garaje-municipal,Garaje Municipal,2026,6,50.89,112.04,26,Regular
+lpz-hospital-los-pinos,Hospital Los Pinos,2025,6,87.97,392.0,18,Regular
+lpz-hospital-los-pinos,Hospital Los Pinos,2025,7,93.96,364.0,31,Regular
+lpz-hospital-los-pinos,Hospital Los Pinos,2025,8,72.28,338.0,27,Regular
+lpz-hospital-los-pinos,Hospital Los Pinos,2025,9,53.29,202.0,26,Regular
+lpz-hospital-los-pinos,Hospital Los Pinos,2025,10,46.83,460.0,31,Buena
+lpz-hospital-los-pinos,Hospital Los Pinos,2025,11,45.63,444.0,23,Buena
+lpz-hospital-los-pinos,Hospital Los Pinos,2025,12,40.1,132.0,31,Buena
+lpz-hospital-los-pinos,Hospital Los Pinos,2026,1,32.51,126.0,22,Buena
+lpz-hospital-los-pinos,Hospital Los Pinos,2026,2,37.06,340.0,14,Buena
+lpz-hospital-los-pinos,Hospital Los Pinos,2026,3,39.79,152.0,26,Buena
+lpz-hospital-los-pinos,Hospital Los Pinos,2026,4,41.85,162.0,29,Buena
+lpz-hospital-los-pinos,Hospital Los Pinos,2026,5,60.47,244.0,19,Regular
+lpz-hospital-los-pinos,Hospital Los Pinos,2026,6,70.13,392.0,16,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2016,1,50.21,71.0,29,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2016,2,45.21,78.0,28,Buena
+lpz-siarh-zona-sur,La Paz (SIARH),2016,5,69.75,91.0,12,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2016,6,96.6,202.0,30,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2016,7,90.32,122.0,31,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2016,8,91.77,147.0,31,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2016,9,79.6,111.0,30,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2016,10,67.81,97.0,31,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2016,11,79.0,111.0,30,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2016,12,59.26,81.0,31,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2017,1,46.55,60.0,31,Buena
+lpz-siarh-zona-sur,La Paz (SIARH),2017,2,47.32,78.0,28,Buena
+lpz-siarh-zona-sur,La Paz (SIARH),2017,3,51.71,77.0,31,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2017,4,65.4,92.0,30,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2017,5,70.29,102.0,31,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2017,6,92.57,207.0,30,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2017,7,93.16,149.0,31,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2017,8,96.39,143.0,31,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2017,9,76.57,102.0,30,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2017,10,70.32,94.0,31,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2017,11,63.8,83.0,30,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2017,12,59.24,91.0,21,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2018,1,44.8,68.0,10,Buena
+lpz-siarh-zona-sur,La Paz (SIARH),2018,3,62.38,104.0,24,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2018,4,55.24,71.0,29,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2018,5,78.84,106.0,31,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2018,6,73.1,118.0,30,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2018,7,83.97,113.0,31,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2018,8,72.55,89.0,31,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2018,9,76.8,108.0,30,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2018,10,61.42,84.0,31,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2018,11,56.47,84.0,30,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2018,12,57.19,83.0,31,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2019,1,46.64,59.0,11,Buena
+lpz-siarh-zona-sur,La Paz (SIARH),2019,2,48.9,60.0,10,Buena
+lpz-siarh-zona-sur,La Paz (SIARH),2019,3,48.74,82.0,31,Buena
+lpz-siarh-zona-sur,La Paz (SIARH),2019,4,51.76,72.0,21,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2019,5,62.2,80.0,20,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2019,6,74.53,151.0,30,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2019,7,75.42,122.0,31,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2019,8,73.97,90.0,31,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2019,9,61.07,101.0,30,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2019,10,47.19,66.0,31,Buena
+lpz-siarh-zona-sur,La Paz (SIARH),2019,11,43.47,66.0,30,Buena
+lpz-siarh-zona-sur,La Paz (SIARH),2019,12,38.42,52.0,31,Buena
+lpz-siarh-zona-sur,La Paz (SIARH),2020,1,43.13,62.0,31,Buena
+lpz-siarh-zona-sur,La Paz (SIARH),2020,2,36.82,51.0,11,Buena
+lpz-siarh-zona-sur,La Paz (SIARH),2020,3,15.2,17.0,5,Buena
+lpz-siarh-zona-sur,La Paz (SIARH),2020,4,29.8,45.0,30,Buena
+lpz-siarh-zona-sur,La Paz (SIARH),2020,5,41.41,64.0,29,Buena
+lpz-siarh-zona-sur,La Paz (SIARH),2020,6,61.83,156.0,30,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2020,7,68.1,85.0,31,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2020,8,66.0,105.0,31,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2020,9,60.47,110.0,30,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2020,10,52.29,85.0,31,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2020,11,65.27,101.0,30,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2020,12,42.19,59.0,31,Buena
+lpz-siarh-zona-sur,La Paz (SIARH),2021,1,40.06,56.0,31,Buena
+lpz-siarh-zona-sur,La Paz (SIARH),2021,2,37.71,54.0,28,Buena
+lpz-siarh-zona-sur,La Paz (SIARH),2021,3,34.03,58.0,31,Buena
+lpz-siarh-zona-sur,La Paz (SIARH),2021,4,47.5,65.0,30,Buena
+lpz-siarh-zona-sur,La Paz (SIARH),2021,5,60.71,79.0,31,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2021,6,61.14,90.0,28,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2021,7,67.0,97.0,31,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2021,8,60.1,90.0,31,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2021,9,52.7,73.0,30,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2021,10,55.06,73.0,31,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2021,11,43.73,56.0,30,Buena
+lpz-siarh-zona-sur,La Paz (SIARH),2021,12,43.39,73.0,31,Buena
+lpz-siarh-zona-sur,La Paz (SIARH),2022,1,35.74,49.0,31,Buena
+lpz-siarh-zona-sur,La Paz (SIARH),2022,2,41.32,68.0,28,Buena
+lpz-siarh-zona-sur,La Paz (SIARH),2022,3,40.0,60.0,29,Buena
+lpz-siarh-zona-sur,La Paz (SIARH),2022,4,50.65,69.0,20,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2022,5,61.0,61.0,1,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2022,6,54.0,85.0,30,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2022,7,67.25,74.0,4,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2022,11,97.33,120.0,3,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2022,12,43.87,66.0,31,Buena
+lpz-siarh-zona-sur,La Paz (SIARH),2023,1,30.24,52.0,25,Buena
+lpz-siarh-zona-sur,La Paz (SIARH),2023,2,40.33,61.0,18,Buena
+lpz-siarh-zona-sur,La Paz (SIARH),2023,3,33.92,56.0,26,Buena
+lpz-siarh-zona-sur,La Paz (SIARH),2023,4,23.25,27.0,4,Buena
+lpz-siarh-zona-sur,La Paz (SIARH),2023,5,44.71,102.0,7,Buena
+lpz-siarh-zona-sur,La Paz (SIARH),2023,6,72.75,84.0,24,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2023,7,87.43,148.0,28,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2023,8,36.5,40.0,2,Buena
+lpz-siarh-zona-sur,La Paz (SIARH),2024,1,51.71,78.0,31,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2024,2,52.76,104.0,29,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2024,3,55.5,81.0,8,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2024,6,93.79,139.0,14,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2024,7,105.21,148.0,29,Mala
+lpz-siarh-zona-sur,La Paz (SIARH),2024,8,104.81,145.0,31,Mala
+lpz-siarh-zona-sur,La Paz (SIARH),2024,9,139.03,240.0,30,Mala
+lpz-siarh-zona-sur,La Paz (SIARH),2024,10,105.94,181.0,31,Mala
+lpz-siarh-zona-sur,La Paz (SIARH),2024,11,73.07,113.0,30,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2024,12,85.83,110.0,6,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2025,1,34.7,54.0,30,Buena
+lpz-siarh-zona-sur,La Paz (SIARH),2025,2,32.38,60.0,24,Buena
+lpz-siarh-zona-sur,La Paz (SIARH),2025,3,35.32,63.0,31,Buena
+lpz-siarh-zona-sur,La Paz (SIARH),2025,4,44.37,66.0,30,Buena
+lpz-siarh-zona-sur,La Paz (SIARH),2025,5,52.04,80.0,28,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2025,6,59.53,87.0,30,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2025,7,66.83,95.0,29,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2025,8,58.0,86.0,31,Regular
+lpz-siarh-zona-sur,La Paz (SIARH),2025,9,45.9,72.0,30,Buena
+lpz-siarh-zona-sur,La Paz (SIARH),2025,10,36.1,59.0,30,Buena
+lpz-siarh-zona-sur,La Paz (SIARH),2025,11,38.85,53.0,20,Buena
+lpz-siarh-zona-sur,La Paz (SIARH),2025,12,38.33,67.0,24,Buena

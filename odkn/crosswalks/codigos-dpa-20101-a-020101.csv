@@ -1,0 +1,10 @@
+source_code,target_code,valid_from,valid_to,cardinality,weight,rule_ref
+20101,020101,2010-01-01,,N:1,,/rules/pad-codigo-dpa.md
+BO-L:LA_PAZ,020101,2019-01-01,,N:1,,/rules/pad-codigo-dpa.md
+NUESTRA SEÑORA DE LA PAZ,020101,2010-01-01,,N:1,,/rules/pad-codigo-dpa.md
+Nuestra Señora de La Paz,020101,2010-01-01,,N:1,,/rules/pad-codigo-dpa.md
+Municipio de La Paz,020101,1992-01-01,,N:1,,/rules/pad-codigo-dpa.md
+LA PAZ,020101,2010-01-01,,N:1,,/rules/pad-codigo-dpa.md
+La Paz,020101,2010-01-01,,N:1,,/rules/pad-codigo-dpa.md
+la paz,020101,2020-01-01,,N:1,,/rules/pad-codigo-dpa.md
+GOBIERNO AUTÓNOMO MUNICIPAL DE LA PAZ,020101,2020-01-01,,N:1,,/rules/pad-codigo-dpa.md

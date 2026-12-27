@@ -1,0 +1,53 @@
+apiVersion: v3.2.0
+kind: DataContract
+id: calidad-aire-mensual-v1
+name: Serie Mensual del Índice de Calidad del Aire (ICA) por Estación en La Paz
+version: 1.0.0
+status: active
+domain: ambiente
+dataProduct: lapaz-datos-020101
+schema:
+- name: calidad-aire-mensual
+  physicalType: csv
+  description: Agregación mensual histórica del Índice de Calidad del Aire (ICA promedio, máximo, días medidos y categoría) para las 3 estaciones verificadas de La Paz.
+  properties:
+  - name: estacion_id
+    logicalType: string
+    required: true
+    description: Identificador único de la estación de monitoreo de calidad del aire.
+    primaryKey: true
+  - name: estacion_nombre
+    logicalType: string
+    required: true
+    description: Nombre descriptivo de la estación de monitoreo.
+  - name: anio
+    logicalType: integer
+    required: true
+    description: Año calendario de la agregación mensual.
+    primaryKey: true
+  - name: mes
+    logicalType: integer
+    required: true
+    description: Mes calendario (1 a 12) de la agregación mensual.
+    primaryKey: true
+  - name: ica_promedio
+    logicalType: number
+    required: true
+    description: Promedio mensual del Índice de Calidad del Aire (ICA) para la estación.
+  - name: ica_max
+    logicalType: number
+    required: true
+    description: Valor máximo del Índice de Calidad del Aire (ICA) observado durante el mes.
+  - name: dias_medidos
+    logicalType: integer
+    required: true
+    description: Cantidad de días con mediciones válidas registradas en el mes.
+  - name: categoria_ica
+    logicalType: string
+    required: true
+    description: Clasificación cualitativa de calidad del aire según rango del ICA promedio mensual.
+slaProperties:
+- property: freshness
+  value: P7D
+  unit: ISO8601
+  description: Refresco automatizado semanal mediante GitHub Actions con preservación transaccional de instantáneas normalizadas.
