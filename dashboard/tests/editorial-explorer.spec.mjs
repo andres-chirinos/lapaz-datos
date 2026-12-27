@@ -148,6 +148,38 @@ test.describe('Explorador Editorial de La Paz (Offline-First)', () => {
         }).toPass();
       }
 
+      // Genuine Observable Inspector charts mount cleanly with 0 .observablehq--inspect leaks
+      await expect(page.locator('.observablehq--inspect:visible')).toHaveCount(0);
+
+      if (route.title === 'Resumen') {
+        // Verify dynamic KPI parity against synced meta.json & resumen.json (zero hardcoded magic literals)
+        const [metaResp, resumenResp] = await Promise.all([
+          page.request.get(`${BASE_PATH}data/meta.json`),
+          page.request.get(`${BASE_PATH}data/resumen.json`),
+        ]);
+        expect(metaResp.status()).toBe(200);
+        expect(resumenResp.status()).toBe(200);
+        const metaJson = await metaResp.json();
+        const resumenJson = await resumenResp.json();
+        const esFmt = new Intl.NumberFormat('es-BO', { maximumFractionDigits: 0 });
+
+        expect(resumenJson.kpis[0].value).toBe(esFmt.format(Math.round(metaJson.totales.poblacionCenso2024)));
+        expect(resumenJson.kpis[1].value).toBe(`${esFmt.format(Math.round(metaJson.totales.superficieHa))} ha`);
+        expect(resumenJson.kpis[2].value).toBe(esFmt.format(metaJson.totales.seriesGamlp));
+        expect(resumenJson.kpis[3].value).toBe(esFmt.format(metaJson.totales.observacionesAire));
+        await expect(page.locator('.kpi-item .kpi-value')).toHaveText(resumenJson.kpis.map((k) => k.value));
+
+        // Verify all 4 Resumen charts mount via Observable Inspector & react in-place via main.redefine
+        await expect(page.locator('.chart-host > .observablehq svg[viewBox]')).toHaveCount(4);
+        await page.selectOption('#resumen-evo-select', 'snis');
+        await expect(page.locator('#chart-resumen-evolucion > .observablehq')).toHaveCount(1);
+        await expect(page.locator('#chart-resumen-evolucion > .observablehq svg[viewBox]')).toBeVisible();
+        await page.selectOption('#resumen-macro-select', 'empresas');
+        await expect(page.locator('#chart-resumen-macro > .observablehq')).toHaveCount(1);
+        await expect(page.locator('#chart-resumen-macro > .observablehq svg[viewBox]')).toBeVisible();
+        await expect(page.locator('.observablehq--inspect:visible')).toHaveCount(0);
+      }
+
       await assertCleanCopyAndSingleWord(page, `${route.title} desktop`);
       await assertZeroPlotWarnings(page, `${route.title} desktop`);
 
@@ -219,7 +251,7 @@ test.describe('Explorador Editorial de La Paz (Offline-First)', () => {
     guards.assertClean();
   });
 
-  test('9. /indicadores/: cambio de categoría GAMLP, guardia catastral, Federados y Contexto departamental/nacional', async ({
+  test('9. /indicadores/: catastro, tasas/O3 sin sumar, ámbito mixto 2.02.01, PIB 2.07.01, barra negativa Censo -0,1% y Contexto', async ({
     page,
   }) => {
     const guards = attachGuards(page);
@@ -230,25 +262,134 @@ test.describe('Explorador Editorial de La Paz (Offline-First)', () => {
     await page.selectOption('#ind-gamlp-serie', '3.03.01.01.01');
     await expect(page.locator('#ind-gamlp-guard')).toBeVisible();
     await expect(page.locator('#ind-gamlp-guard')).toContainText('42 distritos catastrales');
-    await expect(page.locator('#chart-ind-gamlp svg')).toBeVisible();
+    await expect(page.locator('#chart-ind-gamlp > .observablehq svg')).toBeVisible();
+    await expect(page.locator('.observablehq--inspect:visible')).toHaveCount(0);
     await assertZeroPlotWarnings(page, 'Indicadores Anuario Catastro');
     await assertCleanCopyAndSingleWord(page, 'Indicadores Anuario');
 
-    // Switch to Federados tab and switch theme
+    // Regression: 2.02.03 (%) breakdown values must be averaged (<= 100%, never 400.1%)
+    await page.selectOption('#ind-gamlp-cat', '1');
+    await page.selectOption('#ind-gamlp-serie', '2.02.03');
+    await expect(async () => {
+      const titles = await page.locator('#chart-ind-gamlp-breakdown > .observablehq svg title').allTextContents();
+      expect(titles.length).toBeGreaterThanOrEqual(2);
+      expect(titles.some((t) => /%/.test(t))).toBe(true);
+      for (const txt of titles) {
+        const m = /:\s*([\d.,]+)\s*%/.exec(txt);
+        if (m) {
+          const val = Number(m[1].replace(/\./g, '').replace(',', '.'));
+          expect(val, `2.02.03 breakdown % must be <= 100 (got "${txt}")`).toBeLessThanOrEqual(100);
+        }
+      }
+    }).toPass();
+    await assertZeroPlotWarnings(page, 'Indicadores 2.02.03');
+
+    // Regression: 3.01.01.03.01 (O3 µgO3/m³) concentrations must be averaged (<= 50, never 115)
+    await page.selectOption('#ind-gamlp-cat', '8');
+    await page.selectOption('#ind-gamlp-serie', '3.01.01.03.01');
+    await expect(async () => {
+      const titles = await page.locator('#chart-ind-gamlp-breakdown > .observablehq svg title').allTextContents();
+      expect(titles.length).toBeGreaterThanOrEqual(2);
+      expect(titles.some((t) => /µgO3/.test(t))).toBe(true);
+      for (const txt of titles) {
+        const m = /:\s*([\d.,]+)\s*µgO3/.exec(txt);
+        if (m) {
+          const val = Number(m[1].replace(/\./g, '').replace(',', '.'));
+          expect(val, `3.01.01.03.01 mean O3 must be <= 50 (got "${txt}")`).toBeLessThanOrEqual(50);
+        }
+      }
+    }).toPass();
+    await assertZeroPlotWarnings(page, 'Indicadores 3.01.01.03.01');
+
+    // Regression: 2.02.01 mixed municipal + national poverty lines separated with national guard & 6 un-summed bars
+    await page.selectOption('#ind-gamlp-cat', '1');
+    await page.selectOption('#ind-gamlp-serie', '2.02.01');
+    await expect(page.locator('#ind-gamlp-guard')).toBeVisible();
+    await expect(page.locator('#ind-gamlp-guard')).toContainText('Contexto nacional');
+    await expect(page.locator('#ind-gamlp-badge')).toContainText('Contexto nacional');
+    await expect(async () => {
+      const facts20201 = await page.locator('#ind-gamlp-facts').innerText();
+      expect(facts20201).not.toContain('684,7');
+      expect(facts20201).toContain('1.092');
+    }).toPass();
+    await expect(page.locator('#chart-ind-gamlp > .observablehq svg[viewBox]')).toBeVisible();
+    await expect(async () => {
+      const titles = await page.locator('#chart-ind-gamlp-breakdown > .observablehq svg title').allTextContents();
+      expect(titles.length).toBe(6);
+      for (const txt of titles) {
+        const m = /:\s*([\d.,]+)\s*Bs/.exec(txt);
+        if (m) {
+          const val = Number(m[1].replace(/\./g, '').replace(',', '.'));
+          expect(val, `2.02.01 bar must not sum poverty+extreme (got "${txt}")`).toBeLessThanOrEqual(1200);
+        }
+      }
+    }).toPass();
+    await assertZeroPlotWarnings(page, 'Indicadores 2.02.01');
+
+    // Regression: 2.07.01 departamental PIB renders top 10 economic sectors in breakdown SVG
+    await page.selectOption('#ind-gamlp-serie', '2.07.01');
+    await expect(page.locator('#ind-gamlp-guard')).toBeVisible();
+    await expect(page.locator('#ind-gamlp-guard')).toContainText('Contexto departamental');
+    await expect(async () => {
+      const titles = await page.locator('#chart-ind-gamlp-breakdown > .observablehq svg title').allTextContents();
+      expect(titles.length).toBe(10);
+      expect(titles.join(' | ')).toContain('Comercio');
+    }).toPass();
+    await assertZeroPlotWarnings(page, 'Indicadores 2.07.01');
+
+    // Switch to Federados tab and verify Economía + negative bar Censo 2024 (-0,1 %)
     await page.click('#tab-ind-federados');
     await expect(page.locator('#panel-ind-federados')).toBeVisible();
     await page.selectOption('#ind-fed-tema', 'Economía');
-    await expect(page.locator('#chart-ind-fed svg')).toBeVisible();
+    await expect(page.locator('#chart-ind-fed > .observablehq svg')).toBeVisible();
     await assertZeroPlotWarnings(page, 'Indicadores Federados');
     await assertCleanCopyAndSingleWord(page, 'Indicadores Federados');
 
-    // Switch to Contexto tab and verify explicit departmental & national badges
+    await page.selectOption('#ind-fed-tema', 'Demografía');
+    await page.selectOption('#ind-fed-fuente', 'Censo de Población y Vivienda 2024 (INE)');
+    await page.selectOption('#ind-fed-indicador', 'Tasa anual de crecimiento intercensal 2012–2024');
+    await expect(async () => {
+      const negMetrics = await page.evaluate(() => {
+        const svg = document.querySelector('#chart-ind-fed > .observablehq svg');
+        if (!svg) return null;
+        const svgRect = svg.getBoundingClientRect();
+        const rect = [...svg.querySelectorAll('rect')].find((r) => r.getBoundingClientRect().width > 2);
+        const negText = [...svg.querySelectorAll('text')].find((t) => /-0[,.]1/.test(t.textContent || ''));
+        return {
+          svg: { left: svgRect.left, right: svgRect.right },
+          bar: rect
+            ? {
+                left: rect.getBoundingClientRect().left,
+                right: rect.getBoundingClientRect().right,
+                width: rect.getBoundingClientRect().width,
+              }
+            : null,
+          label: negText
+            ? {
+                left: negText.getBoundingClientRect().left,
+                right: negText.getBoundingClientRect().right,
+                text: negText.textContent,
+              }
+            : null,
+        };
+      });
+      expect(negMetrics?.bar?.width).toBeGreaterThan(5);
+      expect(negMetrics.bar.left).toBeGreaterThanOrEqual(negMetrics.svg.left - 1);
+      expect(negMetrics.bar.right).toBeLessThanOrEqual(negMetrics.svg.right + 1);
+      expect(negMetrics?.label?.text).toMatch(/-0[,.]1/);
+      expect(negMetrics.label.left).toBeGreaterThanOrEqual(negMetrics.svg.left - 1);
+      expect(negMetrics.label.right).toBeLessThanOrEqual(negMetrics.svg.right + 1);
+    }).toPass();
+    await assertZeroPlotWarnings(page, 'Indicadores Censo 2024 -0.1%');
+
+    // Switch to Contexto tab and verify explicit departmental & national badges + Observable Inspector SVGs
     await page.click('#tab-ind-contexto');
     await expect(page.locator('#panel-ind-contexto')).toBeVisible();
     await expect(page.locator('#panel-ind-contexto')).toContainText('Contexto departamental');
     await expect(page.locator('#panel-ind-contexto')).toContainText('Contexto nacional');
-    await expect(page.locator('#chart-ind-ctx-dept svg[viewBox]')).toBeVisible();
-    await expect(page.locator('#chart-ind-ctx-nac svg[viewBox]')).toBeVisible();
+    await expect(page.locator('#chart-ind-ctx-dept > .observablehq svg[viewBox]')).toBeVisible();
+    await expect(page.locator('#chart-ind-ctx-nac > .observablehq svg[viewBox]')).toBeVisible();
+    await expect(page.locator('.observablehq--inspect:visible')).toHaveCount(0);
     await assertZeroPlotWarnings(page, 'Indicadores Contexto');
     await assertCleanCopyAndSingleWord(page, 'Indicadores Contexto');
 
@@ -295,22 +436,40 @@ test.describe('Explorador Editorial de La Paz (Offline-First)', () => {
     await expect(detailAside).toContainText('Sur');
     await expect(detailAside).toContainText('4.784,77 ha');
 
-    // Independent keyboard Enter on Cotahuma -> detail aside updates to Cotahuma
+    // Independent keyboard Enter on Cotahuma -> detail aside updates & focus stays on Cotahuma path
     const cotahumaPath = page.locator('path.map-unit[data-unit-name="Cotahuma"]');
     await cotahumaPath.focus();
     await page.keyboard.press('Enter');
     await expect(detailAside).toContainText('Cotahuma');
+    await expect(page.locator('path.map-unit[data-unit-name="Cotahuma"]')).toBeFocused();
 
-    // Independent keyboard Space on Centro -> detail aside updates to Centro
+    // Independent keyboard Space on Centro -> detail aside updates & focus stays on Centro path
     const centroPath = page.locator('path.map-unit[data-unit-name="Centro"]');
     await centroPath.focus();
     await page.keyboard.press('Space');
     await expect(detailAside).toContainText('Centro');
+    await expect(page.locator('path.map-unit[data-unit-name="Centro"]')).toBeFocused();
 
-    // Switch to Distritos tab -> exact 23 polygons
+    // Regression: rural Zongo zoom CTA disappears when clicking top Municipio button and reappears on Urbano
+    await page.click('#tbl-territorio tbody tr[data-unit-id="9"]');
+    await expect(detailAside).toContainText('Zongo');
+    await expect(page.locator('#detail-switch-municipio')).toHaveCount(1);
+    await page.click('#territorio-zoom-group button[data-zoom="municipio"]');
+    await expect(page.locator('#detail-switch-municipio')).toHaveCount(0);
+    await page.click('#territorio-zoom-group button[data-zoom="urbano"]');
+    await expect(page.locator('#detail-switch-municipio')).toHaveCount(1);
+
+    // Click an air quality station -> detail updates AND Observable Inspector air chart reacts cleanly
+    await stations.first().click();
+    await expect(detailAside).toContainText('Estación');
+    await expect(page.locator('#chart-territorio-aire > .observablehq svg[viewBox]')).toBeVisible();
+    await expect(page.locator('.observablehq--inspect:visible')).toHaveCount(0);
+
+    // Switch to Distritos tab -> exact 23 polygons & stale CTA cleared
     await page.click('#tab-distritos');
     await expect(units).toHaveCount(23);
     await expect(page.locator('#tbl-territorio tbody tr')).toHaveCount(23);
+    await expect(page.locator('#detail-switch-municipio')).toHaveCount(0);
 
     // Visible notes for 42 Distritos Catastrales & 168 non-polygon residuals
     const bodyText = await page.evaluate(() => document.body.innerText);
