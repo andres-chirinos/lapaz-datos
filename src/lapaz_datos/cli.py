@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib
+import inspect
 import sys
 from pathlib import Path
 
@@ -103,10 +104,16 @@ def build_odkn_cmd(data_dir: Path, odkn_dir: Path, generated_at: str | None) -> 
     if build_fn is None:
         click.echo("lapaz_datos.build_odkn no expone build_odkn_package ni main.", err=True)
         sys.exit(1)
+
+    kwargs: dict[str, object] = {"data_dir": data_dir, "odkn_dir": odkn_dir}
+    if "generated_at" in inspect.signature(build_fn).parameters:
+        kwargs["generated_at"] = generated_at
+
     try:
-        result = build_fn(data_dir=data_dir, odkn_dir=odkn_dir, generated_at=generated_at)
-    except TypeError:
-        result = build_fn(data_dir=data_dir, odkn_dir=odkn_dir)
+        result = build_fn(**kwargs)
+    except Exception as exc:
+        click.echo(f"Error al generar el paquete ODKN: {exc}", err=True)
+        sys.exit(1)
 
     if isinstance(result, dict):
         counts = result.get("counts", {})

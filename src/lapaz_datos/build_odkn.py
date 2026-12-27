@@ -23,6 +23,7 @@ import hashlib
 import io
 import json
 import math
+import re
 import shutil
 import tempfile
 from collections import Counter, defaultdict
@@ -147,16 +148,35 @@ def _render_markdown_with_frontmatter(frontmatter: dict[str, Any], body: str) ->
     return f"---\n{fm_yaml}\n---\n\n{body.strip()}\n"
 
 
+_STRICT_RFC3339_RE = re.compile(
+    r"^\d{4}-\d{2}-\d{2}[Tt]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:[Zz]|[+-](?:[01]\d|2[0-3]):[0-5]\d)$"
+)
+
+
+def _fmt_es_int(value: int) -> str:
+    return f"{int(value):,}".replace(",", ".")
+
+
+def _fmt_es_float(value: float, decimals: int = 2) -> str:
+    formatted = f"{float(value):,.{decimals}f}"
+    return formatted.replace(",", "_").replace(".", ",").replace("_", ".")
+
+
 def _normalize_rfc3339_utc(raw: str) -> tuple[str, datetime]:
+    if not isinstance(raw, str):
+        raise ValueError(
+            "Invalid RFC 3339 timestamp: expected string with explicit timezone offset."
+        )
     cleaned = raw.strip()
-    if cleaned.endswith("Z"):
-        cleaned = cleaned[:-1] + "+00:00"
-    dt = datetime.fromisoformat(cleaned)
-    if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=timezone.utc)
-    else:
-        dt = dt.astimezone(timezone.utc)
-    dt = dt.replace(microsecond=0)
+    if not cleaned or not _STRICT_RFC3339_RE.match(cleaned):
+        raise ValueError(
+            f"Invalid RFC 3339 timestamp {raw!r}: expected YYYY-MM-DDTHH:MM:SSZ or "
+            "YYYY-MM-DDTHH:MM:SS±HH:MM with explicit timezone offset."
+        )
+    iso_str = cleaned.replace("t", "T")
+    if iso_str.endswith(("Z", "z")):
+        iso_str = iso_str[:-1] + "+00:00"
+    dt = datetime.fromisoformat(iso_str).astimezone(timezone.utc).replace(microsecond=0)
     return dt.strftime("%Y-%m-%dT%H:%M:%SZ"), dt
 
 
@@ -751,10 +771,112 @@ DATASET_CONFIGS: list[DatasetConfig] = [
 ]
 
 
+def _resolve_dataset_texts(
+    cfg: DatasetConfig,
+    csv_rows_by_id: dict[str, list[dict[str, str]]],
+    recon: dict[str, Any],
+) -> tuple[str, str]:
+    """Interpolate dynamic dataset descriptions and summary prose from live snapshot data."""
+    if cfg.dataset_id == "territorio_macrodistritos":
+        sur_corrs = recon.get("geo", {}).get("geodesic_area_corrections", [])
+        sur0 = sur_corrs[0] if sur_corrs else {}
+        raw_ha = float(sur0.get("raw_ha", 2305.0))
+        geo_ha = float(sur0.get("geodesic_ha", 4784.77))
+        raw_str = _fmt_es_int(int(raw_ha)) if raw_ha.is_integer() else _fmt_es_float(raw_ha, 2)
+        geo_str = _fmt_es_float(geo_ha, 2)
+        n_macros = len(csv_rows_by_id.get("territorio_macrodistritos", [])) or 9
+        summary = (
+            f"Integra atributos oficiales de los **{n_macros} Macrodistritos** (`lapaz:macrodistritos_2020`), "
+            "superficie geodésica real calculada sobre geometrías WGS84 sin simplificar (corrigiendo "
+            f"el atributo bruto de Sur de {raw_str} ha a {geo_str} ha) y agregados espaciales verificados "
+            "por punto en polígono (SEPREC, ASFI, robos 2025, estaciones de combustible, Mi Teleférico, "
+            "oficinas de justicia, ofertas inmobiliarias y monitoreo de aire). La capa vectorial "
+            "estática correspondiente se referencia como distribución remota TopoJSON (`EPSG:4326`)."
+        )
+        return cfg.description, summary
+
+    if cfg.dataset_id == "calidad_aire_estaciones":
+        est_rows = csv_rows_by_id.get("calidad_aire_estaciones", [])
+        air_recon = recon.get("air_quality", {})
+        n_stations = len(est_rows) or int(air_recon.get("stations_count", 3))
+        total_obs = int(
+            air_recon.get("total_lapaz_observations")
+            or sum(int(r["observaciones"]) for r in est_rows if r.get("observaciones"))
+        )
+        snaps = air_recon.get("spatial_snaps", [])
+        snap_clause = ""
+        if snaps:
+            s0 = snaps[0]
+            dist_str = _fmt_es_float(float(s0.get("distance_m", 0.0)), 1)
+            snap_distrito = s0.get("snapped_to_distrito", "Distrito 19")
+            snap_clause = (
+                f" (incluyendo el ajuste documentado de {dist_str} m de la estación SIARH al {snap_distrito})"
+            )
+        desc = (
+            f"Directorio georreferenciado de las {n_stations} estaciones verificadas de monitoreo del Índice "
+            "de Calidad del Aire (ICA) en el Municipio de Nuestra Señora de La Paz."
+        )
+        summary = (
+            f"Registra las **{n_stations} estaciones verificadas** de monitoreo ambiental en La Paz derivadas "
+            f"de {_fmt_es_int(total_obs)} observaciones reales de ICA (GAMLP Garaje Municipal, GAMLP Hospital Los Pinos "
+            f"y SIARH Zona Sur). Documenta coordenadas WGS84, adscripción territorial a Macrodistrito "
+            f"y Distrito{snap_clause}, cobertura temporal y estadísticas resumen de ICA."
+        )
+        return desc, summary
+
+    if cfg.dataset_id == "calidad_aire_mensual":
+        est_rows = csv_rows_by_id.get("calidad_aire_estaciones", [])
+        n_stations = len(est_rows) or int(recon.get("air_quality", {}).get("stations_count", 3))
+        desc = (
+            "Agregación mensual histórica del Índice de Calidad del Aire (ICA promedio, máximo, "
+            f"días medidos y categoría) para las {n_stations} estaciones verificadas de La Paz."
+        )
+        return desc, cfg.summary_prose
+
+    if cfg.dataset_id == "federado_indicadores":
+        fed_recon = recon.get("federated", {})
+        src_status = fed_recon.get("source_status", {})
+        sources_attempted = int(fed_recon.get("sources_attempted", len(src_status)))
+        sources_ok = sum(
+            1 for info in src_status.values() if isinstance(info, dict) and info.get("status") == "ok"
+        )
+        desc = (
+            f"Indicadores estadísticos integrados desde {sources_ok} de {sources_attempted} fuentes públicas "
+            "evaluadas del ecosistema datos-bo y repositorios hermanos para el Municipio de La Paz (020101) "
+            "con etiquetado explícito de contexto departamental."
+        )
+        return desc, cfg.summary_prose
+
+    if cfg.dataset_id == "fuentes_catalogo":
+        f_rows = csv_rows_by_id.get("fuentes_catalogo", [])
+        total = len(f_rows)
+        counts = Counter(r.get("estado", "").strip() for r in f_rows)
+        n_ing = counts.get("ingestado", 0)
+        n_dept = counts.get("contexto_departamental", 0)
+        n_solo = counts.get("solo_catalogo", 0)
+        desc = (
+            f"Registro transparente de las {total} fuentes auditadas del ecosistema datos-bo, GAMLP y "
+            "repositorios hermanos, distinguiendo fuentes ingestadas, contexto departamental y solo catálogo."
+        )
+        summary = (
+            f"Documenta con transparencia el estado de disponibilidad de las **{total} fuentes** "
+            f"relevantes para La Paz ({n_ing} `ingestado`, {n_dept} `contexto_departamental` y "
+            f"{n_solo} `solo_catalogo`), incluyendo enlaces externos y motivo técnico cuando una "
+            "fuente requiere autenticación externa o presenta indisponibilidad upstream, garantizando "
+            "cero datos simulados."
+        )
+        return desc, summary
+
+    return cfg.description, cfg.summary_prose
+
+
 def _derive_dataset_temporal_bounds(
     dataset_id: str,
     rows: list[dict[str, str]],
+    generated_at_iso: str,
 ) -> tuple[str, str]:
+    end_year = generated_at_iso[:4]
+    default_end = f"{end_year}-12-31"
     if dataset_id == "gamlp_catalogo":
         mins = [int(r["anio_min"]) for r in rows if r.get("anio_min")]
         maxs = [int(r["anio_max"]) for r in rows if r.get("anio_max")]
@@ -763,9 +885,9 @@ def _derive_dataset_temporal_bounds(
         years = [int(r["anio"]) for r in rows if r.get("anio")]
         return f"{min(years):04d}-01-01", f"{max(years):04d}-12-31"
     if dataset_id == "territorio_macrodistritos":
-        return "2020-01-01", "2026-12-31"
+        return "2020-01-01", default_end
     if dataset_id == "territorio_distritos":
-        return "2016-01-01", "2026-12-31"
+        return "2016-01-01", default_end
     if dataset_id == "calidad_aire_estaciones":
         fmins = sorted(r["fecha_min"] for r in rows if r.get("fecha_min"))
         fmaxs = sorted(r["fecha_max"] for r in rows if r.get("fecha_max"))
@@ -792,8 +914,8 @@ def _derive_dataset_temporal_bounds(
                     years.append(int(tok))
         if years:
             return f"{min(years):04d}-01-01", f"{max(years):04d}-12-31"
-        return "1975-01-01", "2026-12-31"
-    return "2020-01-01", "2026-12-31"
+        return "1975-01-01", default_end
+    return "2020-01-01", default_end
 
 
 def _build_dataset_schema_json(
@@ -837,6 +959,7 @@ def _build_dataset_schema_json(
 def _build_dataset_odcs_yaml(
     cfg: DatasetConfig,
     rows: list[dict[str, str]],
+    description: str | None = None,
 ) -> dict[str, Any]:
     arrow_schema = DATASET_SCHEMAS[cfg.dataset_id]
     col_descs = FIELD_DESCRIPTIONS[cfg.dataset_id]
@@ -872,7 +995,7 @@ def _build_dataset_odcs_yaml(
             {
                 "name": cfg.slug,
                 "physicalType": "csv",
-                "description": cfg.description,
+                "description": description if description is not None else cfg.description,
                 "properties": properties,
             }
         ],
@@ -982,7 +1105,9 @@ def _build_classification_specs(
     cat_counts = Counter(int(r["categoria_id"]) for r in gamlp_cat_rows)
     cls_cat_rows: list[dict[str, Any]] = []
     for cid in sorted(CATEGORIAS_TEMATICAS):
-        note = f"{cat_counts.get(cid, 0)} series canónicas activas en el Anuario GAMLP."
+        cat_n = cat_counts.get(cid, 0)
+        cat_series_word = "serie canónica activa" if cat_n == 1 else "series canónicas activas"
+        note = f"{cat_n} {cat_series_word} en el Anuario GAMLP."
         if cid == 9:
             note += " Incluye 3.01.01.02.08.csv (dab_id=59/160) reclasificada desde categoría 4."
         cls_cat_rows.append(
@@ -996,23 +1121,27 @@ def _build_classification_specs(
             }
         )
 
-    # 4. fuentes-institucionales-gamlp (16 rows, splitting '+' co-authored fuente_codigo)
+    # 4. fuentes-institucionales-gamlp (canonical codes + any new institutional code in gamlp_catalogo.csv)
     inst_mentions: Counter[str] = Counter()
+    extra_labels: dict[str, str] = {}
     for r in gamlp_cat_rows:
         fc = r["fuente_codigo"].strip()
-        for part in fc.split("+"):
-            code = part.strip()
-            if code:
-                inst_mentions[code] += 1
+        fn = r.get("fuente_nombre", "").strip()
+        parts = list(dict.fromkeys(part.strip() for part in fc.split("+") if part.strip()))
+        for code in parts:
+            inst_mentions[code] += 1
+            if code not in FUENTES_INSTITUCIONALES and code not in extra_labels:
+                extra_labels[code] = fn if len(parts) == 1 and fn else code
 
     cls_inst_rows: list[dict[str, Any]] = []
     for code in sorted(FUENTES_INSTITUCIONALES):
         parent = "GAMLP" if code.startswith("GAMLP-") else ""
         mentions = inst_mentions.get(code, 0)
+        series_word = "serie" if mentions == 1 else "series"
         note = (
             "Entidad matriz municipal (código paraguas para dependencias GAMLP)."
             if code == "GAMLP"
-            else f"Mencionada en {mentions} series del catálogo GAMLP (incluyendo coautorías divididas por '+')."
+            else f"Mencionada en {mentions} {series_word} del catálogo GAMLP (incluyendo coautorías divididas por '+')."
         )
         cls_inst_rows.append(
             {
@@ -1025,7 +1154,31 @@ def _build_classification_specs(
             }
         )
 
-    # 5. fuentes-ecosistema (32 rows)
+    extra_inst_codes = sorted(code for code in inst_mentions if code not in FUENTES_INSTITUCIONALES)
+    for code in extra_inst_codes:
+        parent = "GAMLP" if code.startswith("GAMLP-") else ""
+        mentions = inst_mentions.get(code, 0)
+        series_word = "serie" if mentions == 1 else "series"
+        cls_inst_rows.append(
+            {
+                "code": code,
+                "label": extra_labels.get(code, code),
+                "parent_code": parent,
+                "valid_from": "2024-01-01",
+                "valid_to": "",
+                "notes": (
+                    f"Entidad detectada dinámicamente en {mentions} {series_word} del catálogo GAMLP "
+                    "(incluyendo coautorías divididas por '+')."
+                ),
+            }
+        )
+
+    # 5. fuentes-ecosistema (dynamic count from fuentes_catalogo.csv)
+    eco_states = Counter(r.get("estado", "").strip() for r in fuentes_cat_rows)
+    eco_total = len(fuentes_cat_rows)
+    eco_ingestado = eco_states.get("ingestado", 0)
+    eco_dept = eco_states.get("contexto_departamental", 0)
+    eco_solo = eco_states.get("solo_catalogo", 0)
     cls_eco_rows: list[dict[str, Any]] = []
     for r in fuentes_cat_rows:
         note = (
@@ -1162,8 +1315,8 @@ def _build_classification_specs(
             "slug": "fuentes-institucionales-gamlp",
             "title": "Clasificación de Fuentes Institucionales del Anuario Estadístico GAMLP",
             "description": (
-                "Lista controlada de las 16 entidades institucionales canónicas (dependencias GAMLP, "
-                "INE y UDAPE) productoras de las 60 series del Anuario Estadístico Municipal."
+                f"Lista controlada de las {len(cls_inst_rows)} entidades institucionales canónicas (dependencias GAMLP, "
+                f"INE y UDAPE) productoras de las {len(gamlp_cat_rows)} series del Anuario Estadístico Municipal."
             ),
             "tags": ["classification", "fuentes", "instituciones", "gamlp", "lapaz", "TLP:CLEAR"],
             "fields": [
@@ -1190,7 +1343,7 @@ def _build_classification_specs(
                 {"predicate": "dct:spatial", "ref": "wd:Q1491"},
             ],
             "prose": (
-                "Define las **16 entidades institucionales canónicas** productoras del Anuario "
+                f"Define las **{len(cls_inst_rows)} entidades institucionales canónicas** productoras del Anuario "
                 "Estadístico GAMLP. Las cadenas textuales brutas y las combinaciones de coautoría "
                 "unidas con `+` en `gamlp_catalogo.csv` se descomponen formalmente mediante "
                 "[Normalización de Fuentes GAMLP](../crosswalks/fuentes-gamlp-normalizacion.md)."
@@ -1200,7 +1353,7 @@ def _build_classification_specs(
             "slug": "fuentes-ecosistema",
             "title": "Clasificación de Fuentes Auditadas del Ecosistema de Datos de La Paz",
             "description": (
-                "Lista controlada de las 32 fuentes estadísticas, geoespaciales y catálogos del "
+                f"Lista controlada de las {eco_total} fuentes estadísticas, geoespaciales y catálogos del "
                 "ecosistema datos-bo y repositorios hermanos evaluados para La Paz (020101)."
             ),
             "tags": ["classification", "fuentes", "datos-bo", "federacion", "lapaz", "TLP:CLEAR"],
@@ -1226,10 +1379,10 @@ def _build_classification_specs(
                 {"predicate": "dct:spatial", "ref": "wd:Q1491"},
             ],
             "prose": (
-                "Cataloga las **32 fuentes del ecosistema** auditadas para el Municipio de Nuestra "
-                "Señora de La Paz (`020101`), distinguiendo 22 fuentes municipales ingestadas, 2 "
-                "fuentes de contexto departamental explícitamente etiquetadas y 8 fuentes registradas "
-                "como `solo_catalogo` con enlace externo y cero datos inventados."
+                f"Cataloga las **{eco_total} fuentes del ecosistema** auditadas para el Municipio de Nuestra "
+                f"Señora de La Paz (`020101`), distinguiendo {eco_ingestado} fuentes municipales ingestadas, "
+                f"{eco_dept} fuentes de contexto departamental explícitamente etiquetadas y {eco_solo} "
+                "fuentes registradas como `solo_catalogo` con enlace externo y cero datos inventados."
             ),
         },
     ]
@@ -1316,19 +1469,19 @@ def _build_crosswalk_specs(
     # Count total occurrences of each canonical target across single + co-authored mappings
     all_target_counts: Counter[str] = Counter()
     for _, code, _ in raw_entries:
-        for part in code.split("+"):
-            p = part.strip()
-            if p:
-                all_target_counts[p] += 1
+        for p in dict.fromkeys(part.strip() for part in code.split("+") if part.strip()):
+            all_target_counts[p] += 1
     for comp in composite_codes:
-        for part in comp.split("+"):
-            p = part.strip()
-            if p:
-                all_target_counts[p] += 1
+        if comp in seen_raw_sources:
+            continue
+        for p in dict.fromkeys(part.strip() for part in comp.split("+") if part.strip()):
+            all_target_counts[p] += 1
 
     cw_fuentes: list[dict[str, str]] = []
     for src, canonical_code, vfrom in sorted(raw_entries, key=lambda x: (x[0], x[2])):
-        parts = [p.strip() for p in canonical_code.split("+") if p.strip()]
+        parts = list(dict.fromkeys(p.strip() for p in canonical_code.split("+") if p.strip()))
+        if not parts:
+            continue
         if len(parts) == 1:
             target = parts[0]
             card = "1:1" if all_target_counts[target] == 1 else "N:1"
@@ -1362,22 +1515,55 @@ def _build_crosswalk_specs(
                 )
 
     for comp in sorted(composite_codes):
-        parts = [p.strip() for p in comp.split("+") if p.strip()]
-        n = len(parts)
-        base_w = (Decimal("1.00") / Decimal(n)).quantize(Decimal("0.01"))
-        weights = [base_w] * (n - 1) + [Decimal("1.00") - base_w * (n - 1)]
-        for target, w in zip(parts, weights, strict=True):
+        if comp in seen_raw_sources:
+            continue
+        parts = list(dict.fromkeys(p.strip() for p in comp.split("+") if p.strip()))
+        if not parts:
+            continue
+        if len(parts) == 1:
+            target = parts[0]
+            card = "1:1" if all_target_counts[target] == 1 else "N:1"
             cw_fuentes.append(
                 {
                     "source_code": comp,
                     "target_code": target,
                     "valid_from": "2023-09-20",
                     "valid_to": "",
-                    "cardinality": "M:N",
-                    "weight": f"{w:.2f}",
+                    "cardinality": card,
+                    "weight": "",
                     "rule_ref": "/rules/normalizacion-gamlp.md",
                 }
             )
+        else:
+            n = len(parts)
+            base_w = (Decimal("1.00") / Decimal(n)).quantize(Decimal("0.01"))
+            weights = [base_w] * (n - 1) + [Decimal("1.00") - base_w * (n - 1)]
+            for target, w in zip(parts, weights, strict=True):
+                cw_fuentes.append(
+                    {
+                        "source_code": comp,
+                        "target_code": target,
+                        "valid_from": "2023-09-20",
+                        "valid_to": "",
+                        "cardinality": "M:N",
+                        "weight": f"{w:.2f}",
+                        "rule_ref": "/rules/normalizacion-gamlp.md",
+                    }
+                )
+
+    inst_codes_all = set(FUENTES_INSTITUCIONALES) | {
+        r["target_code"] for r in cw_fuentes if r["target_code"]
+    }
+    n_raw_variants = len(raw_entries)
+    n_composites = len(composite_codes)
+    comp_list_md = ", ".join(f"`{c}`" for c in sorted(composite_codes))
+    n_mn_groups = len(
+        {
+            (r["source_code"], r["valid_from"])
+            for r in cw_fuentes
+            if r["cardinality"] == "M:N"
+        }
+    )
 
     # 4. macrodistritos-variantes-texto (Title-Case + WFS UPPERCASE + accent variants + 1:0 residuals)
     cw_macro_var: list[dict[str, str]] = []
@@ -1480,8 +1666,9 @@ def _build_crosswalk_specs(
             "slug": "fuentes-gamlp-normalizacion",
             "title": "Correspondencia XKOS de Variantes Textuales y Coautorías de Fuentes GAMLP",
             "description": (
-                "Tabla de correspondencia XKOS que normaliza todas las variantes textuales brutas "
-                "de dab_fuente y las claves compuestas con '+' hacia los 16 códigos institucionales canónicos."
+                f"Tabla de correspondencia XKOS que normaliza {n_raw_variants} variantes textuales brutas "
+                f"de dab_fuente y {n_composites} claves compuestas con '+' hacia {len(inst_codes_all)} "
+                "códigos institucionales canónicos."
             ),
             "tags": ["crosswalk", "xkos", "fuentes", "gamlp", "coautoria", "lapaz", "TLP:CLEAR"],
             "rows": cw_fuentes,
@@ -1494,11 +1681,12 @@ def _build_crosswalk_specs(
                 {"predicate": "skos:related", "path": "/rules/normalizacion-gamlp.md"},
             ],
             "prose": (
-                "Mapea las 46 variantes textuales históricas (`anr=2`, `anr=3`, `anr=4`) y las 4 "
-                "claves compuestas con `+` (`GAMLP-SMP+INE`, `INE+GAMLP-SMP`, `INE+UDAPE`, "
-                "`UDAPE+INE`) presentes en `gamlp_catalogo.csv` hacia los **16 códigos institucionales** "
-                "de [Fuentes Institucionales GAMLP](../classifications/fuentes-institucionales-gamlp.md). "
-                "Cada coautoría se modela con cardinalidad `M:N` y pesos simétricos `0.50 + 0.50 = 1.00` "
+                f"Mapea las {n_raw_variants} variantes textuales históricas (`anr=2`, `anr=3`, `anr=4`) y las "
+                f"{n_composites} claves compuestas con `+` ({comp_list_md}) presentes en `gamlp_catalogo.csv` "
+                f"hacia los **{len(inst_codes_all)} códigos institucionales** de "
+                "[Fuentes Institucionales GAMLP](../classifications/fuentes-institucionales-gamlp.md). "
+                f"Cada una de las {n_mn_groups} coautorías se modela con cardinalidad `M:N` y pesos decimales "
+                "equitativos que suman `1.00` "
                 "(ver [Regla de Normalización GAMLP](../rules/normalizacion-gamlp.md))."
             ),
         },
@@ -1604,7 +1792,20 @@ def _build_classification_schema_json(fields_spec: list[tuple[str, str, bool, st
     }
 
 
-def _build_variable_specs() -> list[dict[str, Any]]:
+def _build_variable_specs(
+    gamlp_cat_rows: list[dict[str, str]] | None = None,
+    fuentes_cat_rows: list[dict[str, str]] | None = None,
+) -> list[dict[str, Any]]:
+    gamlp_rows = gamlp_cat_rows or []
+    fuentes_rows = fuentes_cat_rows or []
+    coauthor_series_count = sum(1 for r in gamlp_rows if "+" in r.get("fuente_codigo", ""))
+    coauthor_codes = sorted(
+        {r["fuente_codigo"].strip() for r in gamlp_rows if "+" in r.get("fuente_codigo", "")}
+    )
+    coauthor_codes_md = ", ".join(f"`{c}`" for c in coauthor_codes) if coauthor_codes else "`+`"
+    coauthor_series_word = "serie" if coauthor_series_count == 1 else "series"
+    eco_total = len(fuentes_rows)
+
     return [
         {
             "slug": "codigo-dpa-municipal",
@@ -1748,7 +1949,7 @@ def _build_variable_specs() -> list[dict[str, Any]]:
             "title": "Código Institucional Normalizado GAMLP (`fuente_codigo`)",
             "description": (
                 "Código institucional normalizado de la entidad productora en el catálogo GAMLP; "
-                "las series coautorales unen dos códigos con '+' y se desagregan mediante crosswalk."
+                "las series coautorales unen múltiples códigos con '+' y se desagregan mediante crosswalk."
             ),
             "resource": "/datasets/datapackage.yaml#gamlp-anuario-catalogo/fuente_codigo",
             "tags": ["variable", "fuentes", "gamlp", "coautoria", "lapaz", "TLP:CLEAR"],
@@ -1768,10 +1969,10 @@ def _build_variable_specs() -> list[dict[str, Any]]:
                 {"predicate": "skos:closeMatch", "path": "/classifications/fuentes-institucionales-gamlp.md"},
             ],
             "prose": (
-                "Se modela como `skos:closeMatch` (y no `exactMatch` directo) porque 6 series de "
-                "[Catálogo GAMLP](../datasets/gamlp-anuario-catalogo.md) presentan coautorías "
-                "compuestas (`GAMLP-SMP+INE`, `INE+GAMLP-SMP`, `INE+UDAPE`, `UDAPE+INE`) que deben "
-                "descomponerse con pesos `0.50/0.50` a través de "
+                f"Se modela como `skos:closeMatch` (y no `exactMatch` directo) porque {coauthor_series_count} "
+                f"{coauthor_series_word} de [Catálogo GAMLP](../datasets/gamlp-anuario-catalogo.md) "
+                f"presentan coautorías compuestas ({coauthor_codes_md}) que deben descomponerse con "
+                "pesos decimales que suman `1.00` a través de "
                 "[Normalización de Fuentes GAMLP](../crosswalks/fuentes-gamlp-normalizacion.md) "
                 "hacia [Fuentes Institucionales](../classifications/fuentes-institucionales-gamlp.md).[^dp-ds][^cw-fuentes]\n\n"
                 "[^dp-ds]: Definición física en `datasets/datapackage.yaml#gamlp-anuario-catalogo/fuente_codigo`.\n"
@@ -1782,7 +1983,7 @@ def _build_variable_specs() -> list[dict[str, Any]]:
             "slug": "fuente-ecosistema-id",
             "title": "Identificador de Fuente del Ecosistema (`fuente_id`)",
             "description": (
-                "Clave estable que identifica cada una de las 32 fuentes auditadas del ecosistema "
+                f"Clave estable que identifica cada una de las {eco_total} fuentes auditadas del ecosistema "
                 "datos-bo, GAMLP y repositorios hermanos para La Paz."
             ),
             "resource": "/datasets/datapackage.yaml#catalogo-fuentes-ecosistema/fuente_id",
@@ -2021,6 +2222,25 @@ def _build_rule_specs(recon: dict[str, Any], gamlp_obs_rows: list[dict[str, str]
     mismatches = g.get("macrodistrito_distrito_mismatches_repaired", [])
     mis0 = mismatches[0] if mismatches else {}
 
+    # Dynamic fallback count & missing token breakdown
+    regex_fallbacks_cnt = len(g.get("fuente_regex_fallbacks", []))
+    if miss_by:
+        miss_breakdown = ", ".join(
+            f"`{tok}`: `{cnt}`"
+            for tok, cnt in sorted(miss_by.items(), key=lambda kv: (-int(kv[1]), kv[0]))
+        )
+    else:
+        miss_breakdown = "sin tokens registrados"
+
+    sur_raw_val = float(sur0.get("raw_ha", 2305.0))
+    sur_geo_val = float(sur0.get("geodesic_ha", 4784.77))
+    sur_raw_str = str(int(sur_raw_val)) if sur_raw_val.is_integer() else _fmt_es_float(sur_raw_val, 2)
+    sur_geo_str = _fmt_es_float(sur_geo_val, 2)
+
+    dab133_rows = int(mis0.get("rows_repaired", 60))
+    dab133_tabla = mis0.get("codigo_tabla", "3.02.02.02.06.csv")
+    dab133_word = "fila corrompida" if dab133_rows == 1 else "filas corrompidas"
+
     return [
         {
             "slug": "normalizacion-gamlp",
@@ -2050,8 +2270,8 @@ def _build_rule_specs(recon: dict[str, Any], gamlp_obs_rows: list[dict[str, str]
                 f"- **Recuperación de serie duplicada (`dab_id=5`)**: `{dab5.get('codigo_tabla', '2.02.01.csv')}` se recupera desde `anr={dab5.get('resolved_anr', 4)}` (`dab_id={dab5.get('resolved_dab_id', 168)}`) con **{dab5.get('rows_recovered', 84)}** filas válidas.\n"
                 f"- **Decodificación segura y separadores**: soporte determinista `utf-8-sig`→`cp1252` (corte actual: `{enc.get('utf-8', 0)}` UTF-8, `{enc.get('utf-8-bom', 0)}` UTF-8 BOM, `{enc.get('cp1252', 0)}` CP1252) y conversión de separador de miles `.` y decimal `,`.\n"
                 f"- **Correcciones de encabezados, títulos y celdas**: `{len(overrides)}` correcciones de encabezado/unidad (`2.01.05.csv`, `3.03.02.01.06.csv`, `3.01.01.03.01.csv`), `{len(title_typos)}` corrección tipográfica de título y `{sum(c.get('rows', 0) for c in cell_typos)}` filas con corrección `Macrodsitrito`→`Macrodistrito`.\n"
-                f"- **Normalización de fuentes**: `{new_fuentes}` variantes nuevas de `anr=3/4` mapeadas con `0` fallbacks heurísticos, más descomposición `M:N` (`0.50/0.50`) de coautorías `+` en [Normalización de Fuentes](../crosswalks/fuentes-gamlp-normalizacion.md).\n"
-                f"- **Tokens faltantes auditados**: **{miss_total}** celdas nulificadas explícitamente (`<empty>`: `{miss_by.get('<empty>', 0)}`, `n.a.`: `{miss_by.get('n.a.', 0)}`, `n.d.`: `{miss_by.get('n.d.', 0)}`, `n.r.`: `{miss_by.get('n.r.', 0)}`, `n.d`: `{miss_by.get('n.d', 0)}`, `n.r`: `{miss_by.get('n.r', 0)}`, `n.a`: `{miss_by.get('n.a', 0)}`).\n"
+                f"- **Normalización de fuentes**: `{new_fuentes}` variantes nuevas de `anr=3/4` mapeadas con `{regex_fallbacks_cnt}` fallbacks heurísticos, más descomposición `M:N` de coautorías `+` con pesos decimales que suman `1.00` en [Normalización de Fuentes](../crosswalks/fuentes-gamlp-normalizacion.md).\n"
+                f"- **Tokens faltantes auditados**: **{miss_total}** celdas nulificadas explícitamente ({miss_breakdown}).\n"
                 f"- **Cero pérdidas silenciosas**: `{raw_read}` filas crudas leídas → `{tidy_emitted}` observaciones normalizadas emitidas (`silent_drops = {silent_drops}`).\n\n"
                 "[^cat-gamlp]: Concepto de dataset `datasets/gamlp-anuario-catalogo.md`.\n"
                 "[^obs-gamlp]: Concepto de dataset `datasets/gamlp-anuario-observaciones.md`."
@@ -2131,8 +2351,8 @@ def _build_rule_specs(recon: dict[str, Any], gamlp_obs_rows: list[dict[str, str]
             "slug": "correccion-superficie-sur",
             "title": "Regla de Corrección Geodésica de Superficie del Macrodistrito Sur",
             "description": (
-                "Sustituye el atributo bruto ha=2305 del Macrodistrito Sur por su superficie geodésica "
-                "real WGS84 (4.784,77 ha) y documenta los deltas limítrofes entre 2016 y 2020."
+                f"Sustituye el atributo bruto ha={sur_raw_str} del Macrodistrito {sur0.get('nombre', 'Sur')} "
+                f"por su superficie geodésica real WGS84 ({sur_geo_str} ha) y documenta los deltas limítrofes entre 2016 y 2020."
             ),
             "tags": ["rule", "geodesia", "territorio", "macrodistritos", "lapaz", "TLP:CLEAR"],
             "sources": [
@@ -2169,8 +2389,8 @@ def _build_rule_specs(recon: dict[str, Any], gamlp_obs_rows: list[dict[str, str]
             "slug": "regla-distritos-catastrales",
             "title": "Regla de Salvaguarda entre Distritos Catastrales y Distritos Municipales",
             "description": (
-                "Prohíbe unir las 4 series catastrales del GAMLP (42 zonas catastrales) con los "
-                "23 Distritos Municipales de la Ley 166/2016."
+                f"Prohíbe unir las {len(cat_series)} series catastrales del GAMLP ({cat_unique_zones} zonas catastrales) "
+                "con los 23 Distritos Municipales de la Ley 166/2016."
             ),
             "tags": ["rule", "catastro", "distritos", "integridad", "lapaz", "TLP:CLEAR"],
             "sources": [
@@ -2238,7 +2458,7 @@ def _build_rule_specs(recon: dict[str, Any], gamlp_obs_rows: list[dict[str, str]
             "title": "Regla de Derivación Canónica de Macrodistrito y Reparación de dab_id=133 (Gremiales)",
             "description": (
                 "Deriva siempre el Macrodistrito a partir del Distrito Municipal oficial (Ley 166/2016), "
-                "reparando 60 filas corrompidas en 3.02.02.02.06.csv (anr=4)."
+                f"reparando {dab133_rows} {dab133_word} en {dab133_tabla} (anr=4)."
             ),
             "tags": ["rule", "reparacion", "gamlp", "distritos", "macrodistritos", "lapaz", "TLP:CLEAR"],
             "sources": [
@@ -2596,13 +2816,36 @@ def build_odkn_package(
         raise FileNotFoundError(f"Missing reconciliation report: {recon_path}")
 
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    recon = json.loads(recon_path.read_text(encoding="utf-8"))
-    manifest_by_id = {item["id"]: item for item in manifest.get("files", [])}
+    if not isinstance(manifest, dict):
+        raise ValueError(f"Invalid manifest JSON in {manifest_path}: expected a JSON object.")
+    manifest_files = manifest.get("files")
+    if not isinstance(manifest_files, list):
+        raise ValueError(
+            f"Invalid manifest in {manifest_path}: 'files' must be a JSON list."
+        )
+    manifest_by_id: dict[str, dict[str, Any]] = {}
+    for item in manifest_files:
+        if not isinstance(item, dict) or not isinstance(item.get("id"), str):
+            raise ValueError(
+                f"Invalid manifest file entry in {manifest_path}: expected object with string 'id'."
+            )
+        manifest_by_id[item["id"]] = item
 
-    raw_ts = generated_at or manifest.get("generated_at")
-    if not raw_ts:
-        raise ValueError("Missing generated_at in data/manifest.json and no override provided.")
-    generated_at_iso, generated_at_dt = _normalize_rfc3339_utc(str(raw_ts))
+    recon = json.loads(recon_path.read_text(encoding="utf-8"))
+    if not isinstance(recon, dict):
+        raise ValueError(
+            f"Invalid reconciliation report JSON in {recon_path}: expected a JSON object."
+        )
+
+    if generated_at is not None:
+        raw_ts: Any = generated_at
+    else:
+        raw_ts = manifest.get("generated_at")
+        if raw_ts is None:
+            raise ValueError(
+                "Missing generated_at in data/manifest.json and no override provided."
+            )
+    generated_at_iso, generated_at_dt = _normalize_rfc3339_utc(raw_ts)
     log_date = generated_at_iso[:10]
 
     # Compute exact WGS84 spatial bounding boxes directly from data/geo/
@@ -2626,16 +2869,23 @@ def build_odkn_package(
         if not src_csv.is_file():
             raise FileNotFoundError(f"Missing normalized CSV: {src_csv}")
         expected = manifest_by_id.get(cfg.dataset_id)
-        if expected is not None:
-            actual_sha, actual_bytes = _sha256_file(src_csv)
-            if actual_sha != expected["sha256"]:
-                raise ValueError(
-                    f"SHA-256 mismatch for {src_csv}: {actual_sha} != manifest {expected['sha256']}"
-                )
-            if actual_bytes != int(expected["bytes"]):
-                raise ValueError(
-                    f"Byte size mismatch for {src_csv}: {actual_bytes} != manifest {expected['bytes']}"
-                )
+        if expected is None:
+            raise ValueError(
+                f"Missing manifest entry for dataset '{cfg.dataset_id}' in {manifest_path}"
+            )
+        if "sha256" not in expected or "bytes" not in expected:
+            raise ValueError(
+                f"Manifest entry for dataset '{cfg.dataset_id}' in {manifest_path} is missing 'sha256' or 'bytes'."
+            )
+        actual_sha, actual_bytes = _sha256_file(src_csv)
+        if actual_sha != expected["sha256"]:
+            raise ValueError(
+                f"SHA-256 mismatch for {src_csv}: {actual_sha} != manifest {expected['sha256']}"
+            )
+        if actual_bytes != int(expected["bytes"]):
+            raise ValueError(
+                f"Byte size mismatch for {src_csv}: {actual_bytes} != manifest {expected['bytes']}"
+            )
         csv_rows_by_id[cfg.dataset_id] = _read_csv_rows(src_csv)
 
     odkn_dir.parent.mkdir(parents=True, exist_ok=True)
@@ -2650,6 +2900,7 @@ def build_odkn_package(
 
         ds_dp_resources: list[dict[str, Any]] = []
         ds_hashes: dict[str, dict[str, Any]] = {}
+        ds_texts: dict[str, tuple[str, str]] = {}
 
         for cfg in DATASET_CONFIGS:
             src_csv = normalized_dir / cfg.csv_name
@@ -2658,12 +2909,15 @@ def build_odkn_package(
             csv_sha, csv_bytes = _sha256_file(dst_csv)
 
             rows = csv_rows_by_id[cfg.dataset_id]
+            ds_desc, ds_summary = _resolve_dataset_texts(cfg, csv_rows_by_id, recon)
+            ds_texts[cfg.slug] = (ds_desc, ds_summary)
+
             schema_path = ds_dir / f"{cfg.slug}.schema.json"
             _write_json(schema_path, _build_dataset_schema_json(cfg, rows))
             schema_sha, _ = _sha256_file(schema_path)
 
             odcs_path = ds_dir / f"{cfg.slug}.odcs.yaml"
-            _write_yaml(odcs_path, _build_dataset_odcs_yaml(cfg, rows))
+            _write_yaml(odcs_path, _build_dataset_odcs_yaml(cfg, rows, description=ds_desc))
             odcs_sha, _ = _sha256_file(odcs_path)
 
             ds_dp_resources.append(
@@ -2697,8 +2951,11 @@ def build_odkn_package(
         ds_index_lines = ["# Datasets", ""]
         for cfg in DATASET_CONFIGS:
             info = ds_hashes[cfg.slug]
+            ds_desc, ds_summary = ds_texts[cfg.slug]
             rows = csv_rows_by_id[cfg.dataset_id]
-            t_start, t_end = _derive_dataset_temporal_bounds(cfg.dataset_id, rows)
+            t_start, t_end = _derive_dataset_temporal_bounds(
+                cfg.dataset_id, rows, generated_at_iso
+            )
             bbox = (
                 air_bbox
                 if cfg.dataset_id in {"calidad_aire_estaciones", "calidad_aire_mensual"}
@@ -2724,7 +2981,7 @@ def build_odkn_package(
             fm = {
                 "type": "Dataset",
                 "title": cfg.title,
-                "description": cfg.description,
+                "description": ds_desc,
                 "resource": f"/datasets/{cfg.csv_name}",
                 "tags": cfg.tags,
                 "status": "draft",
@@ -2787,7 +3044,7 @@ def build_odkn_package(
             links_block = "\n".join(f"- {lnk}" for lnk in cfg.related_links_md)
             body = (
                 f"# {cfg.title}\n\n"
-                f"{cfg.summary_prose}[^csv-local]\n\n"
+                f"{ds_summary}[^csv-local]\n\n"
                 f"El esquema físico y las reglas de frescura se declaran en `datapackage.yaml`, "
                 f"`{cfg.slug}.schema.json` y `{cfg.slug}.odcs.yaml` (ver índice derivado en "
                 f"[Variables](../variables/index.md)).[^dp-datasets][^contrato-odcs]\n\n"
@@ -2798,7 +3055,7 @@ def build_odkn_package(
                 f"[^contrato-odcs]: Contrato ODCS v3.2.0 con SLA de frescura (`datasets/{cfg.slug}.odcs.yaml`)."
             )
             _write_text_lf(ds_dir / f"{cfg.slug}.md", _render_markdown_with_frontmatter(fm, body))
-            ds_index_lines.append(f"* [{cfg.title}]({cfg.slug}.md) - {cfg.description}")
+            ds_index_lines.append(f"* [{cfg.title}]({cfg.slug}.md) - {ds_desc}")
 
             concept_id = f"datasets/{cfg.slug}"
             _write_json(
@@ -3150,7 +3407,10 @@ def build_odkn_package(
         # ------------------------------------------------------------------
         var_dir = stage / "variables"
         var_dir.mkdir(parents=True, exist_ok=True)
-        var_specs = _build_variable_specs()
+        var_specs = _build_variable_specs(
+            gamlp_cat_rows=csv_rows_by_id["gamlp_catalogo"],
+            fuentes_cat_rows=csv_rows_by_id["fuentes_catalogo"],
+        )
         var_index_lines = [
             "# Variables",
             "",
@@ -3287,6 +3547,7 @@ def build_odkn_package(
     schema_sync = sync_schema_indexes(odkn_dir, check=False)
     profile_summary = profile_bundle_dir(odkn_dir, now=generated_at_dt, strict=True)
 
+    run_hb = profile_summary.get("run_heartbeat", {})
     return {
         "odkn_dir": str(odkn_dir),
         "generated_at": generated_at_iso,
@@ -3301,9 +3562,9 @@ def build_odkn_package(
         "schema_index": schema_sync,
         "profile": {
             "profiled": len(profile_summary.get("profiled", [])),
-            "drifted": len(profile_summary.get("drifted", [])),
+            "drifted": int(run_hb.get("drifted_count", 0)),
             "skipped": len(profile_summary.get("skipped", [])),
-            "errors": len(profile_summary.get("errors", [])),
+            "errors": int(run_hb.get("error_count", 0)),
         },
     }
 
