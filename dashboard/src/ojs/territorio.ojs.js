@@ -1,0 +1,406 @@
+/**
+ * Vista 3 — Territorio (Mapa vectorial offline 9↔23 + encuadre Urbano↔Municipio +
+ * estaciones de aire + infraestructura cívica + panel de detalle + tabla ordenable).
+ */
+
+import { TERRITORIO_METRICS } from '../data/catalog.js';
+import { renderTerritorioMap } from '../lib/map.js';
+import { escapeHtml, fmtDec, fmtInt, initSortableTable, initTabBar } from '../lib/ui.js';
+import { Plot, PALETTE, PLOT_STYLE, fetchJson, mountReactivePlot } from './runtime.js';
+
+const METRICS_BY_ID = new Map(TERRITORIO_METRICS.map((m) => [m.id, m]));
+
+async function initTerritorio() {
+  const mapStage = document.getElementById('territorio-map-stage');
+  if (!mapStage) return;
+
+  const [territorioData, macroTopo, distTopo, stationsGeo, infraGeo] = await Promise.all([
+    fetchJson('data/territorio.json'),
+    fetchJson('data/geo/macrodistritos.topojson'),
+    fetchJson('data/geo/distritos.topojson'),
+    fetchJson('data/geo/estaciones_aire.geojson'),
+    fetchJson('data/geo/infraestructura_lapaz.geojson'),
+  ]);
+
+  const legendEl = document.getElementById('territorio-map-legend');
+  const levelTabs = document.getElementById('territorio-level-tabs');
+  const levelBadge = document.getElementById('territorio-level-badge');
+  const zoomGroup = document.getElementById('territorio-zoom-group');
+  const metricSelect = document.getElementById('territorio-metric');
+  const toggleAir = document.getElementById('toggle-aire');
+  const toggleInfra = document.getElementById('toggle-infra');
+
+  const detailAside = document.getElementById('territorio-detail');
+  const detailBadge = document.getElementById('detail-badge');
+  const detailName = document.getElementById('detail-name');
+  const detailSub = document.getElementById('detail-sub');
+  const detailFacts = document.getElementById('detail-facts');
+  const detailActionWrap = document.getElementById('detail-action-wrap');
+
+  const tableEl = document.getElementById('tbl-territorio');
+  const tableSub = document.getElementById('territorio-table-sub');
+  const sortStatus = document.getElementById('territorio-sort-status');
+  const airChartHost = document.getElementById('chart-territorio-aire');
+
+  const state = {
+    level: 'macrodistritos',
+    zoom: 'urbano',
+    metricId: 'poblacionProyectada',
+    showAir: true,
+    showInfra: false,
+    selectedUnitId: null,
+    selectedStationId: null,
+  };
+
+  const getActiveRows = () =>
+    state.level === 'macrodistritos' ? territorioData.macrodistritos : territorioData.distritos;
+
+  const updateZoomButtons = () => {
+    if (!zoomGroup) return;
+    for (const btn of zoomGroup.querySelectorAll('button[data-zoom]')) {
+      btn.setAttribute('aria-pressed', btn.dataset.zoom === state.zoom ? 'true' : 'false');
+    }
+  };
+
+  const syncMetricOptionsForLevel = () => {
+    if (!metricSelect) return;
+    for (const opt of metricSelect.options) {
+      const onlyMacro = opt.dataset.scope === 'macrodistritos';
+      opt.hidden = state.level === 'distritos' && onlyMacro;
+      opt.disabled = state.level === 'distritos' && onlyMacro;
+    }
+    const activeOpt = [...metricSelect.options].find((o) => o.value === state.metricId);
+    if (!activeOpt || activeOpt.disabled) {
+      state.metricId = 'poblacionProyectada';
+      metricSelect.value = state.metricId;
+    }
+  };
+
+  const renderDetailForUnit = (unitId) => {
+    const rows = getActiveRows();
+    const row = rows.find((r) => String(r.codigo) === String(unitId));
+    if (!row) return;
+
+    if (detailAside) {
+      detailAside.dataset.selectedUnitId = String(row.codigo);
+      detailAside.dataset.selectedUnitName = row.nombre;
+    }
+    if (detailBadge) {
+      detailBadge.className = `scope-badge ${row.tipo === 'Rural' ? 'scope-badge--departamental' : 'scope-badge--municipal'}`;
+      detailBadge.textContent = row.tipo;
+    }
+    if (detailName) detailName.textContent = row.nombre;
+    if (detailSub) {
+      detailSub.textContent =
+        state.level === 'macrodistritos'
+          ? `Macrodistrito ${row.codigo} · ${row.numDistritos} distritos municipales (${row.tipo.toLowerCase()}).`
+          : `Macrodistrito ${row.macrodistritoNombre} · Subalcaldía ${row.subalcaldia} (${row.tipo.toLowerCase()}).`;
+    }
+
+    const precioTxt = row.precioM2Usd !== null && Number.isFinite(row.precioM2Usd)
+      ? `${fmtInt(row.precioM2Usd)} USD/m²`
+      : 'Sin dato';
+
+    const extraRows =
+      state.level === 'macrodistritos'
+        ? `
+          <dt>Desayuno escolar (2024)</dt><dd>${fmtInt(row.desayunoEscolar2024)} est.</dd>
+          <dt>Luminarias nuevas (2024)</dt><dd>${fmtInt(row.luminariasNuevas2024)}</dd>
+        `
+        : '';
+
+    if (detailFacts) {
+      detailFacts.innerHTML = `
+        <dt>Superficie geodésica</dt><dd>${fmtDec(row.superficieHa, 2)} ha</dd>
+        <dt>Población proyectada (2025)</dt><dd>${fmtInt(row.poblacionProyectada)} hab.</dd>
+        <dt>Empresas formales (SEPREC)</dt><dd>${fmtInt(row.empresas)}</dd>
+        <dt>Puntos financieros (ASFI)</dt><dd>${fmtInt(row.puntosFinancieros)}</dd>
+        <dt>Denuncias por robo (2025)</dt><dd>${fmtInt(row.robos2025)}</dd>
+        <dt>Ofertas inmobiliarias</dt><dd>${fmtInt(row.ofertasInmobiliarias)}</dd>
+        <dt>Precio mediano de venta</dt><dd>${precioTxt}</dd>
+        <dt>Estaciones Mi Teleférico</dt><dd>${fmtInt(row.estacionesTeleferico)}</dd>
+        <dt>Estaciones de servicio (ANH)</dt><dd>${fmtInt(row.estacionesCombustible)}</dd>
+        <dt>Oficinas de justicia</dt><dd>${fmtInt(row.oficinasJusticia)}</dd>
+        ${extraRows}
+      `;
+    }
+
+    if (detailActionWrap) {
+      if (row.tipo === 'Rural' && state.zoom === 'urbano') {
+        detailActionWrap.innerHTML = `<button type="button" class="editorial-btn" id="detail-switch-municipio">Ver en encuadre Municipio</button>`;
+        document.getElementById('detail-switch-municipio')?.addEventListener('click', () => {
+          state.zoom = 'municipio';
+          updateZoomButtons();
+          redrawMap();
+          renderDetailForUnit(unitId);
+        });
+      } else {
+        detailActionWrap.innerHTML = '';
+      }
+    }
+  };
+
+  const renderDetailForStation = (stationId) => {
+    const st = territorioData.estacionesAire.find((s) => s.codigo === stationId);
+    if (!st) return;
+
+    if (detailAside) {
+      detailAside.dataset.selectedUnitId = st.codigo;
+      detailAside.dataset.selectedUnitName = st.nombre;
+    }
+    if (detailBadge) {
+      detailBadge.className = 'scope-badge scope-badge--estacion';
+      detailBadge.textContent = 'Estación';
+    }
+    if (detailName) detailName.textContent = st.nombre;
+    if (detailSub) {
+      detailSub.textContent = `${st.fuente} · Macrodistrito ${st.macrodistritoNombre}, Distrito ${st.distritoCodigo}.`;
+    }
+    if (detailFacts) {
+      detailFacts.innerHTML = `
+        <dt>ICA promedio histórico</dt><dd>${fmtDec(st.icaPromedio, 2)}</dd>
+        <dt>Último registro ICA</dt><dd>${fmtDec(st.icaUltimo, 2)}</dd>
+        <dt>Lecturas verificadas</dt><dd>${fmtInt(st.observaciones)}</dd>
+        <dt>Cobertura temporal</dt><dd>${escapeHtml(st.fechaMin)} a ${escapeHtml(st.fechaMax)}</dd>
+        <dt>Macrodistrito</dt><dd>${escapeHtml(st.macrodistritoNombre)}</dd>
+        <dt>Distrito municipal</dt><dd>Distrito ${fmtInt(st.distritoCodigo)}</dd>
+      `;
+    }
+    if (detailActionWrap) detailActionWrap.innerHTML = '';
+  };
+
+  const syncTableSelection = () => {
+    if (!tableEl?.tBodies[0]) return;
+    for (const tr of tableEl.tBodies[0].rows) {
+      const match = state.selectedUnitId !== null && tr.dataset.unitId === String(state.selectedUnitId);
+      tr.classList.toggle('is-selected', match);
+      if (match) {
+        tr.setAttribute('aria-current', 'true');
+      } else {
+        tr.removeAttribute('aria-current');
+      }
+    }
+  };
+
+  const selectUnit = (unitId) => {
+    state.selectedUnitId = String(unitId);
+    state.selectedStationId = null;
+    redrawMap();
+    renderDetailForUnit(unitId);
+    syncTableSelection();
+  };
+
+  const selectStation = (stationId) => {
+    state.selectedStationId = String(stationId);
+    state.selectedUnitId = null;
+    redrawMap();
+    renderDetailForStation(stationId);
+    syncTableSelection();
+  };
+
+  const renderTable = () => {
+    if (!tableEl) return;
+    const isMacro = state.level === 'macrodistritos';
+    const rows = [...getActiveRows()].sort((a, b) => (b.poblacionProyectada || 0) - (a.poblacionProyectada || 0));
+
+    if (tableSub) {
+      tableSub.textContent = isMacro
+        ? '9 macrodistritos ordenables por columna'
+        : '23 distritos municipales ordenables por columna';
+    }
+
+    const cols = isMacro
+      ? [
+          { key: 'nombre', label: 'Macrodistrito', type: 'text' },
+          { key: 'tipo', label: 'Tipo', type: 'text' },
+          { key: 'superficieHa', label: 'Superficie (ha)', type: 'number', fmt: (v) => fmtDec(v, 1) },
+          { key: 'poblacionProyectada', label: 'Población (2025)', type: 'number', fmt: fmtInt },
+          { key: 'empresas', label: 'Empresas', type: 'number', fmt: fmtInt },
+          { key: 'puntosFinancieros', label: 'Puntos ASFI', type: 'number', fmt: fmtInt },
+          { key: 'robos2025', label: 'Robos (2025)', type: 'number', fmt: fmtInt },
+          { key: 'precioM2Usd', label: 'Precio (USD/m²)', type: 'number', fmt: fmtInt },
+        ]
+      : [
+          { key: 'nombre', label: 'Distrito', type: 'text' },
+          { key: 'macrodistritoNombre', label: 'Macrodistrito', type: 'text' },
+          { key: 'subalcaldia', label: 'Subalcaldía', type: 'text' },
+          { key: 'tipo', label: 'Tipo', type: 'text' },
+          { key: 'superficieHa', label: 'Superficie (ha)', type: 'number', fmt: (v) => fmtDec(v, 1) },
+          { key: 'poblacionProyectada', label: 'Población (2025)', type: 'number', fmt: fmtInt },
+          { key: 'empresas', label: 'Empresas', type: 'number', fmt: fmtInt },
+          { key: 'robos2025', label: 'Robos (2025)', type: 'number', fmt: fmtInt },
+          { key: 'precioM2Usd', label: 'Precio (USD/m²)', type: 'number', fmt: fmtInt },
+        ];
+
+    const theadHtml = `<tr>${cols
+      .map(
+        (c) => `<th scope="col" data-type="${c.type}" class="${c.type === 'number' ? 'num' : ''}">
+          <button type="button" commandfor="tbl-territorio" command="--sort" aria-description="Ordenable">
+            <span class="th-label">${escapeHtml(c.label)}</span>
+            <span class="sort-indicator" aria-hidden="true"></span>
+          </button>
+        </th>`,
+      )
+      .join('')}</tr>`;
+
+    const tbodyHtml = rows
+      .map((r) => {
+        const tds = cols
+          .map((c) => {
+            const raw = r[c.key];
+            const isNum = c.type === 'number';
+            const dataVal = raw === null || raw === undefined ? '' : String(raw);
+            const display = isNum ? (c.fmt ? c.fmt(raw) : fmtInt(raw)) : escapeHtml(raw ?? 'Sin dato');
+            return `<td class="${isNum ? 'num' : ''}" data-value="${escapeHtml(dataVal)}">${display}</td>`;
+          })
+          .join('');
+        return `<tr data-unit-id="${r.codigo}" style="cursor:pointer">${tds}</tr>`;
+      })
+      .join('');
+
+    tableEl.tHead.innerHTML = theadHtml;
+    tableEl.tBodies[0].innerHTML = tbodyHtml;
+
+    for (const tr of tableEl.tBodies[0].rows) {
+      tr.addEventListener('click', () => {
+        const id = tr.dataset.unitId;
+        if (id) selectUnit(id);
+      });
+    }
+
+    initSortableTable(tableEl, sortStatus);
+    syncTableSelection();
+  };
+
+  const redrawMap = () => {
+    const metricSpec = METRICS_BY_ID.get(state.metricId) || TERRITORIO_METRICS[0];
+    if (levelBadge) {
+      levelBadge.className = `scope-badge ${
+        state.level === 'macrodistritos' ? 'scope-badge--macrodistrito' : 'scope-badge--distrito-municipal'
+      }`;
+      levelBadge.textContent = state.level === 'macrodistritos' ? 'Macrodistrito' : 'Distrito municipal';
+    }
+    renderTerritorioMap(mapStage, legendEl, {
+      macroTopo,
+      distTopo,
+      macroRows: territorioData.macrodistritos,
+      distRows: territorioData.distritos,
+      stationsGeo,
+      infraGeo,
+      level: state.level,
+      zoom: state.zoom,
+      metricSpec,
+      showAir: state.showAir,
+      showInfra: state.showInfra,
+      selectedUnitId: state.selectedUnitId,
+      selectedStationId: state.selectedStationId,
+      onSelectUnit: selectUnit,
+      onSelectStation: selectStation,
+    });
+  };
+
+  // Pestañas Macrodistritos ↔ Distritos
+  const levelCtrl = initTabBar(levelTabs, (tab) => {
+    const nextLevel = tab.dataset.level;
+    if (nextLevel === state.level) return;
+    state.level = nextLevel;
+    state.selectedUnitId = null;
+    state.selectedStationId = null;
+    syncMetricOptionsForLevel();
+    redrawMap();
+    renderTable();
+  });
+
+  // Encuadre Urbano ↔ Municipio
+  zoomGroup?.addEventListener('click', (ev) => {
+    const btn = ev.target?.closest?.('button[data-zoom]');
+    if (!btn) return;
+    const nextZoom = btn.dataset.zoom;
+    if (nextZoom === state.zoom) return;
+    state.zoom = nextZoom;
+    updateZoomButtons();
+    redrawMap();
+  });
+
+  metricSelect?.addEventListener('change', () => {
+    state.metricId = metricSelect.value;
+    redrawMap();
+  });
+
+  toggleAir?.addEventListener('change', () => {
+    state.showAir = Boolean(toggleAir.checked);
+    redrawMap();
+  });
+
+  toggleInfra?.addEventListener('change', () => {
+    state.showInfra = Boolean(toggleInfra.checked);
+    redrawMap();
+  });
+
+  // Gráfico mensual de calidad del aire (0 Plot warnings)
+  const airPts = territorioData.calidadAireMensual
+    .filter((d) => Number.isFinite(d.anio) && Number.isFinite(d.mes) && Number.isFinite(d.icaPromedio))
+    .map((d) => ({ ...d, date: new Date(Date.UTC(d.anio, d.mes - 1, 1)) }));
+  const stationDomain = ['Garaje Municipal', 'Hospital Los Pinos', 'La Paz (SIARH)'];
+  const maxIca = Math.max(...airPts.map((d) => d.icaPromedio), 110);
+
+  mountReactivePlot(airChartHost, (width) => {
+    const compact = width < 480;
+    return Plot.plot({
+      width,
+      height: compact ? 240 : 270,
+      marginLeft: 44,
+      marginRight: 18,
+      marginTop: 12,
+      marginBottom: 32,
+      style: PLOT_STYLE,
+      x: { type: 'utc', label: null, ticks: compact ? 5 : 9 },
+      y: { type: 'linear', domain: [0, Math.ceil(maxIca / 10) * 10], grid: true, label: 'ICA mensual' },
+      color: {
+        type: 'categorical',
+        domain: stationDomain,
+        range: [PALETTE.navy, PALETTE.terracotta, PALETTE.ochre],
+        legend: true,
+      },
+      marks: [
+        Plot.ruleY([50], { stroke: PALETTE.navyMid, strokeDasharray: '4,3', strokeOpacity: 0.7 }),
+        Plot.ruleY([100], { stroke: PALETTE.ochre, strokeDasharray: '4,3', strokeOpacity: 0.75 }),
+        Plot.lineY(airPts, { x: 'date', y: 'icaPromedio', stroke: 'estacion', strokeWidth: 1.8 }),
+        Plot.dot(airPts, {
+          x: 'date',
+          y: 'icaPromedio',
+          fill: 'estacion',
+          r: 2.4,
+          title: (d) => `${d.estacion} · ${d.mesNombre} ${d.anio}: ICA ${fmtDec(d.icaPromedio, 1)} (${d.calidad})`,
+        }),
+      ],
+    });
+  });
+
+  // Aplicar parámetros de URL del buscador global si están presentes
+  const params = new URLSearchParams(window.location.search);
+  const urlNivel = params.get('nivel');
+  const urlUnidad = params.get('unidad');
+  const urlEstacion = params.get('estacion');
+
+  if (urlNivel === 'distritos') {
+    levelCtrl?.activateByValue('level', 'distritos');
+  }
+
+  syncMetricOptionsForLevel();
+  updateZoomButtons();
+  redrawMap();
+  renderTable();
+
+  if (urlEstacion) {
+    selectStation(urlEstacion);
+  } else if (urlUnidad) {
+    selectUnit(urlUnidad);
+  }
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initTerritorio, { once: true });
+} else {
+  initTerritorio();
+}

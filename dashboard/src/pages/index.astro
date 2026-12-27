@@ -1,0 +1,193 @@
+---
+import fs from 'node:fs';
+import path from 'node:path';
+import EditorialLayout from '../layouts/EditorialLayout.astro';
+import PageHeader from '../components/PageHeader.astro';
+import KpiStrip from '../components/KpiStrip.astro';
+
+const rawBase = import.meta.env.BASE_URL || '/lapaz-datos/';
+const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
+
+const resumenPath = path.resolve(process.cwd(), 'public', 'data', 'resumen.json');
+const resumenData = JSON.parse(fs.readFileSync(resumenPath, 'utf8'));
+const { kpis, meta, contexto } = resumenData;
+
+const fmtEs = (n: number | null | undefined, digits = 0) => {
+  if (n === null || n === undefined || !Number.isFinite(Number(n))) return 'Sin dato';
+  return new Intl.NumberFormat('es-BO', {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(Number(n));
+};
+---
+<EditorialLayout
+  title="Resumen"
+  description="Panorama municipal de Nuestra Señora de La Paz: población, servicios, territorio, calidad del aire y contexto económico."
+  activeNav="resumen"
+>
+  <PageHeader
+    title="Resumen"
+    subtitle="Panorama municipal de población, servicios básicos, territorio, calidad del aire y actividad económica con registros públicos verificables."
+    source="Anuario Estadístico Municipal (GAMLP), Censo 2024 (INE), SNIS, Red MoniCA, SEPREC y ASFI"
+    updatedAt={`Corte ${meta.fechaCorte}`}
+  />
+
+  <KpiStrip items={kpis} />
+
+  <div class="editorial-grid" id="resumen-root">
+    <section class="editorial-card span-7">
+      <div class="card-head">
+        <div class="card-head-left">
+          <h2>Evolución</h2>
+          <span class="scope-badge scope-badge--municipal" id="resumen-evo-badge">Municipal</span>
+        </div>
+        <div class="control-field control-field--compact">
+          <label for="resumen-evo-select" class="sr-only">Serie histórica</label>
+          <select id="resumen-evo-select" aria-label="Seleccionar serie histórica municipal">
+            <option value="residuos">Residuos sólidos recolectados (GAMLP)</option>
+            <option value="snis">Consultas externas en salud (SNIS)</option>
+            <option value="museos">Visitas a museos municipales (GAMLP)</option>
+          </select>
+        </div>
+      </div>
+      <p class="card-subtitle" id="resumen-evo-subtitle">
+        Residuos sólidos recolectados en el municipio (2010–2024, toneladas por año).
+      </p>
+      <div class="chart-host" id="chart-resumen-evolucion"></div>
+      <div class="card-footer">
+        <span id="resumen-evo-source">Fuente: Anuario Estadístico Municipal GAMLP</span>
+        <span id="resumen-evo-latest">Último dato disponible</span>
+      </div>
+    </section>
+
+    <section class="editorial-card span-5">
+      <div class="card-head">
+        <div class="card-head-left">
+          <h2>Macrodistritos</h2>
+          <span class="scope-badge scope-badge--macrodistrito">Macrodistrito</span>
+        </div>
+        <div class="control-field control-field--compact">
+          <label for="resumen-macro-select" class="sr-only">Indicador por macrodistrito</label>
+          <select id="resumen-macro-select" aria-label="Seleccionar indicador por macrodistrito">
+            <option value="poblacionProyectada">Población proyectada (2025)</option>
+            <option value="empresas">Empresas formales (SEPREC)</option>
+            <option value="robos2025">Denuncias por robo (2025)</option>
+            <option value="precioM2Usd">Precio mediano (USD/m²)</option>
+          </select>
+        </div>
+      </div>
+      <p class="card-subtitle" id="resumen-macro-subtitle">
+        Distribución comparada en los 9 macrodistritos del municipio.
+      </p>
+      <div class="chart-host" id="chart-resumen-macro"></div>
+      <div class="card-footer">
+        <span id="resumen-macro-source">Fuente: Anuario GAMLP 2025, SEPREC, Ministerio Público e Inmobiliaria</span>
+        <a href={`${base}territorio/`}>Ver mapa</a>
+      </div>
+    </section>
+
+    <section class="editorial-card span-6">
+      <div class="card-head">
+        <div class="card-head-left">
+          <h2>Aire</h2>
+          <span class="scope-badge scope-badge--estacion">Estación</span>
+        </div>
+      </div>
+      <p class="card-subtitle">
+        Índice de Calidad del Aire (ICA) mensual en las 3 estaciones verificadas de La Paz (2016–2026). Líneas punteadas: Buena (50) y Regular (100).
+      </p>
+      <div class="chart-host" id="chart-resumen-aire"></div>
+      <div class="card-footer">
+        <span>Fuente: Red MoniCA (GAMLP) y SIARH (MMAyA)</span>
+        <span>24.471 lecturas verificadas</span>
+      </div>
+    </section>
+
+    <section class="editorial-card span-6">
+      <div class="card-head">
+        <div class="card-head-left">
+          <h2>Censo</h2>
+          <span class="scope-badge scope-badge--municipal">Municipal</span>
+        </div>
+      </div>
+      <p class="card-subtitle">
+        Cobertura de servicios básicos, educación, vivienda y conectividad en hogares del municipio (% según Censo 2024).
+      </p>
+      <div class="chart-host" id="chart-resumen-censo"></div>
+      <div class="card-footer">
+        <span>Fuente: Censo de Población y Vivienda 2024 (INE)</span>
+        <a href={`${base}indicadores/`}>Explorar indicadores</a>
+      </div>
+    </section>
+
+    <section class="editorial-card span-12">
+      <div class="card-head">
+        <div class="card-head-left">
+          <h2>Contexto</h2>
+        </div>
+        <a class="editorial-btn" href={`${base}datos/`}>Abrir tablas y descargas</a>
+      </div>
+      <p class="card-subtitle">
+        Separación transparente entre el núcleo municipal de Nuestra Señora de La Paz y los indicadores de referencia departamental o nacional.
+      </p>
+      <div class="context-grid">
+        <article class="context-box">
+          <div class="context-box-head">
+            <h3>Cobertura</h3>
+            <span class="scope-badge scope-badge--municipal">Municipal</span>
+          </div>
+          <ul class="context-list">
+            <li><strong>{contexto.cobertura.seriesGamlp} series</strong> del Anuario Municipal GAMLP en {contexto.cobertura.categoriasGamlp} categorías.</li>
+            <li><strong>{contexto.cobertura.fuentesDisponibles} fuentes</strong> con datos locales verificados y descarga directa.</li>
+            <li><strong>{contexto.cobertura.fuentesReferencia} fuentes</strong> catalogadas con enlace externo (sin datos inventados).</li>
+          </ul>
+        </article>
+
+        <article class="context-box">
+          <div class="context-box-head">
+            <h3>Departamental</h3>
+            <span class="scope-badge scope-badge--departamental">Contexto departamental</span>
+          </div>
+          <ul class="context-list">
+            <li>Población del departamento de La Paz: <strong>{fmtEs(contexto.departamental.poblacionDepartamento)} hab.</strong> (Censo 2024).</li>
+            {contexto.departamental.exportacionesUltimo && (
+              <li>
+                Exportaciones ({contexto.departamental.exportacionesUltimo.anio}):{' '}
+                <strong>{fmtEs(contexto.departamental.exportacionesUltimo.valor, 1)} M USD</strong> · Importaciones:{' '}
+                <strong>{fmtEs(contexto.departamental.importacionesUltimo?.valor, 1)} M USD</strong>.
+              </li>
+            )}
+            {contexto.departamental.ley348Ultimo && (
+              <li>
+                Causas Ley 348 ({contexto.departamental.ley348Ultimo.anio}):{' '}
+                <strong>{fmtEs(contexto.departamental.ley348Ultimo.valor)} causas</strong> (Órgano Judicial).
+              </li>
+            )}
+          </ul>
+        </article>
+
+        <article class="context-box">
+          <div class="context-box-head">
+            <h3>Nacional</h3>
+            <span class="scope-badge scope-badge--nacional">Contexto nacional</span>
+          </div>
+          <ul class="context-list">
+            {contexto.nacional.ipcUltimo && (
+              <li>
+                Variación interanual del IPC Bolivia ({contexto.nacional.ipcUltimo.anio}):{' '}
+                <strong>{fmtEs(contexto.nacional.ipcUltimo.valor, 2)} %</strong>
+                {contexto.nacional.ipcPenultimo ? ` (${contexto.nacional.ipcPenultimo.anio}: ${fmtEs(contexto.nacional.ipcPenultimo.valor, 2)} %)` : ''}.
+              </li>
+            )}
+            <li>Líneas de pobreza urbana y rural de referencia nacional disponibles en la pestaña Contexto de Indicadores.</li>
+            <li>Fuente: Instituto Nacional de Estadística (INE) y Anuario GAMLP.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    import '../ojs/resumen.ojs.js';
+  </script>
+</EditorialLayout>

@@ -1,0 +1,115 @@
+---
+import fs from 'node:fs';
+import path from 'node:path';
+import EditorialLayout from '../../layouts/EditorialLayout.astro';
+import PageHeader from '../../components/PageHeader.astro';
+
+const rawBase = import.meta.env.BASE_URL || '/lapaz-datos/';
+const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
+
+const datosPath = path.resolve(process.cwd(), 'public', 'data', 'datos.json');
+const metaPath = path.resolve(process.cwd(), 'public', 'data', 'meta.json');
+const datosData = JSON.parse(fs.readFileSync(datosPath, 'utf8'));
+const meta = JSON.parse(fs.readFileSync(metaPath, 'utf8'));
+
+const fmtInt = (n: number) => new Intl.NumberFormat('es-BO', { maximumFractionDigits: 0 }).format(n);
+const fmtKb = (b: number) =>
+  b >= 1_048_576
+    ? `${new Intl.NumberFormat('es-BO', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(b / 1_048_576)} MB`
+    : `${new Intl.NumberFormat('es-BO', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(b / 1024)} KB`;
+---
+<EditorialLayout
+  title="Datos"
+  description="Explorador de tablas ordenables, filtro instantáneo, catálogo transparente de 32 fuentes y descargas CSV offline de La Paz."
+  activeNav="datos"
+>
+  <PageHeader
+    title="Datos"
+    subtitle="Tablas ordenables con encabezados claros en español, filtro instantáneo, catálogo transparente de las 32 fuentes auditadas y descarga directa en CSV."
+    source="Anuario Estadístico GAMLP, registros municipales 020101 y catálogo de fuentes públicas"
+    updatedAt={`Corte ${meta.fechaCorte}`}
+  />
+
+  <div class="tab-bar" role="tablist" aria-label="Conjuntos de datos temáticos" id="datos-tabs">
+    <button type="button" role="tab" id="tab-datos-anuario" aria-selected="true" data-tab="anuario">Anuario</button>
+    <button type="button" role="tab" id="tab-datos-indicadores" aria-selected="false" data-tab="indicadores" tabindex="-1">Indicadores</button>
+    <button type="button" role="tab" id="tab-datos-territorio" aria-selected="false" data-tab="territorio" tabindex="-1">Territorio</button>
+    <button type="button" role="tab" id="tab-datos-aire" aria-selected="false" data-tab="aire" tabindex="-1">Aire</button>
+    <button type="button" role="tab" id="tab-datos-catastral" aria-selected="false" data-tab="catastral" tabindex="-1">Catastral</button>
+    <button type="button" role="tab" id="tab-datos-fuentes" aria-selected="false" data-tab="fuentes" tabindex="-1">Fuentes</button>
+  </div>
+
+  <div class="editorial-grid">
+    <section class="editorial-card span-12">
+      <div class="card-head">
+        <div class="card-head-left">
+          <h2>Explorador</h2>
+          <span class="scope-badge scope-badge--municipal" id="datos-tab-badge">Anuario</span>
+        </div>
+        <div id="datos-subtoggle" class="btn-group" role="group" aria-label="Nivel territorial en tabla" hidden>
+          <button type="button" data-sub="macrodistritos" aria-pressed="true">Macrodistritos</button>
+          <button type="button" data-sub="distritos" aria-pressed="false">Distritos</button>
+        </div>
+      </div>
+
+      <p class="card-subtitle" id="datos-tab-subtitle">
+        Catálogo completo de las 60 series oficiales del Anuario Estadístico Municipal del GAMLP.
+      </p>
+
+      <div id="datos-catastral-note" class="editorial-callout" hidden>
+        Las 4 series catastrales del Anuario GAMLP utilizan 42 distritos catastrales propios (zonificación fiscal) y no se cruzan con los 23 distritos municipales. Aquí se presenta el último año disponible de cada serie por distrito catastral.
+      </div>
+
+      <div class="table-toolbar">
+        <div class="table-filter-wrap">
+          <label for="datos-filter" class="sr-only">Filtrar registros visibles</label>
+          <input
+            type="search"
+            id="datos-filter"
+            autocomplete="off"
+            placeholder="Filtrar filas por palabra clave (sin distinguir acentos)…"
+          />
+        </div>
+        <div class="table-meta-actions">
+          <span id="datos-count">Cargando registros…</span>
+          <span id="datos-active-downloads" style="display:inline-flex;flex-wrap:wrap;gap:6px;"></span>
+        </div>
+      </div>
+
+      <div id="datos-sort-status" class="sr-only" role="status"></div>
+
+      <div class="table-scroll" tabindex="0" role="region" aria-labelledby="datos-table-caption">
+        <table id="tbl-datos" class="editorial-table">
+          <caption id="datos-table-caption">Tabla interactiva de datos públicos de Nuestra Señora de La Paz</caption>
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="editorial-card span-12">
+      <div class="card-head">
+        <h2>Descargas</h2>
+        <span class="card-subtitle">8 archivos CSV completos disponibles sin conexión</span>
+      </div>
+      <div class="download-grid">
+        {datosData.descargas.map((d: any) => (
+          <article class="download-card">
+            <div style="min-width:0;">
+              <p class="download-card-title">{d.titulo}</p>
+              <p class="download-card-desc">{d.descripcion}</p>
+              <p class="download-card-meta">{fmtInt(d.filas)} filas · {fmtKb(d.bytes)}</p>
+            </div>
+            <a class="editorial-btn" href={`${base}${d.href}`} download={d.archivo}>
+              Descargar CSV
+            </a>
+          </article>
+        ))}
+      </div>
+    </section>
+  </div>
+
+  <script>
+    import '../../ojs/datos.ojs.js';
+  </script>
+</EditorialLayout>

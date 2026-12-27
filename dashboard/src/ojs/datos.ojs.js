@@ -1,0 +1,286 @@
+/**
+ * Vista 4 — Datos (6 pestañas de una palabra + filtro sin acentos + tabla ordenable
+ * Modern Web Guidance + descargas CSV offline + catálogo transparente de 32 fuentes).
+ */
+
+import {
+  escapeHtml,
+  fmtDec,
+  fmtInt,
+  fmtNumberSmart,
+  initSortableTable,
+  initTabBar,
+  normalizeText,
+  renderScopeBadge,
+} from '../lib/ui.js';
+import { fetchJson, resolveDataUrl } from './runtime.js';
+
+const TAB_CONFIG = {
+  anuario: {
+    badge: 'Anuario',
+    subtitle: 'Catálogo completo de las 60 series oficiales del Anuario Estadístico Municipal del GAMLP (ordenadas por código de tabla).',
+    caption: 'Series oficiales del Anuario Estadístico Municipal del GAMLP',
+    downloads: [
+      { label: 'Descargar catálogo CSV', href: 'data/descargas/anuario-gamlp-catalogo.csv', file: 'anuario-gamlp-catalogo.csv' },
+      { label: 'Descargar observaciones CSV', href: 'data/descargas/anuario-gamlp-observaciones.csv', file: 'anuario-gamlp-observaciones.csv' },
+    ],
+    columns: [
+      { key: 'titulo', label: 'Serie', type: 'text' },
+      { key: 'categoriaNombre', label: 'Categoría', type: 'text' },
+      { key: 'nivelLabel', label: 'Ámbito', type: 'text', render: (r) => renderScopeBadge(r.nivelTipo, r.nivelLabel) },
+      { key: 'anioMin', label: 'Desde', type: 'number', fmt: fmtInt },
+      { key: 'anioMax', label: 'Hasta', type: 'number', fmt: fmtInt },
+      { key: 'filas', label: 'Registros', type: 'number', fmt: fmtInt },
+      { key: 'unidad', label: 'Unidad', type: 'text' },
+      { key: 'fuenteNombre', label: 'Fuente', type: 'text' },
+    ],
+  },
+  indicadores: {
+    badge: 'Indicadores',
+    subtitle: 'Indicadores municipales y sectoriales verificados (Censo 2024, salud, seguridad, economía, vivienda, educación y ambiente).',
+    caption: 'Indicadores municipales y de contexto de Nuestra Señora de La Paz',
+    downloads: [
+      { label: 'Descargar indicadores CSV', href: 'data/descargas/indicadores-federados.csv', file: 'indicadores-federados.csv' },
+    ],
+    columns: [
+      { key: 'indicador', label: 'Indicador', type: 'text' },
+      { key: 'tema', label: 'Tema', type: 'text' },
+      { key: 'nivelLabel', label: 'Ámbito', type: 'text', render: (r) => renderScopeBadge(r.nivelTipo, r.nivelLabel) },
+      { key: 'anio', label: 'Año', type: 'number', fmt: fmtInt },
+      { key: 'periodoLabel', label: 'Periodo', type: 'text' },
+      { key: 'desagregacion', label: 'Desagregación', type: 'text' },
+      { key: 'valor', label: 'Valor', type: 'number', fmt: fmtNumberSmart },
+      { key: 'unidad', label: 'Unidad', type: 'text' },
+      { key: 'fuenteNombre', label: 'Fuente', type: 'text' },
+    ],
+  },
+  territorio: {
+    badge: 'Territorio',
+    subtitle: 'Indicadores consolidados para los 9 macrodistritos y 23 distritos municipales de La Paz.',
+    caption: 'Indicadores consolidados por unidad territorial de La Paz',
+    downloads: [
+      { label: 'Macrodistritos CSV', href: 'data/descargas/territorio-macrodistritos.csv', file: 'territorio-macrodistritos.csv' },
+      { label: 'Distritos CSV', href: 'data/descargas/territorio-distritos.csv', file: 'territorio-distritos.csv' },
+    ],
+    columns: [
+      { key: 'nombre', label: 'Territorio', type: 'text' },
+      { key: 'tipo', label: 'Tipo', type: 'text' },
+      { key: 'superficieHa', label: 'Superficie (ha)', type: 'number', fmt: (v) => fmtDec(v, 1) },
+      { key: 'poblacionProyectada', label: 'Población (2025)', type: 'number', fmt: fmtInt },
+      { key: 'robos2025', label: 'Robos (2025)', type: 'number', fmt: fmtInt },
+      { key: 'empresas', label: 'Empresas', type: 'number', fmt: fmtInt },
+      { key: 'puntosFinancieros', label: 'Puntos ASFI', type: 'number', fmt: fmtInt },
+      { key: 'precioM2Usd', label: 'Precio (USD/m²)', type: 'number', fmt: fmtInt },
+    ],
+  },
+  aire: {
+    badge: 'Aire',
+    subtitle: 'Serie mensual de Índice de Calidad del Aire (ICA) en las 3 estaciones verificadas (2016–2026).',
+    caption: 'Monitoreo mensual de calidad del aire en La Paz',
+    downloads: [
+      { label: 'Estaciones CSV', href: 'data/descargas/calidad-aire-estaciones.csv', file: 'calidad-aire-estaciones.csv' },
+      { label: 'Serie mensual CSV', href: 'data/descargas/calidad-aire-mensual.csv', file: 'calidad-aire-mensual.csv' },
+    ],
+    columns: [
+      { key: 'estacion', label: 'Estación', type: 'text' },
+      { key: 'anio', label: 'Año', type: 'number', fmt: fmtInt },
+      { key: 'mes', label: 'Mes', type: 'number', render: (r) => escapeHtml(r.mesNombre) },
+      { key: 'icaPromedio', label: 'ICA promedio', type: 'number', fmt: (v) => fmtDec(v, 2) },
+      { key: 'icaMax', label: 'ICA máximo', type: 'number', fmt: (v) => fmtDec(v, 2) },
+      { key: 'diasMedidos', label: 'Días medidos', type: 'number', fmt: fmtInt },
+      { key: 'calidad', label: 'Calidad', type: 'text' },
+    ],
+  },
+  catastral: {
+    badge: 'Catastral',
+    subtitle: 'Registros del Anuario GAMLP desagregados por los 42 distritos catastrales (último año disponible por serie).',
+    caption: 'Registros catastrales municipales por distrito catastral (42 zonas)',
+    downloads: [
+      { label: 'Descargar observaciones CSV', href: 'data/descargas/anuario-gamlp-observaciones.csv', file: 'anuario-gamlp-observaciones.csv' },
+    ],
+    columns: [
+      { key: 'distritoCatastral', label: 'Distrito catastral', type: 'text' },
+      { key: 'serie', label: 'Serie', type: 'text' },
+      { key: 'anio', label: 'Año', type: 'number', fmt: fmtInt },
+      { key: 'valor', label: 'Valor', type: 'number', fmt: fmtNumberSmart },
+      { key: 'unidad', label: 'Unidad', type: 'text' },
+    ],
+  },
+  fuentes: {
+    badge: 'Fuentes',
+    subtitle: 'Registro transparente de las 32 fuentes públicas auditadas: 22 disponibles localmente, 2 de contexto departamental y 8 de referencia externa sin datos inventados.',
+    caption: 'Catálogo completo de las 32 fuentes públicas auditadas',
+    downloads: [
+      { label: 'Descargar catálogo de fuentes CSV', href: 'data/descargas/catalogo-fuentes.csv', file: 'catalogo-fuentes.csv' },
+    ],
+    columns: [
+      { key: 'nombre', label: 'Fuente', type: 'text' },
+      { key: 'tema', label: 'Tema', type: 'text' },
+      { key: 'estadoLabel', label: 'Estado', type: 'text', render: (r) => renderScopeBadge(r.estadoTipo, r.estadoLabel) },
+      { key: 'nivelLabel', label: 'Ámbito', type: 'text' },
+      { key: 'registros', label: 'Registros', type: 'number', fmt: fmtInt },
+      { key: 'cobertura', label: 'Cobertura', type: 'text' },
+      { key: 'detalle', label: 'Detalle', type: 'text' },
+      {
+        key: 'urlExterna',
+        label: 'Enlace',
+        type: 'text',
+        sortable: false,
+        render: (r) =>
+          r.urlExterna
+            ? `<a href="${escapeHtml(r.urlExterna)}" target="_blank" rel="noopener noreferrer">Abrir enlace</a>`
+            : 'Sin enlace',
+      },
+    ],
+  },
+};
+
+async function initDatos() {
+  const tabList = document.getElementById('datos-tabs');
+  const tableEl = document.getElementById('tbl-datos');
+  if (!tabList || !tableEl) return;
+
+  const data = await fetchJson('data/datos.json');
+
+  const badgeEl = document.getElementById('datos-tab-badge');
+  const subtitleEl = document.getElementById('datos-tab-subtitle');
+  const captionEl = document.getElementById('datos-table-caption');
+  const catastralNote = document.getElementById('datos-catastral-note');
+  const subToggle = document.getElementById('datos-subtoggle');
+  const filterInput = document.getElementById('datos-filter');
+  const countEl = document.getElementById('datos-count');
+  const downloadsEl = document.getElementById('datos-active-downloads');
+  const sortStatus = document.getElementById('datos-sort-status');
+
+  let activeTab = 'anuario';
+  let activeTerrSub = 'macrodistritos';
+
+  const getRowsForTab = () => {
+    if (activeTab === 'anuario') return data.anuario;
+    if (activeTab === 'indicadores') return data.indicadores;
+    if (activeTab === 'territorio') {
+      return activeTerrSub === 'macrodistritos' ? data.territorioMacro : data.territorioDist;
+    }
+    if (activeTab === 'aire') return data.aireMensual;
+    if (activeTab === 'catastral') return data.catastral;
+    if (activeTab === 'fuentes') return data.fuentes;
+    return [];
+  };
+
+  const applyFilter = () => {
+    const query = normalizeText(filterInput?.value || '');
+    const tokens = query ? query.split(/\s+/).filter(Boolean) : [];
+    const rows = [...tableEl.tBodies[0].rows];
+    let visible = 0;
+
+    for (const tr of rows) {
+      const hay = tr.dataset.search || '';
+      const matches = tokens.length === 0 || tokens.every((t) => hay.includes(t));
+      tr.hidden = !matches;
+      if (matches) visible += 1;
+    }
+
+    if (countEl) {
+      countEl.textContent = `Mostrando ${fmtInt(visible)} de ${fmtInt(rows.length)} registros`;
+    }
+  };
+
+  const renderTab = () => {
+    const cfg = TAB_CONFIG[activeTab] || TAB_CONFIG.anuario;
+    const rows = getRowsForTab();
+
+    if (badgeEl) badgeEl.textContent = cfg.badge;
+    if (subtitleEl) subtitleEl.textContent = cfg.subtitle;
+    if (captionEl) captionEl.textContent = cfg.caption;
+    if (catastralNote) catastralNote.hidden = activeTab !== 'catastral';
+    if (subToggle) subToggle.hidden = activeTab !== 'territorio';
+
+    if (downloadsEl) {
+      downloadsEl.innerHTML = cfg.downloads
+        .map(
+          (d) =>
+            `<a class="editorial-btn" href="${escapeHtml(resolveDataUrl(d.href))}" download="${escapeHtml(d.file)}">${escapeHtml(d.label)}</a>`,
+        )
+        .join('');
+    }
+
+    // Encabezados sin aria-sort inicial (primera activación ordena ascendente y reordena filas)
+    tableEl.tHead.innerHTML = `<tr>${cfg.columns
+      .map((c) => {
+        const isNum = c.type === 'number';
+        if (c.sortable === false) {
+          return `<th scope="col" class="${isNum ? 'num' : ''}">${escapeHtml(c.label)}</th>`;
+        }
+        return `<th scope="col" data-type="${c.type}" class="${isNum ? 'num' : ''}">
+          <button type="button" commandfor="tbl-datos" command="--sort" aria-description="Ordenable">
+            <span class="th-label">${escapeHtml(c.label)}</span>
+            <span class="sort-indicator" aria-hidden="true"></span>
+          </button>
+        </th>`;
+      })
+      .join('')}</tr>`;
+
+    tableEl.tBodies[0].innerHTML = rows
+      .map((r) => {
+        const searchParts = [];
+        const tds = cfg.columns
+          .map((c) => {
+            const raw = r[c.key];
+            const isNum = c.type === 'number';
+            const dataVal = raw === null || raw === undefined ? '' : String(raw);
+            let cellHtml;
+            if (typeof c.render === 'function') {
+              cellHtml = c.render(r);
+            } else if (isNum) {
+              cellHtml = c.fmt ? c.fmt(raw) : fmtInt(raw);
+            } else {
+              cellHtml = escapeHtml(raw ?? 'Sin dato');
+            }
+            if (c.key !== 'urlExterna') {
+              searchParts.push(String(raw ?? ''));
+              if (c.key === 'mes' && r.mesNombre) searchParts.push(r.mesNombre);
+            }
+            return `<td class="${isNum ? 'num' : ''}" data-value="${escapeHtml(dataVal)}">${cellHtml}</td>`;
+          })
+          .join('');
+        const searchKey = normalizeText(searchParts.join(' '));
+        return `<tr data-search="${escapeHtml(searchKey)}">${tds}</tr>`;
+      })
+      .join('');
+
+    initSortableTable(tableEl, sortStatus);
+    applyFilter();
+  };
+
+  const tabCtrl = initTabBar(tabList, (tab) => {
+    activeTab = tab.dataset.tab || 'anuario';
+    if (filterInput) filterInput.value = '';
+    renderTab();
+  });
+
+  subToggle?.addEventListener('click', (ev) => {
+    const btn = ev.target?.closest?.('button[data-sub]');
+    if (!btn) return;
+    activeTerrSub = btn.dataset.sub;
+    for (const b of subToggle.querySelectorAll('button[data-sub]')) {
+      b.setAttribute('aria-pressed', b.dataset.sub === activeTerrSub ? 'true' : 'false');
+    }
+    renderTab();
+  });
+
+  filterInput?.addEventListener('input', applyFilter);
+
+  const params = new URLSearchParams(window.location.search);
+  const urlTab = params.get('tab');
+  if (urlTab && TAB_CONFIG[urlTab]) {
+    tabCtrl?.activateByValue('tab', urlTab);
+  } else {
+    renderTab();
+  }
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initDatos, { once: true });
+} else {
+  initDatos();
+}

@@ -1,0 +1,197 @@
+---
+import fs from 'node:fs';
+import path from 'node:path';
+import EditorialLayout from '../../layouts/EditorialLayout.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import { TERRITORIO_METRICS } from '../../data/catalog.js';
+
+const rawBase = import.meta.env.BASE_URL || '/lapaz-datos/';
+const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
+
+const territorioPath = path.resolve(process.cwd(), 'public', 'data', 'territorio.json');
+const metaPath = path.resolve(process.cwd(), 'public', 'data', 'meta.json');
+const territorioData = JSON.parse(fs.readFileSync(territorioPath, 'utf8'));
+const meta = JSON.parse(fs.readFileSync(metaPath, 'utf8'));
+const { estacionesAire, notasTerritoriales } = territorioData;
+
+const fmtEs = (n: number | null | undefined, digits = 0) => {
+  if (n === null || n === undefined || !Number.isFinite(Number(n))) return 'Sin dato';
+  return new Intl.NumberFormat('es-BO', {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(Number(n));
+};
+---
+<EditorialLayout
+  title="Territorio"
+  description="Mapa vectorial offline de los 9 macrodistritos, 23 distritos municipales, estaciones de calidad del aire e infraestructura cívica de La Paz."
+  activeNav="territorio"
+>
+  <PageHeader
+    title="Territorio"
+    subtitle="Cartografía vectorial offline en doble nivel territorial: 9 macrodistritos, 23 distritos municipales, estaciones de monitoreo del aire e infraestructura cívica."
+    source="GAMLP, Red MoniCA, SIARH (MMAyA), Mi Teleférico, SEPREC, ASFI, Ministerio Público y Órgano Judicial"
+    updatedAt={`Corte ${meta.fechaCorte}`}
+  />
+
+  <div class="tab-bar" role="tablist" aria-label="Nivel territorial" id="territorio-level-tabs">
+    <button type="button" role="tab" id="tab-macrodistritos" aria-selected="true" data-level="macrodistritos">Macrodistritos</button>
+    <button type="button" role="tab" id="tab-distritos" aria-selected="false" data-level="distritos" tabindex="-1">Distritos</button>
+  </div>
+
+  <div class="editorial-grid">
+    <!-- Mapa vectorial offline (8 cols) -->
+    <section class="editorial-card span-8">
+      <div class="card-head">
+        <div class="card-head-left">
+          <h2>Mapa</h2>
+          <span id="territorio-level-badge" class="scope-badge scope-badge--macrodistrito">Macrodistrito</span>
+        </div>
+        <div class="btn-group" role="group" aria-label="Encuadre cartográfico" id="territorio-zoom-group">
+          <button type="button" data-zoom="urbano" aria-pressed="true">Urbano</button>
+          <button type="button" data-zoom="municipio" aria-pressed="false">Municipio</button>
+        </div>
+      </div>
+
+      <div class="map-toolbar">
+        <div class="control-field" style="flex: 1 1 260px;">
+          <label for="territorio-metric">Indicador coroplético</label>
+          <select id="territorio-metric" aria-label="Indicador del mapa territorial">
+            {TERRITORIO_METRICS.map((m) => (
+              <option value={m.id} data-scope={m.scope}>{m.label}</option>
+            ))}
+          </select>
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+          <label class="checkbox-pill">
+            <input type="checkbox" id="toggle-aire" checked />
+            <span>Estaciones de aire (3)</span>
+          </label>
+          <label class="checkbox-pill">
+            <input type="checkbox" id="toggle-infra" />
+            <span>Infraestructura cívica (29)</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="map-stage" id="territorio-map-stage"></div>
+      <div class="map-legend" id="territorio-map-legend"></div>
+
+      <div class="card-footer">
+        <span>Cartografía vectorial local (sin servidores externos de mapas)</span>
+        <span>Haga clic o presione Enter sobre cualquier polígono o estación</span>
+      </div>
+    </section>
+
+    <!-- Panel de detalle sincronizado (4 cols, estrictamente fuera de <svg> y <table>) -->
+    <aside class="editorial-card span-4" id="territorio-detail" aria-live="polite">
+      <div class="card-head">
+        <h2>Detalle</h2>
+        <span id="detail-badge" class="scope-badge scope-badge--municipal">Municipal</span>
+      </div>
+      <p class="detail-unit-name" id="detail-name">Municipio de Nuestra Señora de La Paz</p>
+      <p class="card-subtitle" id="detail-sub">
+        Seleccione un macrodistrito, distrito municipal o estación de aire en el mapa o en la tabla para inspeccionar su perfil completo.
+      </p>
+      <dl class="fact-list" id="detail-facts">
+        <dt>Superficie geodésica total</dt><dd>303.120,0 ha</dd>
+        <dt>Población Censo 2024 (INE)</dt><dd>757.431 hab.</dd>
+        <dt>Población proyectada (2025)</dt><dd>1.004.626 hab.</dd>
+        <dt>Unidades territoriales</dt><dd>9 macrodistritos · 23 distritos</dd>
+        <dt>Estaciones de aire verificadas</dt><dd>3 estaciones (24.471 lecturas)</dd>
+        <dt>Infraestructura cívica</dt><dd>19 Teleférico · 10 Justicia</dd>
+      </dl>
+      <div id="detail-action-wrap"></div>
+    </aside>
+
+    <!-- Tabla ordenable sincronizada (12 cols) -->
+    <section class="editorial-card span-12">
+      <div class="card-head">
+        <h2>Desglose</h2>
+        <span class="card-subtitle" id="territorio-table-sub">9 macrodistritos ordenables por columna</span>
+      </div>
+      <div id="territorio-sort-status" class="sr-only" role="status"></div>
+      <div class="table-scroll" tabindex="0" role="region" aria-labelledby="territorio-table-caption">
+        <table id="tbl-territorio" class="editorial-table">
+          <caption id="territorio-table-caption">Indicadores territoriales por unidad (clic en fila para seleccionar en el mapa)</caption>
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Calidad del aire por estación (12 cols) -->
+    <section class="editorial-card span-12">
+      <div class="card-head">
+        <div class="card-head-left">
+          <h2>Aire</h2>
+          <span class="scope-badge scope-badge--estacion">Estación</span>
+        </div>
+        <span class="card-subtitle">3 estaciones verificadas · 24.471 lecturas reales (2016–2026)</span>
+      </div>
+
+      <div class="station-grid">
+        {estacionesAire.map((st: any) => (
+          <article class="station-card">
+            <p class="station-name">{st.nombre}</p>
+            <p class="station-meta">{st.fuente} · {st.macrodistritoNombre} (Distrito {st.distritoCodigo})</p>
+            <p class="station-ica">ICA {fmtEs(st.icaPromedio, 1)}</p>
+            <p class="station-meta">
+              Último registro: {fmtEs(st.icaUltimo, 1)} · {fmtEs(st.observaciones)} lecturas ({st.fechaMin} a {st.fechaMax})
+            </p>
+          </article>
+        ))}
+      </div>
+
+      <div class="chart-host" id="chart-territorio-aire"></div>
+      <div class="card-footer">
+        <span>Fuente: Red MoniCA (GAMLP) y SIARH (MMAyA)</span>
+        <span>{notasTerritoriales.siarhSnap}</span>
+      </div>
+    </section>
+
+    <!-- Notas metodológicas y resguardos territoriales (12 cols) -->
+    <section class="editorial-card span-12">
+      <div class="card-head">
+        <h2>Notas</h2>
+        <a class="editorial-btn" href={`${base}datos/?tab=catastral`}>Consultar tabla catastral</a>
+      </div>
+      <div class="context-grid">
+        <article class="context-box">
+          <div class="context-box-head">
+            <h3>Catastral</h3>
+            <span class="scope-badge scope-badge--distrito-catastral">42 zonas</span>
+          </div>
+          <p class="card-subtitle">{notasTerritoriales.catastral.nota}</p>
+        </article>
+
+        <article class="context-box">
+          <div class="context-box-head">
+            <h3>Residuos</h3>
+            <span class="scope-badge scope-badge--departamental">{notasTerritoriales.residuos.total} registros</span>
+          </div>
+          <p class="card-subtitle">
+            {notasTerritoriales.residuos.nota}{' '}
+            Detalle preservado:{' '}
+            {notasTerritoriales.residuos.detalle.map((d: any) => `${d.etiqueta} (${d.filas})`).join(', ')}.
+          </p>
+        </article>
+
+        <article class="context-box">
+          <div class="context-box-head">
+            <h3>Superficie</h3>
+            <span class="scope-badge scope-badge--municipal">Geodesia</span>
+          </div>
+          <p class="card-subtitle">
+            {notasTerritoriales.surGeodesia} {notasTerritoriales.poblacionNota}
+          </p>
+        </article>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    import '../../ojs/territorio.ojs.js';
+  </script>
+</EditorialLayout>
