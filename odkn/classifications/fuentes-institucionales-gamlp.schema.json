@@ -1,0 +1,58 @@
+{
+  "$schema": "https://specs.frictionlessdata.io/schemas/table-schema.json",
+  "primaryKey": "code",
+  "missingValues": [
+    ""
+  ],
+  "fields": [
+    {
+      "name": "code",
+      "type": "string",
+      "description": "Código institucional canónico (ej. GAMLP-SMP, INE, UDAPE).",
+      "constraints": {
+        "required": true,
+        "unique": true
+      }
+    },
+    {
+      "name": "label",
+      "type": "string",
+      "description": "Nombre institucional oficial completo.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "parent_code",
+      "type": "string",
+      "description": "Entidad matriz (GAMLP para unidades municipales; vacío para organismos autónomos).",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "valid_from",
+      "type": "date",
+      "description": "Inicio inclusivo del intervalo de vigencia (ISO 8601).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "valid_to",
+      "type": "date",
+      "description": "Fin exclusivo del intervalo de vigencia (vacío si vigente).",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "notes",
+      "type": "string",
+      "description": "Participación en series del Anuario incluyendo coautorías.",
+      "constraints": {
+        "required": true
+      }
+    }
+  ]
+}

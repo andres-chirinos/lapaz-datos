@@ -1,0 +1,82 @@
+{
+  "$schema": "https://specs.frictionlessdata.io/schemas/table-schema.json",
+  "primaryKey": "code",
+  "missingValues": [
+    ""
+  ],
+  "fields": [
+    {
+      "name": "code",
+      "type": "string",
+      "description": "Código oficial del Macrodistrito (1 a 9).",
+      "constraints": {
+        "required": true,
+        "unique": true
+      }
+    },
+    {
+      "name": "label",
+      "type": "string",
+      "description": "Nombre canónico en español del Macrodistrito.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "parent_code",
+      "type": "string",
+      "description": "Código INE DPA del municipio contenedor (020101).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "tipo",
+      "type": "string",
+      "description": "Condición territorial del Macrodistrito (Urbano o Rural).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "superficie_ha",
+      "type": "number",
+      "description": "Superficie geodésica oficial corregida en hectáreas.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "num_distritos",
+      "type": "integer",
+      "description": "Cantidad de distritos municipales contenidos.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "valid_from",
+      "type": "date",
+      "description": "Inicio inclusivo del intervalo de vigencia (ISO 8601).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "valid_to",
+      "type": "date",
+      "description": "Fin exclusivo del intervalo de vigencia (vacío si vigente).",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "notes",
+      "type": "string",
+      "description": "Notas metodológicas sobre geometría y vigencia.",
+      "constraints": {
+        "required": true
+      }
+    }
+  ]
+}

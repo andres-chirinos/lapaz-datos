@@ -1,0 +1,25 @@
+{
+  "checked_at": "2026-12-27T03:49:49Z",
+  "concept_id": "crosswalks/distritos-a-macrodistritos",
+  "distributions": [
+    {
+      "observed_profile": {
+        "byte_size": 1443,
+        "checks": [
+          {
+            "affected_count": 0,
+            "rule_id": "crosswalk-integrity",
+            "severity": "info",
+            "status": "pass"
+          }
+        ],
+        "profiled_at": "2026-12-27T03:49:49Z",
+        "row_count": 23
+      },
+      "target_ref": "crosswalks/distritos-a-macrodistritos.csv",
+      "target_sha256": "83363fe2ba3332ecbec7d5c571b065b92e3b0eecd6bb629140c886c9e547b9cd"
+    }
+  ],
+  "evidence_class": "observed_attestation",
+  "status": "ok"
+}

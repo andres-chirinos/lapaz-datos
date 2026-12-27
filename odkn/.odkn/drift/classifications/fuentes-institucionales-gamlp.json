@@ -1,0 +1,17 @@
+{
+  "checked_at": "2026-12-27T03:49:49Z",
+  "concept_id": "classifications/fuentes-institucionales-gamlp",
+  "distributions": [
+    {
+      "observed_profile": {
+        "byte_size": 2626,
+        "profiled_at": "2026-12-27T03:49:49Z",
+        "row_count": 16
+      },
+      "target_ref": "classifications/fuentes-institucionales-gamlp.csv",
+      "target_sha256": "7007373d0835e14e34ac8e04b2d66291c610feb5cb7f80f192fa06c145b575a2"
+    }
+  ],
+  "evidence_class": "observed_attestation",
+  "status": "ok"
+}

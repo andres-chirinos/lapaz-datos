@@ -1,0 +1,18 @@
+{
+  "schema_version": "0.4",
+  "concept_id": "classifications/macrodistritos-lapaz",
+  "resources": [
+    {
+      "id": "macrodistritos-lapaz-csv",
+      "access_kind": "tabular-descriptor",
+      "distribution_ref": "classifications/macrodistritos-lapaz.csv",
+      "contract_ref": "classifications/macrodistritos-lapaz.schema.json",
+      "connector_id": "duckdb-tabular",
+      "capabilities": [
+        "select",
+        "filter"
+      ],
+      "max_bytes_hint": 1048576
+    }
+  ]
+}

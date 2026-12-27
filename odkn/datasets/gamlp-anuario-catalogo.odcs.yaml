@@ -1,0 +1,91 @@
+apiVersion: v3.2.0
+kind: DataContract
+id: gamlp-anuario-catalogo-v1
+name: Catálogo Normalizado del Anuario Estadístico Municipal de La Paz
+version: 1.0.0
+status: active
+domain: estadisticas-municipales
+dataProduct: lapaz-datos-020101
+schema:
+- name: gamlp-anuario-catalogo
+  physicalType: csv
+  description: Inventario canónico de las 60 series estadísticas del Anuario Estadístico Municipal del GAMLP resueltas a la edición más reciente (anr 4→3→2) con trazabilidad completa.
+  properties:
+  - name: serie_id
+    logicalType: string
+    required: true
+    description: Identificador canónico estable de la serie normalizada del Anuario Estadístico GAMLP.
+    primaryKey: true
+  - name: codigo_tabla
+    logicalType: string
+    required: true
+    description: Código jerárquico oficial del cuadro CSV del Anuario Estadístico Municipal.
+  - name: dab_id_actual
+    logicalType: integer
+    required: true
+    description: Identificador numérico del recurso descargado en la edición vigente del portal GAMLP.
+  - name: dab_anr_id
+    logicalType: integer
+    required: true
+    description: Identificador de la edición del Anuario Estadístico utilizada (4 vigente o 3 respaldo).
+  - name: dab_id_ref_anr2
+    logicalType: integer
+    required: true
+    description: Identificador histórico dab_id en la edición anr=2 para trazabilidad con datos-abiertos-lapaz.
+  - name: titulo
+    logicalType: string
+    required: true
+    description: Título normalizado de la serie estadística y cobertura temporal declarada.
+  - name: categoria_id
+    logicalType: integer
+    required: true
+    description: Código entero (1 a 9) de la categoría temática canónica del GAMLP tras reclasificación.
+  - name: categoria_nombre
+    logicalType: string
+    required: true
+    description: Nombre oficial en español de la categoría temática asignada.
+  - name: fuente_raw
+    logicalType: string
+    required: true
+    description: Cadena textual original de la fuente institucional declarada en el catálogo GAMLP.
+  - name: fuente_codigo
+    logicalType: string
+    required: true
+    description: Código institucional normalizado (coautorías unidas con '+'; desagregables vía crosswalk).
+  - name: fuente_nombre
+    logicalType: string
+    required: true
+    description: Nombre institucional completo correspondiente al código normalizado.
+  - name: anio_min
+    logicalType: integer
+    required: true
+    description: Primer año con observaciones registradas en la serie normalizada.
+  - name: anio_max
+    logicalType: integer
+    required: true
+    description: Último año con observaciones registradas en la serie normalizada.
+  - name: nivel_territorial
+    logicalType: string
+    required: true
+    description: Granularidad territorial predominante de la serie estadística.
+  - name: unidad
+    logicalType: string
+    required: true
+    description: Unidad de medida canónica del indicador principal de la serie.
+  - name: filas
+    logicalType: integer
+    required: true
+    description: Cantidad de filas de observaciones normalizadas emitidas para la serie.
+  - name: url_descarga
+    logicalType: string
+    required: true
+    description: URL pública del servicio proxy del GAMLP empleada para descargar la serie.
+  - name: notas_calidad
+    logicalType: string
+    required: false
+    description: Anotaciones de auditoría sobre correcciones de encabezado, categoría o cobertura.
+slaProperties:
+- property: freshness
+  value: P7D
+  unit: ISO8601
+  description: Refresco automatizado semanal mediante GitHub Actions con preservación transaccional de instantáneas normalizadas.

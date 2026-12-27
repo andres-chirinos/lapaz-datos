@@ -1,0 +1,28 @@
+name: lapaz-datos-classifications
+title: La Paz Datos — Clasificaciones Oficiales y Listas Controladas
+resources:
+- name: macrodistritos-lapaz
+  path: macrodistritos-lapaz.csv
+  format: csv
+  mediatype: text/csv
+  schema: macrodistritos-lapaz.schema.json
+- name: distritos-municipales-lapaz
+  path: distritos-municipales-lapaz.csv
+  format: csv
+  mediatype: text/csv
+  schema: distritos-municipales-lapaz.schema.json
+- name: categorias-tematicas
+  path: categorias-tematicas.csv
+  format: csv
+  mediatype: text/csv
+  schema: categorias-tematicas.schema.json
+- name: fuentes-institucionales-gamlp
+  path: fuentes-institucionales-gamlp.csv
+  format: csv
+  mediatype: text/csv
+  schema: fuentes-institucionales-gamlp.schema.json
+- name: fuentes-ecosistema
+  path: fuentes-ecosistema.csv
+  format: csv
+  mediatype: text/csv
+  schema: fuentes-ecosistema.schema.json

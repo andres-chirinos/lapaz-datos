@@ -1,0 +1,9 @@
+# Reglas de Calidad y Normalización
+
+* [Regla de Normalización y Reconciliación del Anuario Estadístico GAMLP](normalizacion-gamlp.md) - Criterios deterministas de resolución de ediciones (anr 4→3→2), decodificación segura, conversión numérica española, mapeo de fuentes y nulificación auditable.
+* [Regla de Relleno con Cero Inicial para Código INE DPA (`20101` → `020101`)](pad-codigo-dpa.md) - Normaliza códigos municipales truncados como enteros de 5 dígitos (20101) y alias federados al identificador oficial de 6 dígitos 020101 de ine-dpa.
+* [Regla de Reclasificación Temática de la Serie dab_id=59 (Categoría 4 → 9)](reclasificacion-dab59.md) - Reasigna la serie 3.01.01.02.08.csv de residuos sólidos transportados por SIREMU desde la categoría errónea 4 (Catastro) a la categoría 9 (Gestión de Residuos Sólidos).
+* [Regla de Corrección Geodésica de Superficie del Macrodistrito Sur](correccion-superficie-sur.md) - Sustituye el atributo bruto ha=2305 del Macrodistrito Sur por su superficie geodésica real WGS84 (4.784,77 ha) y documenta los deltas limítrofes entre 2016 y 2020.
+* [Regla de Salvaguarda entre Distritos Catastrales y Distritos Municipales](regla-distritos-catastrales.md) - Prohíbe unir las 4 series catastrales del GAMLP (42 zonas catastrales) con los 23 Distritos Municipales de la Ley 166/2016.
+* [Regla de Preservación Explícita de Residuos Territoriales 1:0 y Límites Espaciales](residuos-territoriales.md) - Preserva sin descartes silenciosos las observaciones macrodistritales no poligonales como correspondencias 1:0 y documenta registros sin coordenadas y ajustes de borde.
+* [Regla de Derivación Canónica de Macrodistrito y Reparación de dab_id=133 (Gremiales)](reparacion-dab133-gremiales.md) - Deriva siempre el Macrodistrito a partir del Distrito Municipal oficial (Ley 166/2016), reparando 60 filas corrompidas en 3.02.02.02.06.csv (anr=4).

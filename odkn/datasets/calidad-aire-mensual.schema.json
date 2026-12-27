@@ -1,0 +1,79 @@
+{
+  "$schema": "https://specs.frictionlessdata.io/schemas/table-schema.json",
+  "missingValues": [
+    ""
+  ],
+  "fields": [
+    {
+      "name": "estacion_id",
+      "type": "string",
+      "description": "Identificador único de la estación de monitoreo de calidad del aire.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "estacion_nombre",
+      "type": "string",
+      "description": "Nombre descriptivo de la estación de monitoreo.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "anio",
+      "type": "integer",
+      "description": "Año calendario de la agregación mensual.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "mes",
+      "type": "integer",
+      "description": "Mes calendario (1 a 12) de la agregación mensual.",
+      "constraints": {
+        "required": true,
+        "minimum": 1,
+        "maximum": 12
+      }
+    },
+    {
+      "name": "ica_promedio",
+      "type": "number",
+      "description": "Promedio mensual del Índice de Calidad del Aire (ICA) para la estación.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "ica_max",
+      "type": "number",
+      "description": "Valor máximo del Índice de Calidad del Aire (ICA) observado durante el mes.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "dias_medidos",
+      "type": "integer",
+      "description": "Cantidad de días con mediciones válidas registradas en el mes.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "categoria_ica",
+      "type": "string",
+      "description": "Clasificación cualitativa de calidad del aire según rango del ICA promedio mensual.",
+      "constraints": {
+        "required": true
+      }
+    }
+  ],
+  "primaryKey": [
+    "estacion_id",
+    "anio",
+    "mes"
+  ]
+}

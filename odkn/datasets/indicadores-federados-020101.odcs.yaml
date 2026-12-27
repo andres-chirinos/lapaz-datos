@@ -1,0 +1,74 @@
+apiVersion: v3.2.0
+kind: DataContract
+id: indicadores-federados-020101-v1
+name: Indicadores Federados del Ecosistema datos-bo para Nuestra Señora de La Paz (020101)
+version: 1.0.0
+status: active
+domain: federado-multisectorial
+dataProduct: lapaz-datos-020101
+schema:
+- name: indicadores-federados-020101
+  physicalType: csv
+  description: Indicadores estadísticos integrados desde 21 fuentes públicas del ecosistema datos-bo y repositorios hermanos para el Municipio de La Paz (020101) con etiquetado explícito de contexto departamental.
+  properties:
+  - name: fuente_id
+    logicalType: string
+    required: true
+    description: Identificador canónico de la fuente federada en el catálogo del ecosistema datos-bo.
+  - name: fuente_nombre
+    logicalType: string
+    required: true
+    description: Nombre legible en español de la fuente estadística o repositorio federado.
+  - name: tema
+    logicalType: string
+    required: true
+    description: Eje temático sectorial del indicador (Demografía, Salud, Seguridad, Economía, Vivienda, etc.).
+  - name: indicador
+    logicalType: string
+    required: true
+    description: Descripción clara del indicador o medida agregada para La Paz.
+  - name: anio
+    logicalType: integer
+    required: true
+    description: Año calendario de referencia del indicador.
+  - name: periodo
+    logicalType: string
+    required: true
+    description: Etiqueta de corte o periodicidad del registro (anual, corte_2025, corte_2026, etc.).
+  - name: nivel_territorial
+    logicalType: string
+    required: true
+    description: Ámbito territorial explícito (municipal, macrodistrito, departamental o nacional).
+  - name: macrodistrito_codigo
+    logicalType: string
+    required: false
+    description: Código oficial del Macrodistrito (1 a 9) cuando el indicador está desagregado por zona.
+  - name: distrito_codigo
+    logicalType: string
+    required: false
+    description: Código oficial del Distrito Municipal (1 a 23) cuando existe desagregación distrital.
+  - name: desagregacion
+    logicalType: string
+    required: true
+    description: Categoría o estrato analítico de la fila (sexo, modalidad, sector, grupo, total, etc.).
+  - name: valor
+    logicalType: number
+    required: true
+    description: Valor numérico normalizado del indicador.
+  - name: unidad
+    logicalType: string
+    required: true
+    description: Unidad de medida del indicador.
+  - name: repositorio
+    logicalType: string
+    required: true
+    description: Identificador del repositorio público de procedencia en GitHub.
+  - name: url_fuente
+    logicalType: string
+    required: true
+    description: URL pública verificada de la fuente de datos o paquete de origen.
+slaProperties:
+- property: freshness
+  value: P7D
+  unit: ISO8601
+  description: Refresco automatizado semanal mediante GitHub Actions con preservación transaccional de instantáneas normalizadas.

@@ -1,0 +1,72 @@
+{
+  "$schema": "https://specs.frictionlessdata.io/schemas/table-schema.json",
+  "missingValues": [
+    ""
+  ],
+  "fields": [
+    {
+      "name": "source_code",
+      "type": "string",
+      "description": "Código o cadena textual en el esquema de origen.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "target_code",
+      "type": "string",
+      "description": "Código canónico en el esquema destino (vacío solo cuando cardinality=1:0).",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "valid_from",
+      "type": "date",
+      "description": "Inicio inclusivo del intervalo semiabierto de vigencia [valid_from, valid_to).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "valid_to",
+      "type": "date",
+      "description": "Fin exclusivo del intervalo de vigencia (vacío si continúa vigente).",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "cardinality",
+      "type": "string",
+      "description": "Cardinalidad XKOS de la correspondencia (1:1, 1:N, N:1, M:N, 1:0, 0:1).",
+      "constraints": {
+        "required": true,
+        "enum": [
+          "1:1",
+          "1:N",
+          "N:1",
+          "M:N",
+          "1:0",
+          "0:1"
+        ]
+      }
+    },
+    {
+      "name": "weight",
+      "type": "number",
+      "description": "Peso decimal en (0, 1] obligatorio para cardinalidades 1:N y M:N (suma 1.00).",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "rule_ref",
+      "type": "string",
+      "description": "Ruta interna del paquete hacia el concepto Rule que fundamenta la correspondencia.",
+      "constraints": {
+        "required": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "schema_version": "0.4",
+  "concept_id": "datasets/calidad-aire-estaciones",
+  "resources": [
+    {
+      "id": "calidad-aire-estaciones-csv",
+      "access_kind": "tabular-descriptor",
+      "distribution_ref": "datasets/calidad_aire_estaciones.csv",
+      "contract_ref": "datasets/calidad-aire-estaciones.schema.json",
+      "connector_id": "duckdb-tabular",
+      "capabilities": [
+        "select",
+        "filter"
+      ],
+      "max_bytes_hint": 1048576
+    }
+  ]
+}

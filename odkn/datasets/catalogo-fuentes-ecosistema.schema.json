@@ -1,0 +1,90 @@
+{
+  "$schema": "https://specs.frictionlessdata.io/schemas/table-schema.json",
+  "missingValues": [
+    ""
+  ],
+  "fields": [
+    {
+      "name": "fuente_id",
+      "type": "string",
+      "description": "Identificador único estable de la fuente auditada del ecosistema datos-bo y repositorios hermanos.",
+      "constraints": {
+        "required": true,
+        "unique": true
+      }
+    },
+    {
+      "name": "nombre",
+      "type": "string",
+      "description": "Nombre legible en español de la fuente o conjunto de datos.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "repositorio",
+      "type": "string",
+      "description": "Repositorio GitHub o entidad mantenedora de la fuente.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "tema",
+      "type": "string",
+      "description": "Categoría temática principal de la fuente.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "estado",
+      "type": "string",
+      "description": "Estado de integración en el snapshot (ingestado, contexto_departamental o solo_catalogo).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "nivel_territorial",
+      "type": "string",
+      "description": "Granularidad territorial principal disponible en la fuente.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "registros_lapaz",
+      "type": "integer",
+      "description": "Cantidad de registros reales procesados para La Paz (0 cuando es solo_catalogo).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "cobertura_temporal",
+      "type": "string",
+      "description": "Rango temporal cubierto por la fuente o instantánea auditada.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "motivo_catalogo",
+      "type": "string",
+      "description": "Justificación transparente cuando la fuente permanece como solo_catalogo sin datos inventados.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "url_externa",
+      "type": "string",
+      "description": "Enlace público externo al repositorio, portal o conjunto de datos original.",
+      "constraints": {
+        "required": true
+      }
+    }
+  ],
+  "primaryKey": "fuente_id"
+}

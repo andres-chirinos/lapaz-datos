@@ -1,0 +1,10 @@
+code,label,parent_code,tipo,superficie_ha,num_distritos,valid_from,valid_to,notes
+1,Cotahuma,020101,Urbano,1769.63,4,2020-01-01,,Superficie geodésica WGS84: 1769.63 ha (Urbano).
+2,Max Paredes,020101,Urbano,1293.14,4,2020-01-01,,Superficie geodésica WGS84: 1293.14 ha (Urbano).
+3,Periférica,020101,Urbano,1717.54,3,2020-01-01,,Superficie geodésica WGS84: 1717.54 ha (Urbano).
+4,San Antonio,020101,Urbano,1225.14,4,2020-01-01,,Superficie geodésica WGS84: 1225.14 ha (Urbano).
+5,Sur,020101,Urbano,4784.77,3,2020-01-01,,Superficie geodésica corregida (4784.77 ha frente a atributo bruto 2305.0 ha).
+6,Mallasa,020101,Urbano,3903.65,1,2020-01-01,,Superficie geodésica WGS84: 3903.65 ha (Urbano).
+7,Centro,020101,Urbano,480.87,2,2020-01-01,,Superficie geodésica WGS84: 480.87 ha (Urbano).
+8,Hampaturi,020101,Rural,46332.56,1,2020-01-01,,Superficie geodésica WGS84: 46332.56 ha (Rural).
+9,Zongo,020101,Rural,241612.65,1,2020-01-01,,Superficie geodésica WGS84: 241612.65 ha (Rural).

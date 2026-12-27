@@ -1,0 +1,24 @@
+distrito_codigo,distrito_nombre,macrodistrito_codigo,macrodistrito_nombre,subalcaldia,tipo,superficie_ha,poblacion_reciente,robos_2025,empresas_seprec,puntos_financieros_asfi,estaciones_combustible,estaciones_teleferico,oficinas_justicia,ofertas_inmobiliarias,precio_m2_venta_usd_mediana,estaciones_aire
+1,Distrito 1,7,Centro,Centro,Urbano,204.9,36791,816,497,324,3,3,2,165,1171.02,1
+2,Distrito 2,7,Centro,Centro,Urbano,266.86,43854,460,180,115,2,3,0,133,1085.64,0
+3,Distrito 3,1,Cotahuma,Cotahuma,Urbano,236.42,39023,164,188,94,1,1,0,158,1064.56,0
+4,Distrito 4,1,Cotahuma,Cotahuma,Urbano,1247.9,58044,124,78,31,1,1,1,22,724.01,0
+5,Distrito 5,1,Cotahuma,Cotahuma,Urbano,158.09,55059,38,27,21,0,1,0,2,,0
+6,Distrito 6,1,Cotahuma,Cotahuma,Urbano,128.95,42244,271,213,96,2,1,2,37,1055.31,0
+7,Distrito 7,2,Max Paredes,Max Paredes,Urbano,157.89,67187,159,178,65,0,0,1,9,955.82,0
+8,Distrito 8,2,Max Paredes,Max Paredes,Urbano,160.64,49358,123,98,52,1,1,0,5,876.92,0
+9,Distrito 9,2,Max Paredes,Max Paredes,Urbano,281.47,58351,58,28,11,0,0,0,5,,0
+10,Distrito 10,2,Max Paredes,Max Paredes,Urbano,691.41,31969,54,37,19,0,1,0,10,660.01,0
+11,Distrito 11,3,Periférica,Periférica,Urbano,826.92,91937,277,105,45,3,2,0,31,884.73,0
+12,Distrito 12,3,Periférica,Periférica,Urbano,343.64,53865,54,40,29,1,0,1,13,867.35,0
+13,Distrito 13,3,Periférica,Periférica,Urbano,556.08,53665,146,61,50,4,0,1,23,875.0,0
+14,Distrito 14,4,San Antonio,San Antonio,Urbano,229.32,37520,44,37,22,0,0,0,25,808.27,0
+15,Distrito 15,4,San Antonio,San Antonio,Urbano,153.16,40410,52,36,15,1,1,1,11,874.68,0
+16,Distrito 16,4,San Antonio,San Antonio,Urbano,419.55,30695,47,25,21,1,0,0,28,501.97,0
+17,Distrito 17,4,San Antonio,San Antonio,Urbano,423.11,37818,54,24,21,0,0,0,10,579.69,0
+18,Distrito 18,5,Sur,Calacoto,Urbano,2305.23,66188,271,477,252,5,1,0,1283,1000.0,1
+19,Distrito 19,5,Sur,Ovejuyo,Urbano,1167.72,34006,57,47,28,0,0,0,107,710.84,1
+20,Distrito 20,6,Mallasa,Mallasa,Urbano,3622.74,8238,15,14,13,2,0,0,116,800.0,0
+21,Distrito 21,5,Sur,Obrajes,Urbano,1311.82,59922,102,156,91,3,3,1,170,1032.66,0
+22,Distrito 22,8,Hampaturi,Hampaturi,Rural,46332.66,5042,6,3,0,0,0,0,26,203.33,0
+23,Distrito 23,9,Zongo,Zongo,Rural,241612.65,3440,3,0,1,1,0,0,1,,0

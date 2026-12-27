@@ -1,0 +1,17 @@
+{
+  "checked_at": "2026-12-27T03:49:49Z",
+  "concept_id": "datasets/gamlp-anuario-catalogo",
+  "distributions": [
+    {
+      "observed_profile": {
+        "byte_size": 29260,
+        "profiled_at": "2026-12-27T03:49:49Z",
+        "row_count": 60
+      },
+      "target_ref": "datasets/gamlp_catalogo.csv",
+      "target_sha256": "bce458f72cfcdb4ff3a7a5e01be515590ddd4e549e8e9e85684200e7446f4783"
+    }
+  ],
+  "evidence_class": "observed_attestation",
+  "status": "ok"
+}

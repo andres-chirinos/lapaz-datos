@@ -1,0 +1,82 @@
+{
+  "$schema": "https://specs.frictionlessdata.io/schemas/table-schema.json",
+  "primaryKey": "code",
+  "missingValues": [
+    ""
+  ],
+  "fields": [
+    {
+      "name": "code",
+      "type": "string",
+      "description": "Código oficial del Distrito Municipal (1 a 23).",
+      "constraints": {
+        "required": true,
+        "unique": true
+      }
+    },
+    {
+      "name": "label",
+      "type": "string",
+      "description": "Nombre oficial del Distrito Municipal.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "parent_code",
+      "type": "string",
+      "description": "Código oficial (1 a 9) del Macrodistrito padre.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "subalcaldia",
+      "type": "string",
+      "description": "Subalcaldía administradora del Distrito.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "tipo",
+      "type": "string",
+      "description": "Condición territorial (Urbano o Rural).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "superficie_ha",
+      "type": "number",
+      "description": "Superficie geodésica en hectáreas.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "valid_from",
+      "type": "date",
+      "description": "Inicio inclusivo del intervalo de vigencia (ISO 8601).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "valid_to",
+      "type": "date",
+      "description": "Fin exclusivo del intervalo de vigencia (vacío si vigente).",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "notes",
+      "type": "string",
+      "description": "Notas jurídicas y territoriales del Distrito.",
+      "constraints": {
+        "required": true
+      }
+    }
+  ]
+}

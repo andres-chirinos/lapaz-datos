@@ -1,0 +1,90 @@
+{
+  "$schema": "https://specs.frictionlessdata.io/schemas/table-schema.json",
+  "primaryKey": "code",
+  "missingValues": [
+    ""
+  ],
+  "fields": [
+    {
+      "name": "code",
+      "type": "string",
+      "description": "Identificador canónico fuente_id en el ecosistema La Paz Datos.",
+      "constraints": {
+        "required": true,
+        "unique": true
+      }
+    },
+    {
+      "name": "label",
+      "type": "string",
+      "description": "Nombre descriptivo de la fuente o conjunto de datos.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "parent_code",
+      "type": "string",
+      "description": "Código padre (vacío en catálogo plano de fuentes).",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "repositorio",
+      "type": "string",
+      "description": "Repositorio GitHub o entidad mantenedora.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "tema",
+      "type": "string",
+      "description": "Eje temático principal.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "estado",
+      "type": "string",
+      "description": "Estado de integración (ingestado, contexto_departamental o solo_catalogo).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "nivel_territorial",
+      "type": "string",
+      "description": "Ámbito territorial principal de la fuente.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "valid_from",
+      "type": "date",
+      "description": "Inicio inclusivo del intervalo de vigencia (ISO 8601).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "valid_to",
+      "type": "date",
+      "description": "Fin exclusivo del intervalo de vigencia (vacío si vigente).",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "notes",
+      "type": "string",
+      "description": "Cobertura temporal, volumen procesado y estado de acceso.",
+      "constraints": {
+        "required": true
+      }
+    }
+  ]
+}

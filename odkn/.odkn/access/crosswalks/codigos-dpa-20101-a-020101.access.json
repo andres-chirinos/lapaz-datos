@@ -1,0 +1,18 @@
+{
+  "schema_version": "0.4",
+  "concept_id": "crosswalks/codigos-dpa-20101-a-020101",
+  "resources": [
+    {
+      "id": "codigos-dpa-20101-a-020101-csv",
+      "access_kind": "tabular-descriptor",
+      "distribution_ref": "crosswalks/codigos-dpa-20101-a-020101.csv",
+      "contract_ref": "crosswalks/codigos-dpa-20101-a-020101.schema.json",
+      "connector_id": "duckdb-tabular",
+      "capabilities": [
+        "select",
+        "filter"
+      ],
+      "max_bytes_hint": 1048576
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+apiVersion: v3.2.0
+kind: DataContract
+id: calidad-aire-estaciones-v1
+name: Estaciones Verificadas de Monitoreo de Calidad del Aire en La Paz
+version: 1.0.0
+status: active
+domain: ambiente
+dataProduct: lapaz-datos-020101
+schema:
+- name: calidad-aire-estaciones
+  physicalType: csv
+  description: Directorio georreferenciado de las 3 estaciones verificadas de monitoreo del Índice de Calidad del Aire (ICA) en el Municipio de Nuestra Señora de La Paz.
+  properties:
+  - name: estacion_id
+    logicalType: string
+    required: true
+    description: Identificador único estable de la estación de monitoreo de calidad del aire en La Paz.
+    primaryKey: true
+  - name: estacion_nombre
+    logicalType: string
+    required: true
+    description: Nombre descriptivo de la estación de monitoreo ambiental.
+  - name: fuente
+    logicalType: string
+    required: true
+    description: Red u organismo público responsable del monitoreo (GAMLP o SIARH MMAyA).
+  - name: lat
+    logicalType: number
+    required: true
+    description: Latitud geográfica WGS84 (EPSG:4326) de la estación en grados decimales.
+  - name: lon
+    logicalType: number
+    required: true
+    description: Longitud geográfica WGS84 (EPSG:4326) de la estación en grados decimales.
+  - name: macrodistrito_codigo
+    logicalType: string
+    required: true
+    description: Código oficial (1 a 9) del Macrodistrito donde opera o se asigna la estación.
+  - name: macrodistrito_nombre
+    logicalType: string
+    required: true
+    description: Nombre canónico del Macrodistrito asignado.
+  - name: distrito_codigo
+    logicalType: string
+    required: true
+    description: Código oficial (1 a 23) del Distrito Municipal asignado.
+  - name: fecha_min
+    logicalType: date
+    required: true
+    description: Fecha ISO (YYYY-MM-DD) de la primera medición disponible para la estación.
+  - name: fecha_max
+    logicalType: date
+    required: true
+    description: Fecha ISO (YYYY-MM-DD) de la última medición disponible para la estación.
+  - name: observaciones
+    logicalType: integer
+    required: true
+    description: Número total de registros históricos reales de ICA disponibles para la estación.
+  - name: ica_promedio
+    logicalType: number
+    required: true
+    description: Índice de Calidad del Aire (ICA) promedio histórico de la estación.
+  - name: ica_ultimo
+    logicalType: number
+    required: true
+    description: Último valor observado del Índice de Calidad del Aire (ICA) en el corte disponible.
+slaProperties:
+- property: freshness
+  value: P7D
+  unit: ISO8601
+  description: Refresco automatizado semanal mediante GitHub Actions con preservación transaccional de instantáneas normalizadas.

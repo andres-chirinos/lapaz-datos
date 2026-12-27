@@ -1,0 +1,25 @@
+source_code,target_code,valid_from,valid_to,cardinality,weight,rule_ref
+Cotahuma,1,2020-01-01,,N:1,,/rules/normalizacion-gamlp.md
+COTAHUMA,1,2020-01-01,,N:1,,/rules/normalizacion-gamlp.md
+Max Paredes,2,2020-01-01,,N:1,,/rules/normalizacion-gamlp.md
+MAX PAREDES,2,2020-01-01,,N:1,,/rules/normalizacion-gamlp.md
+Periférica,3,2020-01-01,,N:1,,/rules/normalizacion-gamlp.md
+PERIFERICA,3,2020-01-01,,N:1,,/rules/normalizacion-gamlp.md
+Periferica,3,2020-01-01,,N:1,,/rules/normalizacion-gamlp.md
+PERIFÉRICA,3,2020-01-01,,N:1,,/rules/normalizacion-gamlp.md
+San Antonio,4,2020-01-01,,N:1,,/rules/normalizacion-gamlp.md
+SAN ANTONIO,4,2020-01-01,,N:1,,/rules/normalizacion-gamlp.md
+Sur,5,2020-01-01,,N:1,,/rules/normalizacion-gamlp.md
+SUR,5,2020-01-01,,N:1,,/rules/normalizacion-gamlp.md
+Mallasa,6,2020-01-01,,N:1,,/rules/normalizacion-gamlp.md
+MALLASA,6,2020-01-01,,N:1,,/rules/normalizacion-gamlp.md
+Centro,7,2020-01-01,,N:1,,/rules/normalizacion-gamlp.md
+CENTRO,7,2020-01-01,,N:1,,/rules/normalizacion-gamlp.md
+Hampaturi,8,2020-01-01,,N:1,,/rules/normalizacion-gamlp.md
+HAMPATURI,8,2020-01-01,,N:1,,/rules/normalizacion-gamlp.md
+Zongo,9,2020-01-01,,N:1,,/rules/normalizacion-gamlp.md
+ZONGO,9,2020-01-01,,N:1,,/rules/normalizacion-gamlp.md
+Otro,,2010-01-01,,1:0,,/rules/residuos-territoriales.md
+Sur - Mallasa,,2010-01-01,,1:0,,/rules/residuos-territoriales.md
+Varios,,2010-01-01,,1:0,,/rules/residuos-territoriales.md
+Varios Macrodistritos,,2010-01-01,,1:0,,/rules/residuos-territoriales.md

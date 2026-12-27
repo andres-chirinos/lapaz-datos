@@ -1,0 +1,18 @@
+{
+  "schema_version": "0.4",
+  "concept_id": "datasets/territorio-distritos",
+  "resources": [
+    {
+      "id": "territorio-distritos-csv",
+      "access_kind": "tabular-descriptor",
+      "distribution_ref": "datasets/territorio_distritos.csv",
+      "contract_ref": "datasets/territorio-distritos.schema.json",
+      "connector_id": "duckdb-tabular",
+      "capabilities": [
+        "select",
+        "filter"
+      ],
+      "max_bytes_hint": 1048576
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+apiVersion: v3.2.0
+kind: DataContract
+id: gamlp-anuario-observaciones-v1
+name: Observaciones Normalizadas del Anuario Estadístico Municipal de La Paz
+version: 1.0.0
+status: active
+domain: estadisticas-municipales
+dataProduct: lapaz-datos-020101
+schema:
+- name: gamlp-anuario-observaciones
+  physicalType: csv
+  description: Tabla larga normalizada con las observaciones anuales de las 60 series del Anuario Estadístico Municipal del GAMLP, con separación explícita de niveles territoriales y cero pérdidas silenciosas.
+  properties:
+  - name: serie_id
+    logicalType: string
+    required: true
+    description: Identificador canónico de la serie a la que pertenece la observación.
+  - name: codigo_tabla
+    logicalType: string
+    required: true
+    description: Código jerárquico del cuadro estadístico de origen en el Anuario GAMLP.
+  - name: categoria_id
+    logicalType: integer
+    required: true
+    description: Código entero (1 a 9) de la categoría temática canónica.
+  - name: anio
+    logicalType: integer
+    required: true
+    description: Año calendario de referencia de la observación estadística.
+  - name: estado_anio
+    logicalType: string
+    required: true
+    description: Estado de publicación del dato anual (definitivo, preliminar o proyectado).
+  - name: nivel_territorial
+    logicalType: string
+    required: true
+    description: Nivel geográfico explícito (municipal, macrodistrito, distrito_municipal, distrito_catastral, estacion, departamental o nacional).
+  - name: macrodistrito_codigo
+    logicalType: string
+    required: false
+    description: Código oficial (1 a 9) del Macrodistrito de La Paz; vacío en residuos 1:0 o niveles no macrodistritales.
+  - name: macrodistrito_nombre
+    logicalType: string
+    required: false
+    description: Nombre canónico del Macrodistrito de La Paz; vacío cuando no corresponde a polígono oficial.
+  - name: distrito_codigo
+    logicalType: string
+    required: false
+    description: Código oficial (1 a 23) del Distrito Municipal (Ley 166/2016); siempre vacío en series catastrales.
+  - name: unidad_territorial_raw
+    logicalType: string
+    required: true
+    description: Etiqueta territorial preservada textualmente desde el archivo de origen antes de normalización.
+  - name: dimension
+    logicalType: string
+    required: false
+    description: Nombre de la dimensión categórica secundaria del cuadro estadístico, cuando existe.
+  - name: categoria_valor
+    logicalType: string
+    required: false
+    description: Valor de la dimensión categórica secundaria para la observación.
+  - name: indicador
+    logicalType: string
+    required: true
+    description: Nombre normalizado de la variable o indicador medido en la fila.
+  - name: valor
+    logicalType: number
+    required: false
+    description: Valor numérico decimal normalizado; vacío cuando el origen reporta faltante (n.d., n.a., n.r.).
+  - name: valor_raw
+    logicalType: string
+    required: false
+    description: Representación textual original del valor antes de normalización numérica española.
+  - name: unidad
+    logicalType: string
+    required: true
+    description: Unidad de medida normalizada de la observación.
+slaProperties:
+- property: freshness
+  value: P7D
+  unit: ISO8601
+  description: Refresco automatizado semanal mediante GitHub Actions con preservación transaccional de instantáneas normalizadas.

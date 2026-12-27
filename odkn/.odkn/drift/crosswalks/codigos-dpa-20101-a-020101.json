@@ -1,0 +1,25 @@
+{
+  "checked_at": "2026-12-27T03:49:49Z",
+  "concept_id": "crosswalks/codigos-dpa-20101-a-020101",
+  "distributions": [
+    {
+      "observed_profile": {
+        "byte_size": 663,
+        "checks": [
+          {
+            "affected_count": 0,
+            "rule_id": "crosswalk-integrity",
+            "severity": "info",
+            "status": "pass"
+          }
+        ],
+        "profiled_at": "2026-12-27T03:49:49Z",
+        "row_count": 9
+      },
+      "target_ref": "crosswalks/codigos-dpa-20101-a-020101.csv",
+      "target_sha256": "7237550f662e82d31fed6723f5bdff927057cc2f90cd34306e1d954fc2b0e31c"
+    }
+  ],
+  "evidence_class": "observed_attestation",
+  "status": "ok"
+}
