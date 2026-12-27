@@ -38,6 +38,29 @@ async function initTerritorio() {
   const detailFacts = document.getElementById('detail-facts');
   const detailActionWrap = document.getElementById('detail-action-wrap');
 
+  const defaultDetailSnapshot = {
+    badgeClass: detailBadge?.className || 'scope-badge scope-badge--municipal',
+    badgeText: detailBadge?.textContent || 'Municipal',
+    nameText: detailName?.textContent || 'Municipio de Nuestra Señora de La Paz',
+    subText: detailSub?.textContent || '',
+    factsHtml: detailFacts?.innerHTML || '',
+  };
+
+  const renderDefaultDetail = () => {
+    if (detailAside) {
+      delete detailAside.dataset.selectedUnitId;
+      delete detailAside.dataset.selectedUnitName;
+    }
+    if (detailBadge) {
+      detailBadge.className = defaultDetailSnapshot.badgeClass;
+      detailBadge.textContent = defaultDetailSnapshot.badgeText;
+    }
+    if (detailName) detailName.textContent = defaultDetailSnapshot.nameText;
+    if (detailSub) detailSub.textContent = defaultDetailSnapshot.subText;
+    if (detailFacts) detailFacts.innerHTML = defaultDetailSnapshot.factsHtml;
+    if (detailActionWrap) detailActionWrap.innerHTML = '';
+  };
+
   const tableEl = document.getElementById('tbl-territorio');
   const tableSub = document.getElementById('territorio-table-sub');
   const sortStatus = document.getElementById('territorio-sort-status');
@@ -197,7 +220,7 @@ async function initTerritorio() {
     if (detailSub) {
       detailSub.textContent =
         state.level === 'macrodistritos'
-          ? `Macrodistrito ${row.codigo} · ${row.numDistritos} distritos municipales (${row.tipo.toLowerCase()}).`
+          ? `Macrodistrito ${row.codigo} · ${row.numDistritos} ${row.numDistritos === 1 ? 'distrito municipal' : 'distritos municipales'} (${row.tipo.toLowerCase()}).`
           : `Macrodistrito ${row.macrodistritoNombre} · Subalcaldía ${row.subalcaldia} (${row.tipo.toLowerCase()}).`;
     }
 
@@ -354,12 +377,16 @@ async function initTerritorio() {
     const tbodyHtml = rows
       .map((r) => {
         const tds = cols
-          .map((c) => {
+          .map((c, colIdx) => {
             const raw = r[c.key];
             const isNum = c.type === 'number';
             const dataVal = raw === null || raw === undefined ? '' : String(raw);
             const display = isNum ? (c.fmt ? c.fmt(raw) : fmtInt(raw)) : escapeHtml(raw ?? 'Sin dato');
-            return `<td class="${isNum ? 'num' : ''}" data-value="${escapeHtml(dataVal)}">${display}</td>`;
+            const cellContent =
+              colIdx === 0
+                ? `<button type="button" class="table-row-select-btn" data-unit-id="${r.codigo}">${display}</button>`
+                : display;
+            return `<td class="${isNum ? 'num' : ''}" data-value="${escapeHtml(dataVal)}">${cellContent}</td>`;
           })
           .join('');
         return `<tr data-unit-id="${r.codigo}" style="cursor:pointer">${tds}</tr>`;
@@ -370,6 +397,12 @@ async function initTerritorio() {
     tableEl.tBodies[0].innerHTML = tbodyHtml;
 
     for (const tr of tableEl.tBodies[0].rows) {
+      const btn = tr.querySelector('button.table-row-select-btn');
+      btn?.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const id = btn.dataset.unitId || tr.dataset.unitId;
+        if (id) selectUnit(id);
+      });
       tr.addEventListener('click', () => {
         const id = tr.dataset.unitId;
         if (id) selectUnit(id);
@@ -415,7 +448,7 @@ async function initTerritorio() {
     state.level = nextLevel;
     state.selectedUnitId = null;
     state.selectedStationId = null;
-    if (detailActionWrap) detailActionWrap.innerHTML = '';
+    renderDefaultDetail();
     main.redefine('selectedStationName', [], () => null);
     syncMetricOptionsForLevel();
     redrawMap();

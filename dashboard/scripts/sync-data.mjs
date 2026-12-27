@@ -603,10 +603,14 @@ function main() {
     const macroCod = toInt(r.macrodistrito_codigo);
     const distCod = toInt(r.distrito_codigo);
     let desag = cleanTextForPublic(r.desagregacion) || 'Total';
-    // Shorten extremely long INE canasta pipe labels cleanly
+    // Shorten extremely long INE canasta pipe labels while preserving the product name
     if (desag.includes('|')) {
       const parts = desag.split('|').map((p) => p.trim()).filter(Boolean);
-      desag = parts.slice(-2).join(' · ');
+      if (parts.length >= 4 && /^\d+$/.test(parts[parts.length - 1])) {
+        desag = `${parts[parts.length - 3]} (${parts[parts.length - 2]})`;
+      } else {
+        desag = parts.slice(-2).join(' · ');
+      }
     }
     return {
       id: idx + 1,
@@ -1167,7 +1171,7 @@ function main() {
     searchIndex.push({
       tipo: 'Macrodistrito',
       titulo: m.nombre,
-      subtitulo: `Macrodistrito ${m.tipo.toLowerCase()} · ${m.numDistritos} distritos · ${m.superficieHa} ha`,
+      subtitulo: `Macrodistrito ${m.tipo.toLowerCase()} · ${m.numDistritos} ${m.numDistritos === 1 ? 'distrito municipal' : 'distritos municipales'} · ${m.superficieHa} ha`,
       ambito: 'Macrodistrito',
       ruta: `territorio/?nivel=macrodistritos&unidad=${m.codigo}`,
       keywords: `macrodistrito ${m.nombre} ${m.tipo} territorio`,

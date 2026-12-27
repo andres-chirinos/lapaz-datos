@@ -1019,6 +1019,25 @@ input[type="text"]:hover {
   display: none;
 }
 
+.table-row-select-btn {
+  display: inline-block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.table-row-select-btn:hover,
+.table-row-select-btn:focus-visible {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .table-toolbar {
   display: flex;
   flex-wrap: wrap;

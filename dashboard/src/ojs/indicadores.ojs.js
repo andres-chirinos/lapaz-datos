@@ -203,7 +203,10 @@ async function initIndicadores() {
   // =========================================================================
   // PANEL 1: ANUARIO GAMLP (Serie histórica + Desglose último corte)
   // =========================================================================
+  let gamlpReqId = 0;
+
   main.define('gamlpSeriesBundle', ['indicadoresData', 'gamlpCategory', 'gamlpSeries'], async (d, _catId, code) => {
+    const reqId = ++gamlpReqId;
     const meta = d.seriesGamlp.find((s) => s.codigoTabla === code) || d.seriesGamlp[0];
     if (!meta) return null;
 
@@ -215,6 +218,7 @@ async function initIndicadores() {
     const latestPoint = annual.at(-1);
 
     const catObs = await loadCategoryObs(meta.categoriaId);
+    if (reqId !== gamlpReqId) return null;
     const seriesObs = catObs.filter((r) => r.codigoTabla === meta.codigoTabla && r.valor !== null);
 
     if (meta.tieneContextoNacional) {
@@ -246,6 +250,7 @@ async function initIndicadores() {
           'Contexto departamental: esta serie oficial del Anuario corresponde al departamento de La Paz y se presenta separada de los totales municipales.';
       } else {
         guardBox.hidden = true;
+        guardBox.textContent = '';
       }
     }
 
@@ -582,52 +587,185 @@ async function initIndicadores() {
   // =========================================================================
   main.define('fedSeriesState', ['indicadoresData', 'fedTheme', 'fedSource', 'fedIndicator'], (d, tema, fuente, ind) => {
     const baseRows = tema === 'Todos' ? d.federados : d.federados.filter((r) => r.tema === tema);
-    const rows = baseRows.filter(
+    const allRows = baseRows.filter(
       (r) => r.fuenteNombre === fuente && r.indicador === ind && r.valor !== null && Number.isFinite(r.valor),
     );
+    if (!allRows.length) return null;
+
+    // 1. Unit consistency guard: never blend or sum incompatible units (e.g. "Por 100 Km2" vs "Por 100 mil habitantes")
+    const unitCounts = new Map();
+    for (const r of allRows) {
+      const u = r.unidad || 'valor';
+      unitCounts.set(u, (unitCounts.get(u) || 0) + 1);
+    }
+    let effectiveUnit = allRows[0].unidad || 'valor';
+    if (unitCounts.size > 1) {
+      const per100k = [...unitCounts.keys()].find((u) => /100\s*mil/i.test(u));
+      effectiveUnit =
+        per100k ||
+        [...unitCounts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'es'))[0][0];
+    }
+    const rows = unitCounts.size > 1 ? allRows.filter((r) => (r.unidad || 'valor') === effectiveUnit) : allRows;
     const sample = rows[0];
     if (!sample) return null;
 
-    setBadge(fedBadge, sample.nivelTipo, sample.nivelLabel);
+    // 2. Scope separation guard: detect mixed scopes (e.g. departamental + municipal)
+    const distinctNiveles = [...new Set(rows.map((r) => r.nivelTipo).filter(Boolean))];
+    const hasMixedScope = distinctNiveles.length > 1;
+    const hasMunAndDept = distinctNiveles.includes('municipal') && distinctNiveles.includes('departamental');
+    const badgeTipo = hasMunAndDept ? 'departamental' : sample.nivelTipo;
+    const badgeLabel = hasMunAndDept
+      ? 'Municipal · Contexto departamental'
+      : hasMixedScope
+        ? distinctNiveles.map((n) => rows.find((r) => r.nivelTipo === n)?.nivelLabel || n).join(' · ')
+        : sample.nivelLabel;
+
+    setBadge(fedBadge, badgeTipo, badgeLabel);
     if (fedTitle) fedTitle.textContent = sample.indicador;
     if (fedSource) fedSource.textContent = `Fuente: ${sample.fuenteNombre}`;
-    if (fedUnit) fedUnit.textContent = `Unidad: ${sample.unidad} · Tema: ${sample.tema}`;
+    if (fedUnit) fedUnit.textContent = `Unidad: ${effectiveUnit} · Tema: ${sample.tema}`;
 
     if (fedFacts) {
       const sortedLatest = [...rows].sort((a, b) => (b.anio ?? 0) - (a.anio ?? 0) || (b.valor ?? 0) - (a.valor ?? 0));
       const top = sortedLatest.slice(0, 6);
       fedFacts.innerHTML = [
-        `<dt>Ámbito</dt><dd>${escapeHtml(sample.nivelLabel)}</dd>`,
+        `<dt>Ámbito</dt><dd>${escapeHtml(badgeLabel)}</dd>`,
         `<dt>Periodo</dt><dd>${escapeHtml(sample.periodoLabel)}</dd>`,
         `<dt>Registros</dt><dd>${fmtInt(rows.length)}</dd>`,
         ...top.map((r) => {
-          const lbl =
-            r.macrodistritoNombre ||
-            (r.desagregacion && r.desagregacion !== 'Total' ? r.desagregacion : String(r.anio || 'Dato'));
-          return `<dt>${escapeHtml(truncateLabel(lbl, 28))} (${r.anio || ''})</dt><dd>${fmtNumberSmart(r.valor)} ${escapeHtml(r.unidad)}</dd>`;
+          const lbl = hasMixedScope
+            ? r.nivelTipo === 'departamental'
+              ? 'Departamento de La Paz'
+              : r.nivelTipo === 'municipal'
+                ? 'Municipio de La Paz'
+                : r.nivelLabel
+            : r.macrodistritoNombre ||
+              (r.desagregacion && r.desagregacion !== 'Total' ? r.desagregacion : String(r.anio || 'Dato'));
+          return `<dt>${escapeHtml(truncateLabel(lbl, 34))} (${r.anio || ''})</dt><dd>${fmtNumberSmart(r.valor)} ${escapeHtml(effectiveUnit)}</dd>`;
         }),
       ].join('');
     }
 
     const years = [...new Set(rows.map((r) => r.anio).filter((y) => Number.isFinite(y)))].sort((a, b) => a - b);
-    return { rows, sample, years, useTimeSeries: years.length >= 3 };
+    return { rows, sample, effectiveUnit, hasMixedScope, years, useTimeSeries: years.length >= 3 };
   });
 
   defineResponsivePlotCell(ojs, fedHost, 'fedChart', ['fedSeriesState'], (width, state) => {
     if (!state) return null;
-    const { rows, sample, years, useTimeSeries } = state;
+    const { rows, sample, effectiveUnit, hasMixedScope, years, useTimeSeries } = state;
     const compact = width < 460;
+    const isRate = /(%|tasa|índice|promedio|por\s+100|bs\/|usd\/)/i.test(effectiveUnit);
+    const multiPalette = [PALETTE.navy, PALETTE.ochre, PALETTE.terracotta, PALETTE.navyMid, PALETTE.slate, '#4B7A6B'];
 
     if (useTimeSeries) {
+      const renderMultiLine = (seriesPts, seriesDomain) => {
+        const rawMin = Math.min(0, ...seriesPts.map((p) => p.valor));
+        const minV = rawMin < 0 ? rawMin * 1.12 : 0;
+        const maxV = Math.max(...seriesPts.map((p) => p.valor), 1) * 1.12;
+        return Plot.plot({
+          width,
+          height: compact ? 260 : 305,
+          marginLeft: compact ? 52 : 64,
+          marginRight: 18,
+          marginTop: 14,
+          marginBottom: 34,
+          style: PLOT_STYLE,
+          x: {
+            type: 'linear',
+            domain: [years[0], years[years.length - 1]],
+            ticks: Math.min(years.length, compact ? 5 : 8),
+            tickFormat: (d) => String(Math.round(d)),
+            label: null,
+          },
+          y: { type: 'linear', domain: [minV, maxV], grid: true, tickFormat: fmtCompact, label: null },
+          color: {
+            type: 'categorical',
+            domain: seriesDomain,
+            range: seriesDomain.map((_, i) => multiPalette[i % multiPalette.length]),
+            legend: true,
+          },
+          marks: [
+            Plot.ruleY([0], { stroke: PALETTE.borderStrong }),
+            Plot.lineY(seriesPts, { x: 'anio', y: 'valor', stroke: 'serie', strokeWidth: 2 }),
+            Plot.dot(seriesPts, {
+              x: 'anio',
+              y: 'valor',
+              r: 3,
+              fill: 'serie',
+              stroke: PALETTE.surface,
+              strokeWidth: 1,
+              title: (d) => `${d.serie} (${d.anio}): ${fmtNumberSmart(d.valor)} ${effectiveUnit}`,
+            }),
+          ],
+        });
+      };
+
+      // Case A: Mixed territorial scopes (e.g. departamental + municipal) -> distinct scope lines, never summed
+      if (hasMixedScope) {
+        const scopeName = (r) =>
+          r.nivelTipo === 'municipal'
+            ? 'Municipio de La Paz'
+            : r.nivelTipo === 'departamental'
+              ? 'Departamento de La Paz'
+              : r.nivelLabel || 'Ámbito';
+        const byScopeYear = new Map();
+        for (const r of rows) {
+          if (!Number.isFinite(r.anio)) continue;
+          const s = scopeName(r);
+          const key = `${s}::${r.anio}`;
+          const prev = byScopeYear.get(key) || { serie: s, anio: r.anio, sum: 0, count: 0 };
+          prev.sum += r.valor;
+          prev.count += 1;
+          byScopeYear.set(key, prev);
+        }
+        const seriesPts = [...byScopeYear.values()]
+          .map((p) => ({ serie: p.serie, anio: p.anio, valor: isRate ? p.sum / p.count : p.sum }))
+          .sort((a, b) => a.anio - b.anio || a.serie.localeCompare(b.serie, 'es'));
+        const present = [...new Set(seriesPts.map((p) => p.serie))];
+        const preferred = ['Municipio de La Paz', 'Departamento de La Paz'];
+        const domain = [
+          ...preferred.filter((k) => present.includes(k)),
+          ...present.filter((k) => !preferred.includes(k)).sort((a, b) => a.localeCompare(b, 'es')),
+        ];
+        return renderMultiLine(seriesPts, domain);
+      }
+
+      // Case B: Distinct desagregacion categories (including Total + Hombres/Mujeres, ASFI sectors, INE canasta products)
+      const distinctDesags = [...new Set(rows.map((r) => r.desagregacion || 'Total'))];
+      if (distinctDesags.length >= 2 && distinctDesags.length <= 6) {
+        const byCatYear = new Map();
+        for (const r of rows) {
+          if (!Number.isFinite(r.anio)) continue;
+          const cat = r.desagregacion || 'Total';
+          const key = `${cat}::${r.anio}`;
+          const prev = byCatYear.get(key) || { serie: cat, anio: r.anio, sum: 0, count: 0 };
+          prev.sum += r.valor;
+          prev.count += 1;
+          byCatYear.set(key, prev);
+        }
+        const seriesPts = [...byCatYear.values()]
+          .map((p) => ({ serie: p.serie, anio: p.anio, valor: isRate ? p.sum / p.count : p.sum }))
+          .sort((a, b) => a.anio - b.anio || a.serie.localeCompare(b.serie, 'es'));
+        const totalKey = distinctDesags.find((d) => /^total$/i.test(d.trim()));
+        const others = distinctDesags
+          .filter((d) => d !== totalKey)
+          .sort((a, b) => a.localeCompare(b, 'es'));
+        const domain = totalKey ? [totalKey, ...others] : others;
+        return renderMultiLine(seriesPts, domain);
+      }
+
+      // Case C: > 6 categories with an explicit Total row -> isolate Total so sub-breakdowns are never double-counted
+      const hasTotalRow = distinctDesags.some((d) => /^total$/i.test(d.trim()));
+      const aggSource = hasTotalRow ? rows.filter((r) => /^total$/i.test((r.desagregacion || '').trim())) : rows;
+
       const byYear = new Map();
-      for (const r of rows) {
+      for (const r of aggSource) {
         if (!Number.isFinite(r.anio)) continue;
         const prev = byYear.get(r.anio) || { anio: r.anio, sum: 0, count: 0 };
         prev.sum += r.valor;
         prev.count += 1;
         byYear.set(r.anio, prev);
       }
-      const isRate = /(%|tasa|índice|promedio|bs|usd)/i.test(sample.unidad);
       const pts = [...byYear.values()]
         .sort((a, b) => a.anio - b.anio)
         .map((p) => ({ anio: p.anio, valor: isRate ? p.sum / p.count : p.sum }));
@@ -659,7 +797,7 @@ async function initIndicadores() {
             y: 'valor',
             r: 3,
             fill: PALETTE.navy,
-            title: (d) => `${d.anio}: ${fmtNumberSmart(d.valor)} ${sample.unidad}`,
+            title: (d) => `${d.anio}: ${fmtNumberSmart(d.valor)} ${effectiveUnit}`,
           }),
         ],
       });
@@ -709,7 +847,7 @@ async function initIndicadores() {
                 y: 'etiqueta',
                 fill: baseFill,
                 rx: 2,
-                title: (d) => `${d.etiqueta}: ${fmtNumberSmart(d.valor)} ${sample.unidad}`,
+                title: (d) => `${d.etiqueta}: ${fmtNumberSmart(d.valor)} ${effectiveUnit}`,
               }),
               Plot.text(posBars, {
                 x: 'valor',
@@ -729,7 +867,7 @@ async function initIndicadores() {
                 y: 'etiqueta',
                 fill: PALETTE.terracotta,
                 rx: 2,
-                title: (d) => `${d.etiqueta}: ${fmtNumberSmart(d.valor)} ${sample.unidad}`,
+                title: (d) => `${d.etiqueta}: ${fmtNumberSmart(d.valor)} ${effectiveUnit}`,
               }),
               Plot.text(negBars, {
                 x: 'valor',

@@ -239,13 +239,41 @@ test.describe('Explorador Editorial de La Paz (Offline-First)', () => {
     await page.mouse.click(8, 8);
     await expect(dialog).toBeHidden();
 
-    // Reopen, search "Aire" and navigate to result under BASE_PATH
+    // Edge cases (GAP-4): whitespace query, zero-results state, XSS payload & regex metacharacters
     await page.keyboard.press('Control+k');
+    await expect(dialog).toBeVisible();
+    await page.fill('#search-dialog-input', '   ');
+    await expect(results.first()).toBeVisible();
+
+    await page.fill('#search-dialog-input', 'zzzzxyznomatch123');
+    await expect(results).toHaveCount(0);
+
+    await page.fill('#search-dialog-input', '<img src=x onerror="window.__xss=1">');
+    await expect(results).toHaveCount(0);
+    expect(await page.evaluate(() => ({ xss: window.__xss ?? null, imgs: document.querySelectorAll('#search-dialog-results img').length }))).toEqual({
+      xss: null,
+      imgs: 0,
+    });
+
+    await page.fill('#search-dialog-input', '[.*+?^${}()|[\\]\\\\]');
+    await expect(results).toHaveCount(0);
+
+    // Keyboard ArrowDown / ArrowUp highlight movement + Enter navigation under BASE_PATH
+    await page.fill('#search-dialog-input', 'Distrito');
+    await expect(results.nth(1)).toBeVisible();
+    await expect(results.nth(0)).toHaveClass(/is-active/);
+    await page.keyboard.press('ArrowDown');
+    await expect(results.nth(1)).toHaveClass(/is-active/);
+    await page.keyboard.press('ArrowUp');
+    await expect(results.nth(0)).toHaveClass(/is-active/);
+
     await page.fill('#search-dialog-input', 'Garaje Municipal');
     const firstResult = page.locator('#search-dialog-results a.search-result-link').first();
     await expect(firstResult).toBeVisible();
-    await firstResult.click();
-    await page.waitForLoadState('networkidle');
+    await Promise.all([
+      page.waitForURL(new RegExp(`${BASE_PATH.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}territorio/`)),
+      page.keyboard.press('Enter'),
+    ]);
     expect(page.url()).toContain(`${BASE_PATH}territorio/`);
 
     guards.assertClean();
@@ -341,7 +369,7 @@ test.describe('Explorador Editorial de La Paz (Offline-First)', () => {
     await page.click('#tab-ind-federados');
     await expect(page.locator('#panel-ind-federados')).toBeVisible();
     await page.selectOption('#ind-fed-tema', 'Economía');
-    await expect(page.locator('#chart-ind-fed > .observablehq svg')).toBeVisible();
+    await expect(page.locator('#chart-ind-fed > .observablehq svg[viewBox]')).toBeVisible();
     await assertZeroPlotWarnings(page, 'Indicadores Federados');
     await assertCleanCopyAndSingleWord(page, 'Indicadores Federados');
 
@@ -350,7 +378,7 @@ test.describe('Explorador Editorial de La Paz (Offline-First)', () => {
     await page.selectOption('#ind-fed-indicador', 'Tasa anual de crecimiento intercensal 2012–2024');
     await expect(async () => {
       const negMetrics = await page.evaluate(() => {
-        const svg = document.querySelector('#chart-ind-fed > .observablehq svg');
+        const svg = document.querySelector('#chart-ind-fed > .observablehq svg[viewBox]');
         if (!svg) return null;
         const svgRect = svg.getBoundingClientRect();
         const rect = [...svg.querySelectorAll('rect')].find((r) => r.getBoundingClientRect().width > 2);
@@ -382,15 +410,104 @@ test.describe('Explorador Editorial de La Paz (Offline-First)', () => {
     }).toPass();
     await assertZeroPlotWarnings(page, 'Indicadores Censo 2024 -0.1%');
 
-    // Switch to Contexto tab and verify explicit departmental & national badges + Observable Inspector SVGs
+    // GAP-1 Regressions: Federados time-series aggregation accuracy & INE product names
+    // 1. SERECÍ mortality: 2010 must show 6.486 (NOT 2x double-counted 12.949)
+    await page.selectOption('#ind-fed-tema', 'Salud');
+    await page.selectOption('#ind-fed-fuente', 'Mortalidad Municipal (SERECÍ / SNIS)');
+    await page.selectOption('#ind-fed-indicador', 'Defunciones registradas (SERECÍ)');
+    await expect(async () => {
+      const titles = await page.locator('#chart-ind-fed > .observablehq svg title').allTextContents();
+      const joined = titles.join(' | ');
+      expect(joined).toContain('Total (2010): 6.486');
+      expect(joined).not.toContain('12.949');
+    }).toPass();
+    await assertZeroPlotWarnings(page, 'Indicadores SERECÍ');
+
+    // 2. COVID-19 mortality: 2021 must show 1.686 (NOT 3.368)
+    await page.selectOption('#ind-fed-indicador', 'Defunciones asociadas a COVID-19');
+    await expect(async () => {
+      const titles = await page.locator('#chart-ind-fed > .observablehq svg title').allTextContents();
+      const joined = titles.join(' | ');
+      expect(joined).toContain('Total (2021): 1.686');
+      expect(joined).not.toContain('3.368');
+    }).toPass();
+    await assertZeroPlotWarnings(page, 'Indicadores COVID-19');
+
+    // 3. OBSC La Paz crime: separate Municipal vs Departamental lines (never summed 11.924) + mixed badge
+    await page.selectOption('#ind-fed-tema', 'Seguridad');
+    await page.selectOption('#ind-fed-fuente', 'Observatorio Boliviano de Seguridad Ciudadana');
+    await page.selectOption(
+      '#ind-fed-indicador',
+      'LA PAZ: DENUNCIAS DE VIOLENCIA FAMILIAR(1), POR AÑO, SEGÚN MUNICIPIO, 2019 – 2025(p)',
+    );
+    await expect(page.locator('#ind-fed-badge')).toContainText('Municipal · Contexto departamental');
+    await expect(async () => {
+      const titles = await page.locator('#chart-ind-fed > .observablehq svg title').allTextContents();
+      const joined = titles.join(' | ');
+      expect(joined).toContain('Municipio de La Paz (2019): 4.007');
+      expect(joined).toContain('Departamento de La Paz (2019): 7.917');
+      expect(joined).not.toContain('11.924');
+    }).toPass();
+    await assertZeroPlotWarnings(page, 'Indicadores OBSC La Paz');
+
+    // 4. OBSC Bolivia rate: single canonical unit (Por 100 mil habitantes), never summing Por 100 Km2 + Por 100 mil hab
+    await page.selectOption(
+      '#ind-fed-indicador',
+      'BOLIVIA: TASA DE DENUNCIAS DE VIOLENCIA FAMILIAR, POR AÑO, SEGÚN MUNICIPIOS CAPITALES DE DEPARTAMENTO Y EL ALTO, 2019 – 2025(p)',
+    );
+    await expect(page.locator('#ind-fed-unit')).toContainText('Por 100 mil habitantes');
+    await expect(async () => {
+      const titles = await page.locator('#chart-ind-fed > .observablehq svg title').allTextContents();
+      const joined = titles.join(' | ');
+      expect(joined).toContain('Por 100 mil habitantes');
+      expect(joined).not.toContain('Por 100 Km2');
+      expect(joined).not.toContain('631,3');
+    }).toPass();
+    await assertZeroPlotWarnings(page, 'Indicadores OBSC Bolivia');
+
+    // 5. ASFI Cartera de créditos: distinct sector lines (never averaged to 461,1)
+    await page.selectOption('#ind-fed-tema', 'Economía');
+    await page.selectOption('#ind-fed-fuente', 'Cartera de Créditos Municipal (ASFI)');
+    await page.selectOption('#ind-fed-indicador', 'Cartera de créditos por sector económico');
+    await expect(async () => {
+      const titles = await page.locator('#chart-ind-fed > .observablehq svg title').allTextContents();
+      const joined = titles.join(' | ');
+      expect(joined).toContain('Comercio');
+      expect(joined).toContain('Productivo');
+      expect(joined).toContain('Servicios');
+      expect(joined).not.toContain('461,1');
+    }).toPass();
+    await assertZeroPlotWarnings(page, 'Indicadores ASFI');
+
+    // 6. INE Canasta: preserves real product names (not anonymous "UNIDAD(es) · 1")
+    await page.selectOption('#ind-fed-fuente', 'Precios Promedio Conurbación La Paz (INE)');
+    await page.selectOption('#ind-fed-indicador', 'Precio promedio de producto de canasta (Conurbación La Paz)');
+    await expect(page.locator('#ind-fed-facts')).toContainText('Almuerzo completo en local');
+    await expect(async () => {
+      const titles = await page.locator('#chart-ind-fed > .observablehq svg title').allTextContents();
+      const joined = titles.join(' | ');
+      expect(joined).toContain('Almuerzo completo en local');
+      expect(joined).toContain('Arroz de segunda');
+    }).toPass();
+    await assertZeroPlotWarnings(page, 'Indicadores INE Canasta');
+
+    // Switch to Contexto tab and verify explicit departmental & national badges + ALL selector options
     await page.click('#tab-ind-contexto');
     await expect(page.locator('#panel-ind-contexto')).toBeVisible();
     await expect(page.locator('#panel-ind-contexto')).toContainText('Contexto departamental');
     await expect(page.locator('#panel-ind-contexto')).toContainText('Contexto nacional');
     await expect(page.locator('#chart-ind-ctx-dept > .observablehq svg[viewBox]')).toBeVisible();
     await expect(page.locator('#chart-ind-ctx-nac > .observablehq svg[viewBox]')).toBeVisible();
+
+    for (const opt of ['ley348', 'pib']) {
+      await page.selectOption('#ind-ctx-dept-select', opt);
+      await expect(page.locator('#chart-ind-ctx-dept > .observablehq svg[viewBox]')).toBeVisible();
+      await assertZeroPlotWarnings(page, `Indicadores Contexto dept ${opt}`);
+    }
+    await page.selectOption('#ind-ctx-nac-select', 'pobreza');
+    await expect(page.locator('#chart-ind-ctx-nac > .observablehq svg[viewBox]')).toBeVisible();
     await expect(page.locator('.observablehq--inspect:visible')).toHaveCount(0);
-    await assertZeroPlotWarnings(page, 'Indicadores Contexto');
+    await assertZeroPlotWarnings(page, 'Indicadores Contexto nac pobreza');
     await assertCleanCopyAndSingleWord(page, 'Indicadores Contexto');
 
     guards.assertClean();
@@ -472,12 +589,23 @@ test.describe('Explorador Editorial de La Paz (Offline-First)', () => {
     await expect(detailAside).toContainText('Centro');
     await expect(page.locator('path.map-unit[data-unit-name="Centro"]')).toBeFocused();
 
-    // Regression: rural Zongo zoom CTA disappears when clicking top Municipio button and reappears on Urbano
+    // Regression (GAP-2): rural Zongo singular wording, direct CTA click switching zoom to municipio, and top button toggle
+    await page.selectOption('#territorio-metric', 'desayunoEscolar2024');
     await page.click('#tbl-territorio tbody tr[data-unit-id="9"]');
     await expect(detailAside).toContainText('Zongo');
+    await expect(detailAside).toContainText('1 distrito municipal');
+    await expect(detailAside).not.toContainText('1 distritos municipales');
     await expect(page.locator('#detail-switch-municipio')).toHaveCount(1);
-    await page.click('#territorio-zoom-group button[data-zoom="municipio"]');
+
+    // Click #detail-switch-municipio directly -> switches zoom to municipio & removes CTA
+    await page.locator('#detail-switch-municipio').click();
+    await expect(page.locator('#territorio-zoom-group button[data-zoom="municipio"]')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
     await expect(page.locator('#detail-switch-municipio')).toHaveCount(0);
+
+    // Back to Urbano restores CTA on Zongo
     await page.click('#territorio-zoom-group button[data-zoom="urbano"]');
     await expect(page.locator('#detail-switch-municipio')).toHaveCount(1);
 
@@ -487,11 +615,34 @@ test.describe('Explorador Editorial de La Paz (Offline-First)', () => {
     await expect(page.locator('#chart-territorio-aire > .observablehq svg[viewBox]')).toBeVisible();
     await expect(page.locator('.observablehq--inspect:visible')).toHaveCount(0);
 
-    // Switch to Distritos tab -> exact 23 polygons & stale CTA cleared
+    // Re-select Zongo (with macro-only metric desayunoEscolar2024 active), then switch to Distritos:
+    // verify detail resets to municipal default (NOT stale Zongo), metric auto-resets to poblacionProyectada, and 23 rows render
+    await page.click('#tbl-territorio tbody tr[data-unit-id="9"]');
+    await expect(detailAside).toContainText('Zongo');
     await page.click('#tab-distritos');
     await expect(units).toHaveCount(23);
     await expect(page.locator('#tbl-territorio tbody tr')).toHaveCount(23);
     await expect(page.locator('#detail-switch-municipio')).toHaveCount(0);
+    await expect(page.locator('#detail-name')).toHaveText('Municipio de Nuestra Señora de La Paz');
+    expect(await detailAside.getAttribute('data-selected-unit-id')).toBeNull();
+    await expect(page.locator('#territorio-metric')).toHaveValue('poblacionProyectada');
+
+    // Keyboard row selection & column sorting on #tbl-territorio (GAP-2)
+    const rowBtns = page.locator('#tbl-territorio tbody tr button.table-row-select-btn');
+    await expect(rowBtns).toHaveCount(23);
+    const firstRowBtn = rowBtns.first();
+    const firstRowLabel = (await firstRowBtn.innerText()).trim();
+    await firstRowBtn.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#detail-name')).toHaveText(firstRowLabel);
+
+    const terrSortTh = page.locator('#tbl-territorio thead th').first();
+    const terrRowBeforeSort = await page.locator('#tbl-territorio tbody tr').first().innerText();
+    await terrSortTh.locator('button[command="--sort"]').click();
+    await expect(terrSortTh).toHaveAttribute('aria-sort', 'ascending');
+    const terrRowAfterSort = await page.locator('#tbl-territorio tbody tr').first().innerText();
+    expect(terrRowAfterSort).not.toBe(terrRowBeforeSort);
+    await expect(page.locator('#territorio-sort-status')).not.toBeEmpty();
 
     // Regression: with Civic Infrastructure enabled in Distritos + Urbano, Distrito 1 & Distrito 3 click cleanly
     await expect(page.locator('.territorio-map-svg g.map-infra-point')).toHaveCount(29);
@@ -533,40 +684,58 @@ test.describe('Explorador Editorial de La Paz (Offline-First)', () => {
       await assertCleanCopyAndSingleWord(page, `Datos ${id}`);
     }
 
-    // Verify 32 sources on Fuentes tab including Referencia externa with 0 registros
+    // Verify 32 sources on Fuentes tab including Referencia externa with 0 registros + link security (GAP-3)
     await expect(page.locator('#tbl-datos tbody tr')).toHaveCount(32);
     const fuentesText = await page.locator('#tbl-datos').innerText();
     expect(fuentesText).toContain('Referencia externa');
     expect(fuentesText).toContain('Abrir enlace');
+    const externalLinks = await page.locator('#tbl-datos tbody a').evaluateAll((els) =>
+      els.map((a) => ({
+        href: a.getAttribute('href') || '',
+        target: a.getAttribute('target') || '',
+        rel: a.getAttribute('rel') || '',
+      })),
+    );
+    expect(externalLinks.length).toBe(32);
+    for (const lnk of externalLinks) {
+      expect(lnk.href).toMatch(/^https:\/\//);
+      expect(lnk.target).toBe('_blank');
+      expect(lnk.rel).toBe('noopener noreferrer');
+    }
 
-    // Switch back to Anuario to test filter + sort + CSV downloads
+    // Exercise Territorio sub-toggle (Macrodistritos 9 <-> Distritos 23) (GAP-3)
+    await page.click('#tab-datos-territorio');
+    await expect(page.locator('#datos-subtoggle')).toBeVisible();
+    await expect(page.locator('#tbl-datos tbody tr')).toHaveCount(9);
+    await page.click('#datos-subtoggle button[data-sub="distritos"]');
+    await expect(page.locator('#tbl-datos tbody tr')).toHaveCount(23);
+    await page.click('#datos-subtoggle button[data-sub="macrodistritos"]');
+    await expect(page.locator('#tbl-datos tbody tr')).toHaveCount(9);
+
+    // Switch back to Anuario to test filter-then-sort, multi-column aria-sort, and CSV encoding (GAP-3)
     await page.click('#tab-datos-anuario');
     const totalRows = await page.locator('#tbl-datos tbody tr').count();
     expect(totalRows).toBe(60);
 
-    // Filter rows (accent-insensitive)
+    // Filter rows (accent-insensitive), then sort WHILE filter is active (tbody.moveBefore preserves hidden state)
     await page.fill('#datos-filter', 'museo');
     const filteredVisible = await page.locator('#tbl-datos tbody tr:not([hidden])').count();
     expect(filteredVisible).toBeGreaterThan(0);
     expect(filteredVisible).toBeLessThan(totalRows);
 
-    // Clear filter
-    await page.fill('#datos-filter', '');
-    await expect(page.locator('#tbl-datos tbody tr:not([hidden])')).toHaveCount(60);
-
-    // Modern Web Guidance sortable table check on col 0 ("Serie")
     const firstTh = page.locator('#tbl-datos thead th').first();
     const firstBtn = firstTh.locator('button[command="--sort"]');
     expect(await firstTh.getAttribute('aria-sort')).toBeNull();
-    const firstRowBefore = await page.locator('#tbl-datos tbody tr').first().innerText();
 
-    // First click -> ascending + real DOM reorder + only 1 th[aria-sort] + 0 aria-sort="none"
     await firstBtn.click();
     await expect(firstTh).toHaveAttribute('aria-sort', 'ascending');
-    await expect(page.locator('#tbl-datos thead th[aria-sort]')).toHaveCount(1);
-    await expect(page.locator('#tbl-datos thead th[aria-sort="none"]')).toHaveCount(0);
+    await expect(page.locator('#tbl-datos tbody tr:not([hidden])')).toHaveCount(filteredVisible);
+    await expect(page.locator('#datos-sort-status')).toContainText(String(filteredVisible));
+
+    // Clear filter -> all 60 sorted rows restore
+    await page.fill('#datos-filter', '');
+    await expect(page.locator('#tbl-datos tbody tr:not([hidden])')).toHaveCount(60);
     const firstRowAsc = await page.locator('#tbl-datos tbody tr').first().innerText();
-    expect(firstRowAsc).not.toBe(firstRowBefore);
 
     // Second click -> descending + DOM order flips
     await firstBtn.click();
@@ -574,7 +743,15 @@ test.describe('Explorador Editorial de La Paz (Offline-First)', () => {
     const firstRowDesc = await page.locator('#tbl-datos tbody tr').first().innerText();
     expect(firstRowDesc).not.toBe(firstRowAsc);
 
-    // Verify ALL 8 offline CSV download links return HTTP 200 with valid content
+    // Switch sort column to col 5 ("Registros") -> single aria-sort invariant
+    const sixthTh = page.locator('#tbl-datos thead th').nth(5);
+    await sixthTh.locator('button[command="--sort"]').click();
+    await expect(sixthTh).toHaveAttribute('aria-sort', 'ascending');
+    expect(await firstTh.getAttribute('aria-sort')).toBeNull();
+    await expect(page.locator('#tbl-datos thead th[aria-sort]')).toHaveCount(1);
+    await expect(page.locator('#tbl-datos thead th[aria-sort="none"]')).toHaveCount(0);
+
+    // Verify ALL 8 offline CSV download links return HTTP 200, UTF-8 without BOM, LF-only, non-empty
     const csvLinks = await page.locator('.download-grid a[download]').evaluateAll((els) =>
       els.map((a) => a.getAttribute('href')),
     );
@@ -582,7 +759,13 @@ test.describe('Explorador Editorial de La Paz (Offline-First)', () => {
     for (const href of csvLinks) {
       const resp = await page.request.get(href);
       expect(resp.status(), `CSV download HTTP 200 for ${href}`).toBe(200);
-      const body = await resp.text();
+      const rawBuf = await resp.body();
+      expect(
+        rawBuf.length >= 3 && rawBuf[0] === 0xef && rawBuf[1] === 0xbb && rawBuf[2] === 0xbf,
+        `CSV must not have UTF-8 BOM: ${href}`,
+      ).toBe(false);
+      expect(rawBuf.includes(0x0d), `CSV must use LF-only line endings (no CR): ${href}`).toBe(false);
+      const body = rawBuf.toString('utf8');
       expect(body.split('\n').length, `CSV non-empty for ${href}`).toBeGreaterThan(2);
     }
 

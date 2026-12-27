@@ -15,6 +15,16 @@ import {
 } from '../lib/ui.js';
 import { fetchJson, resolveDataUrl } from './runtime.js';
 
+function sanitizeExternalUrl(raw) {
+  if (!raw || typeof raw !== 'string') return '';
+  try {
+    const parsed = new URL(raw.trim());
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.href : '';
+  } catch {
+    return '';
+  }
+}
+
 const TAB_CONFIG = {
   anuario: {
     badge: 'Anuario',
@@ -144,10 +154,12 @@ const TAB_CONFIG = {
         label: 'Enlace',
         type: 'text',
         sortable: false,
-        render: (r) =>
-          r.urlExterna
-            ? `<a href="${escapeHtml(r.urlExterna)}" target="_blank" rel="noopener noreferrer">Abrir enlace</a>`
-            : 'Sin enlace',
+        render: (r) => {
+          const safeUrl = sanitizeExternalUrl(r.urlExterna);
+          return safeUrl
+            ? `<a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer">Abrir enlace</a>`
+            : 'Sin enlace';
+        },
       },
     ],
   },
