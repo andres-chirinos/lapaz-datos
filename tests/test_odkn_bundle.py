@@ -537,3 +537,251 @@ def test_curie_suffixes_dry_sla_and_bundle_caps() -> None:
                     assert prefix in BUNDLE_PREFIXES, f"Undeclared prefix {prefix!r} in {concept}"
                     assert local.strip(), f"Bare CURIE with empty local part in {concept}: {ref!r}"
 
+
+def _copy_data_dir_and_update_manifest(src_data: Path, dst_data: Path) -> Path:
+    shutil.copytree(src_data, dst_data, symlinks=False)
+    return dst_data
+
+
+def _refresh_manifest_entry(data_dir: Path, dataset_id: str, csv_name: str) -> None:
+    manifest_path = data_dir / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    csv_path = data_dir / "normalized" / csv_name
+    raw = csv_path.read_bytes()
+    sha = hashlib.sha256(raw).hexdigest()
+    for item in manifest["files"]:
+        if item["id"] == dataset_id:
+            item["sha256"] = sha
+            item["bytes"] = len(raw)
+            break
+    manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def test_coauthor_raw_equals_composite_and_dynamic_institution_code(tmp_path: Path) -> None:
+    """Co-authored fuente_raw == fuente_codigo (including a brand-new code) builds cleanly with 0 ODKN-E013 errors."""
+    data_mut = _copy_data_dir_and_update_manifest(DATA_DIR, tmp_path / "data_mut")
+    cat_path = data_mut / "normalized" / "gamlp_catalogo.csv"
+    with cat_path.open("r", encoding="utf-8", newline="") as fh:
+        reader = csv.DictReader(fh)
+        fieldnames = list(reader.fieldnames or [])
+        rows = list(reader)
+
+    # Row 0: co-authored fuente_raw == fuente_codigo with 3 known codes (reproduces Defect 1)
+    rows[0]["fuente_raw"] = "GAMLP-SMP+INE+UDAPE"
+    rows[0]["fuente_codigo"] = "GAMLP-SMP+INE+UDAPE"
+    # Row 1: co-authored fuente_raw == fuente_codigo with duplicate part + brand-new institutional code
+    rows[1]["fuente_raw"] = "GAMLP-SMP+INE+NUEVA-ENT"
+    rows[1]["fuente_codigo"] = "GAMLP-SMP+INE+INE+NUEVA-ENT"
+
+    with cat_path.open("w", encoding="utf-8", newline="") as fh:
+        writer = csv.DictWriter(fh, fieldnames=fieldnames, lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(rows)
+    _refresh_manifest_entry(data_mut, "gamlp_catalogo", "gamlp_catalogo.csv")
+
+    odkn_mut = tmp_path / "odkn_mut"
+    res = build_odkn_package(data_dir=data_mut, odkn_dir=odkn_mut)
+    assert res["profile"]["drifted"] == 0
+    assert res["profile"]["errors"] == 0
+
+    # Strict ODKN + crosswalk validation must return zero findings (no ODKN-E013 overlap or weight 2.00)
+    proc = _run_odkn_cli("validate", "--strict", "--check-crosswalk", "--json", str(odkn_mut))
+    assert proc.returncode == 0, f"stderr={proc.stderr}\nstdout={proc.stdout}"
+    assert proc.stdout.strip() == "[]"
+
+    # Verify crosswalk weights sum strictly to 1.00 and zero duplicate (source_code, target_code) pairs
+    with (odkn_mut / "crosswalks" / "fuentes-gamlp-normalizacion.csv").open("r", encoding="utf-8", newline="") as fh:
+        cw_rows = list(csv.DictReader(fh))
+    seen_pairs: set[tuple[str, str]] = set()
+    mn_sums: dict[str, Decimal] = defaultdict(Decimal)
+    for r in cw_rows:
+        pair = (r["source_code"], r["target_code"])
+        assert pair not in seen_pairs, f"Duplicate crosswalk pair: {pair}"
+        seen_pairs.add(pair)
+        if r["cardinality"] == "M:N":
+            mn_sums[r["source_code"]] += Decimal(r["weight"])
+    assert mn_sums["GAMLP-SMP+INE+UDAPE"] == Decimal("1.00")
+    assert mn_sums["GAMLP-SMP+INE+NUEVA-ENT"] == Decimal("1.00")
+
+    # Verify brand-new institutional code NUEVA-ENT was appended to classifications/fuentes-institucionales-gamlp.csv
+    with (odkn_mut / "classifications" / "fuentes-institucionales-gamlp.csv").open("r", encoding="utf-8", newline="") as fh:
+        cls_rows = list(csv.DictReader(fh))
+    cls_codes = {r["code"] for r in cls_rows}
+    assert "NUEVA-ENT" in cls_codes
+    cw_targets = {r["target_code"] for r in cw_rows if r["target_code"]}
+    assert cw_targets.issubset(cls_codes)
+    # Also verify singular Spanish pluralization ("1 serie", never "1 series")
+    for r in cls_rows:
+        assert "1 series" not in r["notes"], f"Pluralization defect in {r['code']}: {r['notes']}"
+
+
+def test_missing_or_null_manifest_files_fail_closed_and_preserve_existing_odkn(tmp_path: Path) -> None:
+    """Empty manifest['files'] = [] and manifest['files'] = None both fail closed without touching odkn_dir or tracebacks."""
+    runner = CliRunner()
+
+    for label, files_value in [("empty_list", []), ("null_files", None)]:
+        data_bad = _copy_data_dir_and_update_manifest(DATA_DIR, tmp_path / f"data_{label}")
+        manifest_path = data_bad / "manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["files"] = files_value
+        manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+
+        sentinel_dir = tmp_path / f"odkn_{label}"
+        sentinel_dir.mkdir(parents=True)
+        sentinel_file = sentinel_dir / "sentinel.txt"
+        sentinel_file.write_text("keep-me\n", encoding="utf-8")
+
+        with pytest.raises(ValueError):
+            build_odkn_package(data_dir=data_bad, odkn_dir=sentinel_dir)
+        assert sentinel_file.read_text(encoding="utf-8") == "keep-me\n"
+
+        cli_res = runner.invoke(
+            cli_main,
+            ["build-odkn", "--data-dir", str(data_bad), "--odkn-dir", str(sentinel_dir)],
+        )
+        assert cli_res.exit_code == 1
+        assert "Error al generar el paquete ODKN:" in cli_res.output
+        assert "Traceback" not in cli_res.output
+        assert "During handling of the above exception" not in cli_res.output
+        assert sentinel_file.read_text(encoding="utf-8") == "keep-me\n"
+
+
+def test_strict_generated_at_rfc3339_validation_and_dynamic_temporal_end(tmp_path: Path) -> None:
+    """--generated-at accepts strict RFC 3339 with timezone (Z or ±HH:MM) and rejects date-only, naive, empty, or garbage."""
+    runner = CliRunner()
+
+    # Valid UTC and non-UTC offset
+    out_utc = tmp_path / "odkn_utc"
+    res_utc = runner.invoke(
+        cli_main,
+        [
+            "build-odkn",
+            "--data-dir",
+            str(DATA_DIR),
+            "--odkn-dir",
+            str(out_utc),
+            "--generated-at",
+            "2027-06-15T12:00:00Z",
+        ],
+    )
+    assert res_utc.exit_code == 0, res_utc.output
+    assert "generated_at=2027-06-15T12:00:00Z" in res_utc.output
+    macro_fm, _ = _parse_frontmatter(out_utc / "datasets" / "territorio-macrodistritos.md")
+    assert macro_fm is not None
+    assert macro_fm["x-odkn"]["coverage"]["temporal"]["end"] == "2027-12-31"
+
+    out_offset = tmp_path / "odkn_offset"
+    res_offset = runner.invoke(
+        cli_main,
+        [
+            "build-odkn",
+            "--data-dir",
+            str(DATA_DIR),
+            "--odkn-dir",
+            str(out_offset),
+            "--generated-at",
+            "2026-12-28T08:00:00-04:00",
+        ],
+    )
+    assert res_offset.exit_code == 0, res_offset.output
+    assert "generated_at=2026-12-28T12:00:00Z" in res_offset.output
+
+    # Invalid values must fail cleanly with exit 1 and no raw traceback
+    for bad_ts in ("2026-12-28", "2026-12-28T12:00:00", "", "not-a-date", "2026-13-45T99:99:99Z"):
+        out_bad = tmp_path / f"odkn_bad_{abs(hash(bad_ts))}"
+        with pytest.raises(ValueError):
+            build_odkn_package(data_dir=DATA_DIR, odkn_dir=out_bad, generated_at=bad_ts)
+        assert not out_bad.exists()
+
+        cli_bad = runner.invoke(
+            cli_main,
+            [
+                "build-odkn",
+                "--data-dir",
+                str(DATA_DIR),
+                "--odkn-dir",
+                str(out_bad),
+                "--generated-at",
+                bad_ts,
+            ],
+        )
+        assert cli_bad.exit_code == 1
+        assert "Error al generar el paquete ODKN:" in cli_bad.output
+        assert "Traceback" not in cli_bad.output
+        assert not out_bad.exists()
+
+
+def test_build_odkn_return_profile_reflects_run_heartbeat(tmp_path: Path) -> None:
+    """build_odkn_package() return dict profile['drifted'] and profile['errors'] match .odkn/drift/_run.json."""
+    out_dir = tmp_path / "odkn_hb"
+    res = build_odkn_package(data_dir=DATA_DIR, odkn_dir=out_dir)
+    run_hb = json.loads((out_dir / ".odkn" / "drift" / "_run.json").read_text(encoding="utf-8"))
+
+    assert res["profile"]["profiled"] == 17
+    assert res["profile"]["drifted"] == run_hb["drifted_count"] == 0
+    assert res["profile"]["errors"] == run_hb["error_count"] == 0
+
+
+def test_cli_no_double_invocation_on_internal_type_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """CLI build-odkn must invoke build_odkn_package once and exit cleanly on internal TypeError."""
+    import lapaz_datos.build_odkn as build_mod
+
+    calls: list[dict[str, Any]] = []
+
+    def _boom(
+        data_dir: Path = Path("data"),
+        odkn_dir: Path = Path("odkn"),
+        generated_at: str | None = None,
+    ) -> dict[str, Any]:
+        calls.append({"data_dir": data_dir, "odkn_dir": odkn_dir, "generated_at": generated_at})
+        raise TypeError("simulated internal type error")
+
+    monkeypatch.setattr(build_mod, "build_odkn_package", _boom)
+    runner = CliRunner()
+    res = runner.invoke(
+        cli_main,
+        [
+            "build-odkn",
+            "--data-dir",
+            str(DATA_DIR),
+            "--odkn-dir",
+            str(tmp_path / "out"),
+            "--generated-at",
+            "2026-12-28T12:00:00Z",
+        ],
+    )
+    assert res.exit_code == 1
+    assert len(calls) == 1
+    assert calls[0]["generated_at"] == "2026-12-28T12:00:00Z"
+    assert "Error al generar el paquete ODKN: simulated internal type error" in res.output
+    assert "Traceback" not in res.output
+
+
+def test_dynamic_rule_frontmatter_descriptions_reflect_reconciliation(tmp_path: Path) -> None:
+    """Rule frontmatter descriptions dynamically interpolate reconciliation_report.json values."""
+    data_mut = _copy_data_dir_and_update_manifest(DATA_DIR, tmp_path / "data_recon")
+    recon_path = data_mut / "processed" / "reconciliation_report.json"
+    recon = json.loads(recon_path.read_text(encoding="utf-8"))
+    recon["gamlp"]["macrodistrito_distrito_mismatches_repaired"][0]["rows_repaired"] = 77
+    recon["gamlp"]["fuente_regex_fallbacks"] = ["fallback-1"]
+    recon["geo"]["geodesic_area_corrections"][0]["geodesic_ha"] = 4799.12
+    recon_path.write_text(json.dumps(recon, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    out_dir = tmp_path / "odkn_recon"
+    build_odkn_package(data_dir=data_mut, odkn_dir=out_dir)
+
+    dab133_fm, _ = _parse_frontmatter(out_dir / "rules" / "reparacion-dab133-gremiales.md")
+    assert dab133_fm is not None
+    assert "reparando 77 filas corrompidas" in dab133_fm["description"]
+
+    sur_fm, _ = _parse_frontmatter(out_dir / "rules" / "correccion-superficie-sur.md")
+    assert sur_fm is not None
+    assert "4.799,12 ha" in sur_fm["description"]
+
+    _, norm_body = _parse_frontmatter(out_dir / "rules" / "normalizacion-gamlp.md")
+    assert "`1` fallbacks heurísticos" in norm_body
+
+
+
