@@ -206,7 +206,7 @@ async function initIndicadores() {
   let gamlpReqId = 0;
 
   main.define('gamlpSeriesBundle', ['indicadoresData', 'gamlpCategory', 'gamlpSeries'], async (d, _catId, code) => {
-    const reqId = ++gamlpReqId;
+    const reqId = gamlpReqId;
     const meta = d.seriesGamlp.find((s) => s.codigoTabla === code) || d.seriesGamlp[0];
     if (!meta) return null;
 
@@ -218,7 +218,13 @@ async function initIndicadores() {
     const latestPoint = annual.at(-1);
 
     const catObs = await loadCategoryObs(meta.categoriaId);
-    if (reqId !== gamlpReqId) return null;
+    if (
+      reqId !== gamlpReqId ||
+      (serieSelect?.value && serieSelect.value !== meta.codigoTabla) ||
+      (catSelect?.value && String(catSelect.value) !== String(meta.categoriaId))
+    ) {
+      return null;
+    }
     const seriesObs = catObs.filter((r) => r.codigoTabla === meta.codigoTabla && r.valor !== null);
 
     if (meta.tieneContextoNacional) {
@@ -574,11 +580,13 @@ async function initIndicadores() {
   });
 
   catSelect?.addEventListener('change', () => {
+    gamlpReqId += 1;
     populateSeriesForCat(catSelect.value);
     main.redefine('gamlpCategory', [], () => Number(catSelect.value));
     main.redefine('gamlpSeries', [], () => serieSelect?.value || '');
   });
   serieSelect?.addEventListener('change', () => {
+    gamlpReqId += 1;
     main.redefine('gamlpSeries', [], () => serieSelect.value);
   });
 

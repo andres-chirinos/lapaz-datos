@@ -285,6 +285,78 @@ test.describe('Explorador Editorial de La Paz (Offline-First)', () => {
     const guards = attachGuards(page);
     await page.goto(`${BASE_PATH}indicadores/`, { waitUntil: 'networkidle' });
 
+    // Regression (BUG-1 / GAP-5): rapid category switching Cat 9 -> Cat 4 (delayed 550ms) -> Cat 2
+    // must never flash stale Cat 4 metadata or catastral guard once Cat 2 is selected.
+    let delayedCat4Hits = 0;
+    const cat4RouteHandler = async (route) => {
+      delayedCat4Hits += 1;
+      await new Promise((r) => setTimeout(r, 550));
+      await route.continue();
+    };
+    await page.route('**/data/gamlp/cat-4.json', cat4RouteHandler);
+
+    await page.selectOption('#ind-gamlp-cat', '9');
+    await expect(page.locator('#ind-gamlp-code')).toContainText('Tabla 3.01.01.');
+
+    await page.evaluate(() => {
+      window.__staleCat4Mutations = [];
+      const codeNode = document.getElementById('ind-gamlp-code');
+      const guardNode = document.getElementById('ind-gamlp-guard');
+      const catNode = document.getElementById('ind-gamlp-cat');
+      const recordIfStale = () => {
+        const codeTxt = codeNode?.textContent || '';
+        const guardTxt = guardNode?.textContent || '';
+        const guardVisible = guardNode ? !guardNode.hidden : false;
+        if (
+          catNode?.value === '2' &&
+          (codeTxt.includes('3.03.01.01.') || guardVisible || guardTxt.includes('Aviso catastral'))
+        ) {
+          window.__staleCat4Mutations.push({ codeTxt, guardTxt, guardVisible });
+        }
+      };
+      const obs = new MutationObserver(recordIfStale);
+      if (codeNode) obs.observe(codeNode, { childList: true, characterData: true, subtree: true });
+      if (guardNode) {
+        obs.observe(guardNode, {
+          attributes: true,
+          attributeFilter: ['hidden'],
+          childList: true,
+          characterData: true,
+          subtree: true,
+        });
+      }
+      window.__cat4RaceObserver = obs;
+    });
+
+    const cat4RespPromise = page.waitForResponse((res) => res.url().includes('/data/gamlp/cat-4.json'));
+    await page.selectOption('#ind-gamlp-cat', '4');
+    await page.waitForTimeout(40);
+    await page.selectOption('#ind-gamlp-cat', '2');
+
+    await cat4RespPromise;
+    await expect(page.locator('#ind-gamlp-code')).toContainText('Tabla 3.03.01.06.');
+    await expect(page.locator('#chart-ind-gamlp > .observablehq svg')).toBeVisible();
+    await page.waitForTimeout(100);
+
+    const raceResult = await page.evaluate(() => {
+      window.__cat4RaceObserver?.disconnect();
+      delete window.__cat4RaceObserver;
+      const guardNode = document.getElementById('ind-gamlp-guard');
+      const stale = window.__staleCat4Mutations || [];
+      delete window.__staleCat4Mutations;
+      return {
+        stale,
+        guardHidden: guardNode?.hidden ?? null,
+        guardText: guardNode?.textContent ?? null,
+      };
+    });
+    await page.unroute('**/data/gamlp/cat-4.json', cat4RouteHandler);
+
+    expect(delayedCat4Hits).toBe(1);
+    expect(raceResult.stale).toEqual([]);
+    expect(raceResult.guardHidden).toBe(true);
+    expect(raceResult.guardText).toBe('');
+
     // Switch to Category 4 (Catastro) and verify catastral series & guard callout
     await page.selectOption('#ind-gamlp-cat', '4');
     await page.selectOption('#ind-gamlp-serie', '3.03.01.01.01');
