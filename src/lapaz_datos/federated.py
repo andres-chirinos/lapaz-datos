@@ -66,6 +66,16 @@ class SpatialOverlays:
     distrito: dict[str, dict[str, float | int]] = field(default_factory=lambda: defaultdict(dict))
 
 
+SPATIAL_OVERLAY_SOURCE_COLUMNS: dict[str, tuple[str, ...]] = {
+    "portales-mp": ("robos_2025",),
+    "seprec-data": ("empresas_seprec",),
+    "asfidigital": ("puntos_financieros_asfi",),
+    "bo-combustible": ("estaciones_combustible",),
+    "gtfs-teleferico": ("estaciones_teleferico",),
+    "inmobiliaria-bo": ("ofertas_inmobiliarias", "precio_m2_venta_usd_mediana"),
+}
+
+
 @dataclass
 class SourceExtractionResult:
     fuente_id: str
@@ -528,13 +538,12 @@ def extract_bo_mortalidad(spatial_index: LaPazSpatialIndex, polite_delay: float)
             years.append(yr)
             by_year_total[yr] += dec
             sex_raw = (rec.get("sexo") or "").strip().upper()
-            sex_label = "Mujeres" if sex_raw.startswith("F") or sex_raw.startswith("M") and "MUJ" in sex_raw else (
-                "Hombres" if sex_raw.startswith("M") or sex_raw.startswith("H") else "No especificado"
-            )
-            if sex_raw == "F":
+            if sex_raw.startswith("F") or "MUJ" in sex_raw:
                 sex_label = "Mujeres"
-            elif sex_raw == "M":
+            elif sex_raw.startswith("M") or sex_raw.startswith("H"):
                 sex_label = "Hombres"
+            else:
+                sex_label = "No especificado"
             by_year_sex[(yr, sex_label)] += dec
 
         for yr in sorted(by_year_total):
@@ -951,7 +960,7 @@ def extract_obscd(spatial_index: LaPazSpatialIndex, polite_delay: float) -> Sour
               AND valor IS NOT NULL
               AND anio IS NOT NULL
             GROUP BY 1, 2, 3, 4, 5
-            ORDER BY 3, 1, 2
+            ORDER BY 3, 1, 2, 4, 5
             """
         ).fetchall()
         for apartado, indicador, anio, unidad, dim, total in mun_agg:
@@ -988,7 +997,7 @@ def extract_obscd(spatial_index: LaPazSpatialIndex, polite_delay: float) -> Sour
               AND valor IS NOT NULL
               AND anio IS NOT NULL
             GROUP BY 1, 2, 3, 4
-            ORDER BY 3, 1, 2
+            ORDER BY 3, 1, 2, 4
             """
         ).fetchall()
         for apartado, indicador, anio, unidad, total in dep_agg:
@@ -1108,7 +1117,9 @@ def extract_inmobiliaria_bo(spatial_index: LaPazSpatialIndex, polite_delay: floa
     for (op, ptype), cnt in sorted(by_op_type_count.items()):
         if cnt < 5:
             continue
-        label = f"{op.capitalize()} — {ptype.capitalize()}"
+        op_clean = op.replace("_", " ").capitalize()
+        ptype_clean = ptype.replace("_", " ").capitalize()
+        label = f"{op_clean} — {ptype_clean}"
         rows.append(
             _row(
                 fuente_id="inmobiliaria-bo",
@@ -2543,100 +2554,96 @@ def extract_bo_comex(spatial_index: LaPazSpatialIndex, polite_delay: float) -> S
     rows: list[dict[str, Any]] = []
     total_raw = 0
     years_done: list[int] = []
-    con = duckdb.connect()
 
-    try:
-        for yr in range(2021, 2027):
-            exp_url = f"https://raw.githubusercontent.com/andres-chirinos/bo-comex/main/exportaciones/{yr}.parquet"
-            imp_url = f"https://raw.githubusercontent.com/andres-chirinos/bo-comex/main/importaciones/{yr}.parquet"
+    for yr in range(2021, 2027):
+        exp_url = f"https://raw.githubusercontent.com/andres-chirinos/bo-comex/main/exportaciones/{yr}.parquet"
+        imp_url = f"https://raw.githubusercontent.com/andres-chirinos/bo-comex/main/importaciones/{yr}.parquet"
 
-            if polite_delay > 0:
-                time.sleep(min(polite_delay, 0.3))
-            exp_bytes = _fetch_bytes(exp_url, timeout=90.0)
-            exp_tbl = pq.read_table(io.BytesIO(exp_bytes), columns=["depart", "valor"])
-            con_exp = duckdb.connect()
-            try:
-                con_exp.register("exp_t", exp_tbl)
-                exp_cnt, exp_sum = con_exp.execute(
-                    """
-                    SELECT COUNT(*), COALESCE(SUM(CAST(valor AS DOUBLE)), 0.0)
-                    FROM exp_t
-                    WHERE CAST(depart AS VARCHAR) IN ('2', '02')
-                    """
-                ).fetchall()[0]
-            finally:
-                con_exp.close()
+        if polite_delay > 0:
+            time.sleep(min(polite_delay, 0.3))
+        exp_bytes = _fetch_bytes(exp_url, timeout=90.0)
+        exp_tbl = pq.read_table(io.BytesIO(exp_bytes), columns=["depart", "valor"])
+        con_exp = duckdb.connect()
+        try:
+            con_exp.register("exp_t", exp_tbl)
+            exp_cnt, exp_sum = con_exp.execute(
+                """
+                SELECT COUNT(*), COALESCE(SUM(CAST(valor AS DOUBLE)), 0.0)
+                FROM exp_t
+                WHERE CAST(depart AS VARCHAR) IN ('2', '02')
+                """
+            ).fetchall()[0]
+        finally:
+            con_exp.close()
 
-            if polite_delay > 0:
-                time.sleep(min(polite_delay, 0.3))
-            imp_bytes = _fetch_bytes(imp_url, timeout=120.0)
-            imp_tbl = pq.read_table(io.BytesIO(imp_bytes), columns=["depto", "valor_cif_sus"])
-            con_imp = duckdb.connect()
-            try:
-                con_imp.register("imp_t", imp_tbl)
-                imp_cnt, imp_sum = con_imp.execute(
-                    """
-                    SELECT COUNT(*), COALESCE(SUM(CAST(valor_cif_sus AS DOUBLE)), 0.0)
-                    FROM imp_t
-                    WHERE CAST(depto AS VARCHAR) IN ('2', '02')
-                    """
-                ).fetchall()[0]
-            finally:
-                con_imp.close()
+        if polite_delay > 0:
+            time.sleep(min(polite_delay, 0.3))
+        imp_bytes = _fetch_bytes(imp_url, timeout=120.0)
+        imp_tbl = pq.read_table(io.BytesIO(imp_bytes), columns=["depto", "valor_cif_sus"])
+        con_imp = duckdb.connect()
+        try:
+            con_imp.register("imp_t", imp_tbl)
+            imp_cnt, imp_sum = con_imp.execute(
+                """
+                SELECT COUNT(*), COALESCE(SUM(CAST(valor_cif_sus AS DOUBLE)), 0.0)
+                FROM imp_t
+                WHERE CAST(depto AS VARCHAR) IN ('2', '02')
+                """
+            ).fetchall()[0]
+        finally:
+            con_imp.close()
 
-            total_raw += int(exp_cnt) + int(imp_cnt)
-            years_done.append(yr)
-            exp_musd = round(float(exp_sum) / 1_000_000.0, 2)
-            imp_musd = round(float(imp_sum) / 1_000_000.0, 2)
-            bal_musd = round(exp_musd - imp_musd, 2)
+        total_raw += int(exp_cnt) + int(imp_cnt)
+        years_done.append(yr)
+        exp_musd = round(float(exp_sum) / 1_000_000.0, 2)
+        imp_musd = round(float(imp_sum) / 1_000_000.0, 2)
+        bal_musd = round(exp_musd - imp_musd, 2)
 
-            rows.append(
-                _row(
-                    fuente_id="bo-comex",
-                    fuente_nombre="Comercio Exterior Departamental (INE)",
-                    tema="Economía",
-                    indicador="Exportaciones del departamento de La Paz",
-                    anio=yr,
-                    periodo="anual",
-                    nivel_territorial="departamental",
-                    valor=exp_musd,
-                    unidad="millones de USD",
-                    repositorio="andres-chirinos/bo-comex",
-                    url_fuente=exp_url,
-                )
+        rows.append(
+            _row(
+                fuente_id="bo-comex",
+                fuente_nombre="Comercio Exterior Departamental (INE)",
+                tema="Economía",
+                indicador="Exportaciones del departamento de La Paz",
+                anio=yr,
+                periodo="anual",
+                nivel_territorial="departamental",
+                valor=exp_musd,
+                unidad="millones de USD",
+                repositorio="andres-chirinos/bo-comex",
+                url_fuente=exp_url,
             )
-            rows.append(
-                _row(
-                    fuente_id="bo-comex",
-                    fuente_nombre="Comercio Exterior Departamental (INE)",
-                    tema="Economía",
-                    indicador="Importaciones CIF del departamento de La Paz",
-                    anio=yr,
-                    periodo="anual",
-                    nivel_territorial="departamental",
-                    valor=imp_musd,
-                    unidad="millones de USD",
-                    repositorio="andres-chirinos/bo-comex",
-                    url_fuente=imp_url,
-                )
+        )
+        rows.append(
+            _row(
+                fuente_id="bo-comex",
+                fuente_nombre="Comercio Exterior Departamental (INE)",
+                tema="Economía",
+                indicador="Importaciones CIF del departamento de La Paz",
+                anio=yr,
+                periodo="anual",
+                nivel_territorial="departamental",
+                valor=imp_musd,
+                unidad="millones de USD",
+                repositorio="andres-chirinos/bo-comex",
+                url_fuente=imp_url,
             )
-            rows.append(
-                _row(
-                    fuente_id="bo-comex",
-                    fuente_nombre="Comercio Exterior Departamental (INE)",
-                    tema="Economía",
-                    indicador="Saldo comercial departamental de La Paz",
-                    anio=yr,
-                    periodo="anual",
-                    nivel_territorial="departamental",
-                    valor=bal_musd,
-                    unidad="millones de USD",
-                    repositorio="andres-chirinos/bo-comex",
-                    url_fuente=exp_url,
-                )
+        )
+        rows.append(
+            _row(
+                fuente_id="bo-comex",
+                fuente_nombre="Comercio Exterior Departamental (INE)",
+                tema="Economía",
+                indicador="Saldo comercial departamental de La Paz",
+                anio=yr,
+                periodo="anual",
+                nivel_territorial="departamental",
+                valor=bal_musd,
+                unidad="millones de USD",
+                repositorio="andres-chirinos/bo-comex",
+                url_fuente=exp_url,
             )
-    finally:
-        con.close()
+        )
 
     cov = f"{min(years_done)}-{max(years_done)}" if years_done else "2021-2026"
     return SourceExtractionResult(
@@ -3083,14 +3090,19 @@ def extract_all_federated(
 
     all_rows.sort(
         key=lambda r: (
-            r["fuente_id"],
-            r["tema"],
-            r["indicador"],
+            str(r["fuente_id"]),
+            str(r["tema"]),
+            str(r["indicador"]),
             int(r["anio"]),
-            r["nivel_territorial"],
-            r["macrodistrito_codigo"],
-            r["distrito_codigo"],
-            r["desagregacion"],
+            str(r["periodo"]),
+            str(r["nivel_territorial"]),
+            str(r["macrodistrito_codigo"]),
+            str(r["distrito_codigo"]),
+            str(r["desagregacion"]),
+            str(r["unidad"]),
+            str(r["repositorio"]),
+            str(r["url_fuente"]),
+            float(r["valor"]) if r["valor"] not in (None, "") else float("-inf"),
         )
     )
     return all_rows, catalog_entries, merged_spatial, source_status, errors

@@ -530,15 +530,18 @@ def extract_territorial_geometries(
     macro_topojson = build_topojson(macro_features, "macrodistritos")
     dist_topojson = build_topojson(dist_features, "distritos")
 
+    macro_bytes = len((macro_topojson if macro_topojson.endswith("\n") else macro_topojson + "\n").encode("utf-8"))
+    dist_bytes = len((dist_topojson if dist_topojson.endswith("\n") else dist_topojson + "\n").encode("utf-8"))
+
     spatial_index = LaPazSpatialIndex(macros, distritos)
     recon = {
         "sources_used": {"macrodistritos": macro_src, "distritos": dist_src},
         "macrodistritos_count": len(macros),
         "distritos_count": len(distritos),
         "topojson_bytes": {
-            "macrodistritos": len(macro_topojson.encode("utf-8")),
-            "distritos": len(dist_topojson.encode("utf-8")),
-            "combined": len(macro_topojson.encode("utf-8")) + len(dist_topojson.encode("utf-8")),
+            "macrodistritos": macro_bytes,
+            "distritos": dist_bytes,
+            "combined": macro_bytes + dist_bytes,
         },
         "geodesic_area_corrections": area_anomalies,
         "boundary_2016_vs_2020_deltas": boundary_deltas,

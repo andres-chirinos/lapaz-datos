@@ -597,9 +597,10 @@ MISSING_TOKENS: set[str] = {
     "s.d.",
 }
 
-_THOUSANDS_RE = re.compile(r"^-?\d{1,3}(\.\d{3})+(,\d+)?$")
+_THOUSANDS_RE = re.compile(r"^-?[1-9]\d{0,2}(\.\d{3})+(,\d+)?$")
+_ALT_THOUSANDS_RE = re.compile(r"^-?[1-9]\d{3,}\.\d{3}(,\d+)?$")
 _PLAIN_INT_OR_COMMA_RE = re.compile(r"^-?\d+(,\d+)?$")
-_DOT_DECIMAL_RE = re.compile(r"^-?\d+\.\d{1,2}$")
+_DOT_DECIMAL_RE = re.compile(r"^-?(?:0|[1-9]\d*)\.\d+$")
 _YEAR_RE = re.compile(r"^((?:19|20)\d{2})(?:\s*\(([^)]+)\))?$")
 
 
@@ -642,7 +643,7 @@ def parse_spanish_number(raw: str) -> tuple[float | None, str]:
     if cleaned.lower() in MISSING_TOKENS:
         return None, "missing"
 
-    if _THOUSANDS_RE.match(cleaned):
+    if _THOUSANDS_RE.match(cleaned) or _ALT_THOUSANDS_RE.match(cleaned):
         normalized = cleaned.replace(".", "").replace(",", ".")
         return float(normalized), "ok"
     if _PLAIN_INT_OR_COMMA_RE.match(cleaned):
@@ -650,11 +651,6 @@ def parse_spanish_number(raw: str) -> tuple[float | None, str]:
         return float(normalized), "ok"
     if _DOT_DECIMAL_RE.match(cleaned):
         return float(cleaned), "dot_decimal_fallback"
-
-    # Last-chance check for multi-dot thousands with >3 leading digits (e.g. 1234.567)
-    if re.match(r"^-?\d+\.\d{3}(,\d+)?$", cleaned):
-        normalized = cleaned.replace(".", "").replace(",", ".")
-        return float(normalized), "ok"
 
     raise ValueError(f"Unparseable Spanish numeric token: {raw!r}")
 
@@ -1400,13 +1396,18 @@ def extract_gamlp(
     catalogo_rows.sort(key=lambda r: (int(r["dab_id_ref_anr2"]), r["serie_id"]))
     all_observations.sort(
         key=lambda r: (
-            r["serie_id"],
+            str(r["serie_id"]),
             int(r["anio"]),
-            r["macrodistrito_codigo"],
-            r["distrito_codigo"],
-            r["dimension"],
-            r["categoria_valor"],
-            r["indicador"],
+            str(r["estado_anio"]),
+            str(r["nivel_territorial"]),
+            str(r["macrodistrito_codigo"]),
+            str(r["distrito_codigo"]),
+            str(r["unidad_territorial_raw"]),
+            str(r["dimension"]),
+            str(r["categoria_valor"]),
+            str(r["indicador"]),
+            str(r["unidad"]),
+            str(r["valor_raw"]),
         )
     )
     return catalogo_rows, all_observations, recon
