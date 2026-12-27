@@ -134,7 +134,10 @@ def _write_csv(path: Path, fieldnames: list[str], rows: list[dict[str, Any]]) ->
             if val is None:
                 out[col] = ""
             elif isinstance(val, (int, float)) and not isinstance(val, bool):
-                out[col] = str(val)
+                if isinstance(val, float) and not math.isfinite(val):
+                    out[col] = ""
+                else:
+                    out[col] = str(val)
             else:
                 out[col] = _sanitize_csv_text(str(val))
         writer.writerow(out)
@@ -220,6 +223,8 @@ def _compute_topojson_bbox(topo_path: Path) -> list[float]:
             y += float(dy)
             lon = x * float(scale[0]) + float(translate[0])
             lat = y * float(scale[1]) + float(translate[1])
+            if not (math.isfinite(lon) and math.isfinite(lat)):
+                raise ValueError(f"Non-finite TopoJSON coordinate in {topo_path}")
             if lon < min_lon:
                 min_lon = lon
             if lon > max_lon:
@@ -243,11 +248,14 @@ def _compute_geojson_points_bbox(geojson_path: Path) -> list[float]:
     for feat in fc.get("features", []):
         geom = feat.get("geometry") or {}
         if geom.get("type") == "Point":
-            lon, lat = geom["coordinates"][:2]
-            min_lon = min(min_lon, float(lon))
-            max_lon = max(max_lon, float(lon))
-            min_lat = min(min_lat, float(lat))
-            max_lat = max(max_lat, float(lat))
+            lon_raw, lat_raw = geom["coordinates"][:2]
+            lon, lat = float(lon_raw), float(lat_raw)
+            if not (math.isfinite(lon) and math.isfinite(lat)):
+                raise ValueError(f"Non-finite GeoJSON point coordinate in {geojson_path}")
+            min_lon = min(min_lon, lon)
+            max_lon = max(max_lon, lon)
+            min_lat = min(min_lat, lat)
+            max_lat = max(max_lat, lat)
     bounds = [min_lon, min_lat, max_lon, max_lat]
     if not all(math.isfinite(v) for v in bounds):
         raise ValueError(f"Empty or non-finite GeoJSON point bounds in {geojson_path}")

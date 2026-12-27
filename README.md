@@ -28,7 +28,7 @@ El proyecto mantiene una separación estricta entre la ingesta de datos, la capa
    - Lee `data/` y la licencia de `odkn/index.md` en modo estrictamente de solo lectura mediante `dashboard/scripts/sync-data.mjs` hacia `dashboard/public/data/` (excluido de git).
    - Interfaz pública sobria en español (4 vistas: `Resumen` `/`, `Indicadores` `/indicadores/`, `Territorio` `/territorio/` y `Datos` `/datos/`), con títulos de una sola palabra y cero jerga técnica ODKN visible.
 4. **Capa 4 — CI/CD, despliegue y refresco programado (`.github/workflows/`)**:
-   - `ci.yml`: 5 gates duales estrictos ODKN/OKF, 66 pruebas Python (`pytest`), compilación Astro 5, verificación read-only de `odkn/` y `data/`, paridad de `dashboard/dist/odkn/` y pruebas Playwright en Chromium headless.
+   - `ci.yml`: 5 gates duales estrictos ODKN/OKF, 93 pruebas Python (`pytest`), compilación Astro 5, verificación read-only de `odkn/` y `data/`, paridad de `dashboard/dist/odkn/` y pruebas Playwright en Chromium headless.
    - `deploy-pages.yml`: publicación estática en GitHub Pages (`actions/configure-pages@v5`, `upload-pages-artifact@v3`, `deploy-pages@v4`) con `SITE_URL` y `BASE_PATH` dinámicos y disparo automático tras `refresh-data.yml` mediante `workflow_run`.
    - `refresh-data.yml` (`Refrescar Datos Abiertos de La Paz`): actualización semanal (lunes 07:00 UTC / 03:00 hora de Bolivia) y manual con validación estricta ODKN previa al commit atómico sobre `data/` y `odkn/`.
 
@@ -218,7 +218,7 @@ uv run odkn pack odkn -o /tmp/lapaz-datos-odkn.tar.gz
 uv run odkn verify --all --min-trust discovery /tmp/lapaz-datos-odkn.tar.gz
 ```
 
-### Pruebas Python (`66` pruebas unitarias y de integración)
+### Pruebas Python (`93` pruebas unitarias y de integración)
 
 ```bash
 uv run pytest tests/ --ignore=tests/e2e -v
@@ -246,7 +246,7 @@ BASE_PATH=/lapaz-datos/ PLAYWRIGHT_SKIP_BUILD=1 npm --prefix dashboard run test:
 
 | Workflow | Disparadores | Responsabilidad |
 |---|---|---|
-| `.github/workflows/ci.yml` | `pull_request`, `push` (`main`), `workflow_dispatch` | Ejecuta los 5 gates estrictos ODKN/OKF, 66 pruebas `pytest`, compilación Astro 5, verificación read-only de `odkn/` y `data/`, paridad de `dashboard/dist/odkn/` y pruebas Playwright. |
+| `.github/workflows/ci.yml` | `pull_request`, `push` (`main`), `workflow_dispatch` | Ejecuta los 5 gates estrictos ODKN/OKF, 93 pruebas `pytest`, compilación Astro 5, verificación read-only de `odkn/` y `data/`, paridad de `dashboard/dist/odkn/` y pruebas Playwright. |
 | `.github/workflows/deploy-pages.yml` | `push` (`main`), `workflow_run` (`Refrescar Datos Abiertos de La Paz`), `workflow_dispatch` | Compila el explorador offline usando `SITE_URL: ${{ steps.pages.outputs.origin }}` y `BASE_PATH: /${{ github.event.repository.name }}/`, copia `odkn/` íntegro en `dashboard/dist/odkn/` con `.nojekyll` y despliega en GitHub Pages (`actions/deploy-pages@v4`). |
 | `.github/workflows/refresh-data.yml` | `schedule` (`0 7 * * 1`), `workflow_dispatch` | Refresca las fuentes upstream (`--keep-snapshot-on-error`), regenera `odkn/`, valida los 5 gates estrictos ODKN/OKF y publica cambios únicamente en `data/` y `odkn/` (disparando automáticamente `deploy-pages.yml` vía `workflow_run`). |
 

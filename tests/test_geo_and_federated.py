@@ -889,3 +889,145 @@ def test_cli_refresh_cmd_fail_closed_recovery_and_empty_dir(
     assert "Traceback" not in res_empty.output
     assert list(empty_dir.glob(".staging-*")) == []
 
+
+def test_safe_float_preserves_three_decimal_floats_and_zero_comma_decimals() -> None:
+    from lapaz_datos.federated import _safe_float
+
+    # Single-dot 3-decimal coordinates & metrics must NEVER be multiplied by 1,000x
+    assert _safe_float("-68.133") == pytest.approx(-68.133)
+    assert _safe_float("-16.495") == pytest.approx(-16.495)
+    assert _safe_float("-16.500") == pytest.approx(-16.5)
+    assert _safe_float("0.125") == pytest.approx(0.125)
+    assert _safe_float("0,125") == pytest.approx(0.125)
+    assert _safe_float("-0,125") == pytest.approx(-0.125)
+    assert _safe_float("4.200") == pytest.approx(4.2)
+    assert _safe_float("12.345") == pytest.approx(12.345)
+    assert _safe_float("1.234") == pytest.approx(1.234)
+    assert _safe_float("100.000") == pytest.approx(100.0)
+
+    # Unambiguous Spanish & US thousands separators continue parsing accurately
+    assert _safe_float("1.234,56") == pytest.approx(1234.56)
+    assert _safe_float("1.234.567,89") == pytest.approx(1234567.89)
+    assert _safe_float("1.234.567") == pytest.approx(1234567.0)
+    assert _safe_float("1,234.56") == pytest.approx(1234.56)
+    assert _safe_float("1,234,567.89") == pytest.approx(1234567.89)
+    assert _safe_float("1,234") == pytest.approx(1234.0)
+    assert _safe_float("12,5") == pytest.approx(12.5)
+
+    # Non-finite floats & strings cleanly return None
+    assert _safe_float("NaN") is None
+    assert _safe_float("inf") is None
+    assert _safe_float("-inf") is None
+    assert _safe_float(float("nan")) is None
+    assert _safe_float(float("inf")) is None
+    assert _safe_float(float("-inf")) is None
+
+
+def test_pipeline_sanitization_control_chars_non_finite_floats_and_schemaless_parity(tmp_path: Path) -> None:
+    from lapaz_datos.build_odkn import _write_csv as odkn_write_csv
+    from lapaz_datos.pipeline import _coerce_float, _sanitize_csv_text, write_csv_and_parquet
+
+    # 1. Leading control chars (\n, \x0b, \x0c) and leading '+' are neutralized
+    assert _sanitize_csv_text("\n=1+1") == "'\n=1+1"
+    assert _sanitize_csv_text("\x0b=1+1") == "'\x0b=1+1"
+    assert _sanitize_csv_text("\x0c=1+1") == "'\x0c=1+1"
+    assert _sanitize_csv_text("+123.4") == "'+123.4"
+    assert _sanitize_csv_text("+1+1") == "'+1+1"
+    assert _sanitize_csv_text("-16.5\n=1+1").startswith("'")
+    assert _sanitize_csv_text("-16.5\n").startswith("'")
+    # Plain negative numbers & missing dashes remain untouched
+    assert _sanitize_csv_text("-355.128") == "-355.128"
+    assert _sanitize_csv_text("-42,5") == "-42,5"
+    assert _sanitize_csv_text("-") == "-"
+    assert _sanitize_csv_text("--") == "--"
+
+    # 2. _coerce_float rejects non-finite floats (NaN, Inf, -Inf)
+    assert _coerce_float(float("nan")) is None
+    assert _coerce_float(float("inf")) is None
+    assert _coerce_float(float("-inf")) is None
+    assert _coerce_float("NaN") is None
+    assert _coerce_float("inf") is None
+    assert _coerce_float("-inf") is None
+    assert _coerce_float("+123.4") == pytest.approx(123.4)
+
+    # 3. Typed float64 schema: NaN/Inf emit empty string in CSV & null in Parquet; '+123.4' strips leading '+'
+    typed_schema = pa.schema([("label", pa.string()), ("val", pa.float64())])
+    typed_csv = tmp_path / "typed_test.csv"
+    typed_pq = tmp_path / "typed_test.parquet"
+    write_csv_and_parquet(
+        [
+            {"label": "\n=1+1", "val": float("nan")},
+            {"label": "\x0b=1+1", "val": float("inf")},
+            {"label": "\x0c=1+1", "val": "-inf"},
+            {"label": "+123.4", "val": "+123.4"},
+            {"label": "-355.128", "val": -355.128},
+        ],
+        ["label", "val"],
+        typed_csv,
+        typed_pq,
+        schema=typed_schema,
+    )
+    with typed_csv.open("r", encoding="utf-8", newline="") as fh:
+        typed_csv_rows = list(csv.DictReader(fh))
+    typed_pq_rows = pq.read_table(typed_pq).to_pylist()
+    assert [r["val"] for r in typed_csv_rows] == ["", "", "", "123.4", "-355.128"]
+    assert typed_pq_rows[0]["val"] is None
+    assert typed_pq_rows[1]["val"] is None
+    assert typed_pq_rows[2]["val"] is None
+    assert typed_pq_rows[3]["val"] == pytest.approx(123.4)
+    assert typed_pq_rows[4]["val"] == pytest.approx(-355.128)
+    assert [r["label"] for r in typed_csv_rows] == [r["label"] for r in typed_pq_rows]
+    assert typed_csv_rows[0]["label"] == "'\n=1+1"
+    assert typed_csv_rows[1]["label"] == "'\x0b=1+1"
+    assert typed_csv_rows[2]["label"] == "'\x0c=1+1"
+    assert typed_csv_rows[3]["label"] == "'+123.4"
+    assert typed_csv_rows[4]["label"] == "-355.128"
+
+    # 4. Schemaless (schema=None) CSV and Parquet stay 100% consistent for formulas & non-finite floats
+    raw_csv = tmp_path / "schemaless_custom.csv"
+    raw_pq = tmp_path / "schemaless_custom.parquet"
+    write_csv_and_parquet(
+        [
+            {"txt": "=CMD|' /C calc'!A0", "num": float("nan")},
+            {"txt": "\n=1+1", "num": float("inf")},
+            {"txt": "+123.4", "num": 42.5},
+            {"txt": "-42,5", "num": -16.5},
+        ],
+        ["txt", "num"],
+        raw_csv,
+        raw_pq,
+        schema=None,
+    )
+    with raw_csv.open("r", encoding="utf-8", newline="") as fh:
+        raw_csv_rows = list(csv.DictReader(fh))
+    raw_pq_rows = pq.read_table(raw_pq).to_pylist()
+    assert [r["txt"] for r in raw_csv_rows] == ["'=CMD|' /C calc'!A0", "'\n=1+1", "'+123.4", "-42,5"]
+    assert [r["txt"] for r in raw_pq_rows] == [r["txt"] for r in raw_csv_rows]
+    assert [r["num"] for r in raw_csv_rows] == ["", "", "42.5", "-16.5"]
+    assert raw_pq_rows[0]["num"] is None
+    assert raw_pq_rows[1]["num"] is None
+    assert raw_pq_rows[2]["num"] == pytest.approx(42.5)
+    assert raw_pq_rows[3]["num"] == pytest.approx(-16.5)
+
+    # 5. build_odkn._write_csv mirrors identical sanitization & non-finite float behavior
+    odkn_csv = tmp_path / "odkn_mirror.csv"
+    odkn_write_csv(
+        odkn_csv,
+        ["txt", "num"],
+        [
+            {"txt": "\n=1+1", "num": float("nan")},
+            {"txt": "\x0b=1+1", "num": float("inf")},
+            {"txt": "\x0c=1+1", "num": -16.5},
+            {"txt": "+123.4", "num": 12.5},
+        ],
+    )
+    with odkn_csv.open("r", encoding="utf-8", newline="") as fh:
+        odkn_rows = list(csv.DictReader(fh))
+    assert odkn_rows == [
+        {"txt": "'\n=1+1", "num": ""},
+        {"txt": "'\x0b=1+1", "num": ""},
+        {"txt": "'\x0c=1+1", "num": "-16.5"},
+        {"txt": "'+123.4", "num": "12.5"},
+    ]
+
+

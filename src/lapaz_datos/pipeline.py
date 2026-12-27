@@ -12,6 +12,7 @@ import copy
 import csv
 import hashlib
 import json
+import math
 import os
 import re
 import shutil
@@ -276,18 +277,20 @@ def _coerce_float(val: Any) -> float | None:
     if isinstance(val, bool):
         raise ValueError(f"Expected float, got bool: {val!r}")
     if isinstance(val, (int, float)):
-        return float(val)
+        parsed = float(val)
+        return parsed if math.isfinite(parsed) else None
     s = str(val).strip()
     if not s:
         return None
-    return float(s)
+    parsed = float(s)
+    return parsed if math.isfinite(parsed) else None
 
 
 _SAFE_NEGATIVE_NUM_RE = re.compile(
-    r"^-(?:\d+(?:[.,]\d+)?|\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d{1,3}(?:,\d{3})+(?:\.\d+)?)%?$"
+    r"^-(?:\d+(?:[.,]\d+)?|\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d{1,3}(?:,\d{3})+(?:\.\d+)?)%?\Z"
 )
-_SAFE_DASH_MISSING_RE = re.compile(r"^-{1,3}$")
-_FORMULA_TRIGGER_CHARS = ("=", "+", "-", "@", "\t", "\r")
+_SAFE_DASH_MISSING_RE = re.compile(r"^-{1,3}\Z")
+_FORMULA_TRIGGER_CHARS = ("=", "+", "-", "@", "\t", "\r", "\n", "\x0b", "\x0c")
 
 
 def _sanitize_csv_text(val: str) -> str:
@@ -299,13 +302,13 @@ def _sanitize_csv_text(val: str) -> str:
     if not val:
         return val
     cleaned = val.replace("\r\n", " ").replace("\r", " ")
-    lstripped = cleaned.lstrip(" \t")
+    lstripped = cleaned.lstrip(" \t\r\n\x0b\x0c")
     if cleaned.startswith(_FORMULA_TRIGGER_CHARS) or (
         lstripped and lstripped[0] in ("=", "+", "-", "@")
     ):
         if cleaned.startswith("-") and (
-            _SAFE_DASH_MISSING_RE.match(cleaned.strip())
-            or _SAFE_NEGATIVE_NUM_RE.match(cleaned.strip())
+            _SAFE_DASH_MISSING_RE.match(cleaned)
+            or _SAFE_NEGATIVE_NUM_RE.match(cleaned)
         ):
             return cleaned
         return "'" + cleaned
@@ -347,9 +350,15 @@ def write_csv_and_parquet(
                         if val is None or (isinstance(val, str) and not val.strip()):
                             out_row.append("")
                         else:
-                            # Validate parseable float while preserving clean int-formatted CSV tokens
-                            _coerce_float(val)
-                            out_row.append(str(val).strip() if isinstance(val, str) else str(val))
+                            # Validate parseable finite float while preserving clean int-formatted CSV tokens
+                            coerced_f = _coerce_float(val)
+                            if coerced_f is None:
+                                out_row.append("")
+                            elif isinstance(val, str):
+                                token = val.strip()
+                                out_row.append(token[1:] if token.startswith("+") else token)
+                            else:
+                                out_row.append(str(val))
                     elif pa.types.is_boolean(ft):
                         out_row.append("" if val is None else str(bool(val)))
                     else:
@@ -358,7 +367,10 @@ def write_csv_and_parquet(
                     if val is None:
                         out_row.append("")
                     elif isinstance(val, (int, float)) and not isinstance(val, bool):
-                        out_row.append(str(val))
+                        if isinstance(val, float) and not math.isfinite(val):
+                            out_row.append("")
+                        else:
+                            out_row.append(str(val))
                     else:
                         out_row.append(_sanitize_csv_text(str(val)))
             writer.writerow(out_row)
@@ -402,9 +414,20 @@ def write_csv_and_parquet(
             elif all(isinstance(v, int) and not isinstance(v, bool) for v in non_null):
                 pa_cols[col] = pa.array(vals, type=pa.int64())
             elif all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in non_null):
-                pa_cols[col] = pa.array([float(v) if v is not None else None for v in vals], type=pa.float64())
+                pa_cols[col] = pa.array(
+                    [float(v) if (v is not None and math.isfinite(float(v))) else None for v in vals],
+                    type=pa.float64(),
+                )
             else:
-                pa_cols[col] = pa.array([str(v) if v is not None else None for v in vals], type=pa.string())
+                pa_cols[col] = pa.array(
+                    [
+                        _sanitize_csv_text(str(v))
+                        if v is not None and not (isinstance(v, float) and not math.isfinite(v))
+                        else None
+                        for v in vals
+                    ],
+                    type=pa.string(),
+                )
         table = pa.table(pa_cols)
 
     pq.write_table(table, parquet_path, compression="zstd")
