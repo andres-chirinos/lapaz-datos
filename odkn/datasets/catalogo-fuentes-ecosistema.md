@@ -72,7 +72,7 @@ x-odkn:
 
 # Catálogo Auditado de Fuentes del Ecosistema de Datos de La Paz
 
-Documenta con transparencia el estado de disponibilidad de las **32 fuentes** relevantes para La Paz (`ingestado`, `contexto_departamental` y `solo_catalogo`), incluyendo enlaces externos y motivo técnico cuando una fuente requiere autenticación externa o presenta indisponibilidad upstream, garantizando cero datos simulados.[^csv-local]
+Documenta con transparencia el estado de disponibilidad de las **32 fuentes** relevantes para La Paz (22 `ingestado`, 2 `contexto_departamental` y 8 `solo_catalogo`), incluyendo enlaces externos y motivo técnico cuando una fuente requiere autenticación externa o presenta indisponibilidad upstream, garantizando cero datos simulados.[^csv-local]
 
 El esquema físico y las reglas de frescura se declaran en `datapackage.yaml`, `catalogo-fuentes-ecosistema.schema.json` y `catalogo-fuentes-ecosistema.odcs.yaml` (ver índice derivado en [Variables](../variables/index.md)).[^dp-datasets][^contrato-odcs]
 

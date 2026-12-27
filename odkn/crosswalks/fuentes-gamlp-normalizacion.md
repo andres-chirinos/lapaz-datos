@@ -1,7 +1,7 @@
 ---
 type: Crosswalk
 title: Correspondencia XKOS de Variantes Textuales y Coautorías de Fuentes GAMLP
-description: Tabla de correspondencia XKOS que normaliza todas las variantes textuales brutas de dab_fuente y las claves compuestas con '+' hacia los 16 códigos institucionales canónicos.
+description: Tabla de correspondencia XKOS que normaliza 46 variantes textuales brutas de dab_fuente y 4 claves compuestas con '+' hacia 16 códigos institucionales canónicos.
 resource: /crosswalks/fuentes-gamlp-normalizacion.csv
 tags:
 - crosswalk
@@ -52,7 +52,7 @@ x-odkn:
 
 # Correspondencia XKOS de Variantes Textuales y Coautorías de Fuentes GAMLP
 
-Mapea las 46 variantes textuales históricas (`anr=2`, `anr=3`, `anr=4`) y las 4 claves compuestas con `+` (`GAMLP-SMP+INE`, `INE+GAMLP-SMP`, `INE+UDAPE`, `UDAPE+INE`) presentes en `gamlp_catalogo.csv` hacia los **16 códigos institucionales** de [Fuentes Institucionales GAMLP](../classifications/fuentes-institucionales-gamlp.md). Cada coautoría se modela con cardinalidad `M:N` y pesos simétricos `0.50 + 0.50 = 1.00` (ver [Regla de Normalización GAMLP](../rules/normalizacion-gamlp.md)).[^csv-crosswalk]
+Mapea las 46 variantes textuales históricas (`anr=2`, `anr=3`, `anr=4`) y las 4 claves compuestas con `+` (`GAMLP-SMP+INE`, `INE+GAMLP-SMP`, `INE+UDAPE`, `UDAPE+INE`) presentes en `gamlp_catalogo.csv` hacia los **16 códigos institucionales** de [Fuentes Institucionales GAMLP](../classifications/fuentes-institucionales-gamlp.md). Cada una de las 14 coautorías se modela con cardinalidad `M:N` y pesos decimales equitativos que suman `1.00` (ver [Regla de Normalización GAMLP](../rules/normalizacion-gamlp.md)).[^csv-crosswalk]
 
 El contrato tabular XKOS (`source_code`, `target_code`, `valid_from`, `valid_to`, `cardinality`, `weight`, `rule_ref`) se declara en `crosswalks/datapackage.yaml` y `fuentes-gamlp-normalizacion.schema.json`.[^dp-crosswalks]
 

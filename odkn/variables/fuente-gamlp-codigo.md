@@ -1,7 +1,7 @@
 ---
 type: Variable
 title: Código Institucional Normalizado GAMLP (`fuente_codigo`)
-description: Código institucional normalizado de la entidad productora en el catálogo GAMLP; las series coautorales unen dos códigos con '+' y se desagregan mediante crosswalk.
+description: Código institucional normalizado de la entidad productora en el catálogo GAMLP; las series coautorales unen múltiples códigos con '+' y se desagregan mediante crosswalk.
 resource: /datasets/datapackage.yaml#gamlp-anuario-catalogo/fuente_codigo
 tags:
 - variable
@@ -29,7 +29,7 @@ x-odkn:
 
 # Código Institucional Normalizado GAMLP (`fuente_codigo`)
 
-Se modela como `skos:closeMatch` (y no `exactMatch` directo) porque 6 series de [Catálogo GAMLP](../datasets/gamlp-anuario-catalogo.md) presentan coautorías compuestas (`GAMLP-SMP+INE`, `INE+GAMLP-SMP`, `INE+UDAPE`, `UDAPE+INE`) que deben descomponerse con pesos `0.50/0.50` a través de [Normalización de Fuentes GAMLP](../crosswalks/fuentes-gamlp-normalizacion.md) hacia [Fuentes Institucionales](../classifications/fuentes-institucionales-gamlp.md).[^dp-ds][^cw-fuentes]
+Se modela como `skos:closeMatch` (y no `exactMatch` directo) porque 6 series de [Catálogo GAMLP](../datasets/gamlp-anuario-catalogo.md) presentan coautorías compuestas (`GAMLP-SMP+INE`, `INE+GAMLP-SMP`, `INE+UDAPE`, `UDAPE+INE`) que deben descomponerse con pesos decimales que suman `1.00` a través de [Normalización de Fuentes GAMLP](../crosswalks/fuentes-gamlp-normalizacion.md) hacia [Fuentes Institucionales](../classifications/fuentes-institucionales-gamlp.md).[^dp-ds][^cw-fuentes]
 
 [^dp-ds]: Definición física en `datasets/datapackage.yaml#gamlp-anuario-catalogo/fuente_codigo`.
 [^cw-fuentes]: Correspondencia M:N `crosswalks/fuentes-gamlp-normalizacion.md`.

@@ -9,7 +9,7 @@ dataProduct: lapaz-datos-020101
 schema:
 - name: indicadores-federados-020101
   physicalType: csv
-  description: Indicadores estadísticos integrados desde 21 fuentes públicas del ecosistema datos-bo y repositorios hermanos para el Municipio de La Paz (020101) con etiquetado explícito de contexto departamental.
+  description: Indicadores estadísticos integrados desde 21 de 21 fuentes públicas evaluadas del ecosistema datos-bo y repositorios hermanos para el Municipio de La Paz (020101) con etiquetado explícito de contexto departamental.
   properties:
   - name: fuente_id
     logicalType: string

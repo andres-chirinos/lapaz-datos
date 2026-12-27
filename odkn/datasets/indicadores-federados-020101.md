@@ -1,7 +1,7 @@
 ---
 type: Dataset
 title: Indicadores Federados del Ecosistema datos-bo para Nuestra Señora de La Paz (020101)
-description: Indicadores estadísticos integrados desde 21 fuentes públicas del ecosistema datos-bo y repositorios hermanos para el Municipio de La Paz (020101) con etiquetado explícito de contexto departamental.
+description: Indicadores estadísticos integrados desde 21 de 21 fuentes públicas evaluadas del ecosistema datos-bo y repositorios hermanos para el Municipio de La Paz (020101) con etiquetado explícito de contexto departamental.
 resource: /datasets/federado_indicadores.csv
 tags:
 - dataset
@@ -46,7 +46,7 @@ x-odkn:
     format: csv
   - standard: odcs/3.2
     path: /datasets/indicadores-federados-020101.odcs.yaml
-    sha256: 6e10eee6d6d34497b02134c37fa504f8fc73ce011c2351a51786deb2b4e3a128
+    sha256: ad684be003812bac054b8f7a2f968821dcf260420511e5da49a59586d65e28bc
   distributions:
   - path: /datasets/federado_indicadores.csv
     sha256: 734a684ec98e06a18c9c7d5b35746aff68a3e7548b5b2a731fc6f31ed9f98192

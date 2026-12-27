@@ -33,10 +33,10 @@ x-odkn:
     format: csv
   distributions:
   - path: /classifications/fuentes-institucionales-gamlp.csv
-    sha256: 7007373d0835e14e34ac8e04b2d66291c610feb5cb7f80f192fa06c145b575a2
+    sha256: d16b483f5d8119475204ecd48c9b0f36f5b95f01ecf36481e34e1cb8a7aba28e
     format: csv
     media_type: text/csv
-    byte_size: 2626
+    byte_size: 2622
   lineage:
   - relation: prov:wasDerivedFrom
     path: /datasets/gamlp-anuario-catalogo.md
