@@ -21,7 +21,7 @@ El proyecto mantiene una separación estricta entre la ingesta de datos, la capa
    - Versiona instantáneas compactas en CSV UTF-8 sin BOM (LF, RFC-4180) con espejo Parquet en `data/normalized/`, capas vectoriales simplificadas en `data/geo/`, manifiesto SHA-256 en `data/manifest.json` y bitácora determinista de auditoría en `data/processed/reconciliation_report.json`.
 2. **Capa 2 — Paquete federado ODKN v0.4 / OKF v0.3 (`odkn/`)**:
    - Paquete autodescriptivo (`143` archivos, `3.69 MiB`) generado de forma determinista por `lapaz-datos build-odkn` (`src/lapaz_datos/build_odkn.py`).
-   - Incluye contratos de Plano 0 (`datapackage.yaml`, 8 `*.odcs.yaml` v3.2, 8 `*.schema.json` Table Schema 2.0 y CSV vendoreados idénticos por SHA-256), grafo semántico de Plano 1 (`38` conceptos: `8` conjuntos de datos, `5` clasificaciones, `4` crosswalks XKOS, `10` variables selectivas con `odkn schema-index`, `7` reglas y `4` consultas reproducibles DuckDB), `24` prefijos CURIE federados y sidecars de Planos 2 y 3 (`.odkn/{access,policy,drift}/`, `52` archivos).
+   - Incluye contratos de Plano 0 (`3` `datapackage.yaml`, `8` `*.odcs.yaml` v3.2 en `datasets/`, `17` `*.schema.json` Table Schema 2.0 —`8` en `datasets/`, `5` en `classifications/` y `4` en `crosswalks/`— y CSV vendoreados idénticos por SHA-256), grafo semántico de Plano 1 (`38` conceptos: `8` conjuntos de datos, `5` clasificaciones, `4` crosswalks XKOS, `10` variables selectivas con `odkn schema-index`, `7` reglas y `4` consultas reproducibles DuckDB), `24` prefijos CURIE federados y sidecars de Planos 2 y 3 (`.odkn/{access,policy,drift}/`, `52` archivos).
    - Se publica íntegramente en `dashboard/dist/odkn/` durante el despliegue para que `x-odkn.base_uri` resuelva en vivo junto al explorador.
 3. **Capa 3 — Explorador editorial cívico (`dashboard/`)**:
    - Aplicación estática **100% offline-first** construida con **Astro 5** (`5.18.2`, `output: 'static'`, `trailingSlash: 'always'`) y **Observable JS** (`@observablehq/{runtime,inspector,stdlib,plot,inputs}`, `d3`, `topojson-client`), con tipografía local (`@fontsource/source-serif-4` e `@fontsource/inter`), sin CDNs externos, sin servidores de mapas externos ni rastreadores.
@@ -234,7 +234,7 @@ npm --prefix dashboard run dev
 BASE_PATH=/lapaz-datos/ ASTRO_TELEMETRY_DISABLED=1 SITE_URL=https://andres-chirinos.github.io npm --prefix dashboard run build
 
 # En entornos sin Chromium instalado, ejecutar una vez:
-# npm --prefix dashboard exec playwright install --with-deps chromium
+# npm --prefix dashboard exec -- playwright install --with-deps chromium
 
 # Verificación Playwright (HTTP 200, 0 red externa, 0 jerga ODKN, 0 overflow en 1440x900 y 390x844)
 BASE_PATH=/lapaz-datos/ PLAYWRIGHT_SKIP_BUILD=1 npm --prefix dashboard run test:e2e
