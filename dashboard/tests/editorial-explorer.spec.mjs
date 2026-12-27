@@ -418,24 +418,34 @@ test.describe('Explorador Editorial de La Paz (Offline-First)', () => {
     expect(dAfter).not.toBe(dBefore);
 
     // Regression: in Municipio zoom, decorative translucent station halo must NOT intercept clicks on Sur,
-    // while clicking the Hospital Los Pinos station marker itself still selects the station cleanly.
+    // all 3 scaled air quality monitoring stations remain clickable without force, and enabling
+    // non-interactive civic infrastructure markers must NOT intercept clicks on San Antonio.
     const detailAside = page.locator('#territorio-detail');
     await page.locator('path.map-unit[data-unit-name="Sur"]').click();
     await expect(detailAside).toContainText('Sur');
     await expect(detailAside).toContainText('4.784,77 ha');
 
-    await page
-      .locator('.territorio-map-svg g.map-station[data-station-name="Hospital Los Pinos"]')
-      .click();
-    await expect(detailAside).toContainText('Estación');
-    await expect(detailAside).toContainText('Hospital Los Pinos');
+    for (const stationName of ['Garaje Municipal', 'Hospital Los Pinos', 'La Paz (SIARH)']) {
+      await page
+        .locator(`.territorio-map-svg g.map-station[data-station-name="${stationName}"]`)
+        .click();
+      await expect(detailAside).toContainText('Estación');
+      await expect(detailAside).toContainText(stationName);
+    }
 
-    // Back to Urbano
+    // Toggle Civic Infrastructure (29 points) and verify San Antonio remains clickable in Municipio zoom
+    await page.check('#toggle-infra');
+    await expect(page.locator('.territorio-map-svg g.map-infra-layer')).toHaveAttribute(
+      'pointer-events',
+      'none',
+    );
+    await expect(page.locator('.territorio-map-svg g.map-infra-point')).toHaveCount(29);
+    await page.locator('path.map-unit[data-unit-name="San Antonio"]').click();
+    await expect(detailAside).toContainText('San Antonio');
+
+    // Back to Urbano (keeping Civic Infrastructure enabled)
     await page.click('#territorio-zoom-group button[data-zoom="urbano"]');
     await expect(units).toHaveCount(9);
-
-    // Toggle Civic Infrastructure (29 points)
-    await page.check('#toggle-infra');
     await expect(page.locator('.territorio-map-svg g.map-infra-point')).toHaveCount(29);
 
     // Switch metric to Precio mediano (USD/m²) exercising Sin dato on Zongo
@@ -482,6 +492,13 @@ test.describe('Explorador Editorial de La Paz (Offline-First)', () => {
     await expect(units).toHaveCount(23);
     await expect(page.locator('#tbl-territorio tbody tr')).toHaveCount(23);
     await expect(page.locator('#detail-switch-municipio')).toHaveCount(0);
+
+    // Regression: with Civic Infrastructure enabled in Distritos + Urbano, Distrito 1 & Distrito 3 click cleanly
+    await expect(page.locator('.territorio-map-svg g.map-infra-point')).toHaveCount(29);
+    await page.locator('path.map-unit[data-unit-name="Distrito 1"]').click();
+    await expect(detailAside).toContainText('Distrito 1');
+    await page.locator('path.map-unit[data-unit-name="Distrito 3"]').click();
+    await expect(detailAside).toContainText('Distrito 3');
 
     // Visible notes for 42 Distritos Catastrales & 168 non-polygon residuals
     const bodyText = await page.evaluate(() => document.body.innerText);

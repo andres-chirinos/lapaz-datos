@@ -199,7 +199,7 @@ export function renderTerritorioMap(container, legendContainer, options) {
 
   // Capa opcional de infraestructura cívica (29 puntos: 19 Teleférico + 10 Justicia)
   if (showInfra && infraGeo?.features?.length) {
-    const infraG = rootG.append('g').attr('class', 'map-infra-layer');
+    const infraG = rootG.append('g').attr('class', 'map-infra-layer').attr('pointer-events', 'none');
     for (const pt of infraGeo.features) {
       const coords = pt.geometry?.coordinates;
       if (!coords) continue;
@@ -265,14 +265,23 @@ export function renderTerritorioMap(container, legendContainer, options) {
         .attr('data-station-name', stName)
         .attr('transform', `translate(${px.toFixed(1)}, ${py.toFixed(1)})`);
 
+      const haloRadius = isSel
+        ? zoom === 'municipio'
+          ? 7
+          : 10
+        : zoom === 'municipio'
+          ? 5.5
+          : 8;
+      const coreRadius = zoom === 'municipio' ? 3.5 : 5;
+
       g.append('circle')
-        .attr('r', isSel ? 10 : 8)
+        .attr('r', haloRadius)
         .attr('fill', fill)
         .attr('fill-opacity', 0.22)
         .attr('pointer-events', 'none');
 
       g.append('circle')
-        .attr('r', 5)
+        .attr('r', coreRadius)
         .attr('fill', fill)
         .attr('stroke', isSel ? '#16181A' : '#FFFFFF')
         .attr('stroke-width', isSel ? 2 : 1.5);
