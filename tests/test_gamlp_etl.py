@@ -62,11 +62,19 @@ def test_decode_bytes_utf8_bom_and_cp1252() -> None:
     ("raw", "expected_val", "expected_status"),
     [
         ("1.398.236", 1398236.0, "ok"),
+        ("1.234", 1234.0, "ok"),
+        ("1.234.567,89%", 1234567.89, "ok"),
+        ("1234.567", 1234567.0, "ok"),
         ("532,9", 532.9, "ok"),
+        ("-42,5", -42.5, "ok"),
         ("76,90%", 76.9, "ok"),
         ("-355.128", -355128.0, "ok"),
         ("-12.345,67", -12345.67, "ok"),
         ("0", 0.0, "ok"),
+        ("0.123", 0.123, "dot_decimal_fallback"),
+        ("-0.500", -0.5, "dot_decimal_fallback"),
+        ("0.1234", 0.1234, "dot_decimal_fallback"),
+        ("12.34", 12.34, "dot_decimal_fallback"),
         ("", None, "missing"),
         ("n.d.", None, "missing"),
         ("n.d", None, "missing"),
@@ -81,6 +89,12 @@ def test_parse_spanish_number(raw: str, expected_val: float | None, expected_sta
     val, status = parse_spanish_number(raw)
     assert status == expected_status
     assert val == expected_val
+
+
+@pytest.mark.parametrize("bad_raw", ["12.34.56", "abc", "12,34,56", "NaN", "inf"])
+def test_parse_spanish_number_rejects_malformed(bad_raw: str) -> None:
+    with pytest.raises(ValueError):
+        parse_spanish_number(bad_raw)
 
 
 def test_parse_year_annotations_and_20101_typo() -> None:
@@ -247,3 +261,34 @@ def test_committed_gamlp_snapshot_invariants() -> None:
     # Residuals preserved and zero silent drops
     assert recon["gamlp"]["silent_drops"] == 0
     assert recon["gamlp"]["residual_macrodistrito_rows"]
+
+
+def test_gamlp_observaciones_deterministic_sort_order() -> None:
+    obs_path = DATA_DIR / "normalized" / "gamlp_observaciones.csv"
+    with obs_path.open("r", encoding="utf-8", newline="") as fh:
+        obs_rows = list(csv.DictReader(fh))
+
+    def _sort_key(r: dict[str, str]) -> tuple:
+        return (
+            r["serie_id"],
+            int(r["anio"]),
+            r["estado_anio"],
+            r["nivel_territorial"],
+            r["macrodistrito_codigo"],
+            r["distrito_codigo"],
+            r["unidad_territorial_raw"],
+            r["dimension"],
+            r["categoria_valor"],
+            r["indicador"],
+            r["unidad"],
+            r["valor_raw"],
+        )
+
+    keys = [_sort_key(r) for r in obs_rows]
+    assert keys == sorted(keys), "gamlp_observaciones.csv is not sorted by total deterministic key"
+    # Verify any duplicate keys correspond only to strictly identical rows (0 ambiguous order ties)
+    by_key: dict[tuple, set[tuple[tuple[str, str], ...]]] = {}
+    for row, key in zip(obs_rows, keys):
+        by_key.setdefault(key, set()).add(tuple(sorted(row.items())))
+    ambiguous = [k for k, distinct_rows in by_key.items() if len(distinct_rows) > 1]
+    assert ambiguous == [], f"Ambiguous sort-key tie groups in gamlp_observaciones.csv: {len(ambiguous)}"
