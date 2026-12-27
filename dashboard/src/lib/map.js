@@ -54,6 +54,7 @@ export function renderTerritorioMap(container, legendContainer, options) {
     selectedStationId,
     onSelectUnit,
     onSelectStation,
+    restoreFocus = null,
   } = options;
 
   const width = 680;
@@ -106,6 +107,9 @@ export function renderTerritorioMap(container, legendContainer, options) {
   const scale = d3.scaleQuantize().domain([minVal, domainMax]).range(ramp);
 
   // Construir SVG limpio
+  const unitLabel = isMacro
+    ? `${fmtInt(features.length)} macrodistritos`
+    : `${fmtInt(features.length)} distritos municipales`;
   const svg = d3
     .create('svg')
     .attr('viewBox', `0 0 ${width} ${height}`)
@@ -113,7 +117,7 @@ export function renderTerritorioMap(container, legendContainer, options) {
     .attr('role', 'img')
     .attr(
       'aria-label',
-      `Mapa vectorial offline de ${isMacro ? '9 macrodistritos' : '23 distritos municipales'} de La Paz (${zoom === 'urbano' ? 'encuadre urbano' : 'municipio completo'})`,
+      `Mapa vectorial offline de ${unitLabel} de La Paz (${zoom === 'urbano' ? 'encuadre urbano' : 'municipio completo'})`,
     );
 
   const clipId = `map-clip-${level}`;
@@ -160,11 +164,11 @@ export function renderTerritorioMap(container, legendContainer, options) {
 
     p.append('title').text(`${unitName} (${unitTipo}) · ${metricSpec.label}: ${formattedVal}`);
 
-    p.on('click', () => onSelectUnit(unitId));
+    p.on('click', () => onSelectUnit(unitId, { fromKeyboard: false }));
     p.on('keydown', (event) => {
       if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
-        onSelectUnit(unitId);
+        onSelectUnit(unitId, { fromKeyboard: true });
       }
     });
   }
@@ -276,19 +280,31 @@ export function renderTerritorioMap(container, legendContainer, options) {
 
       g.on('click', (event) => {
         event.stopPropagation();
-        onSelectStation(stId);
+        onSelectStation(stId, { fromKeyboard: false });
       });
       g.on('keydown', (event) => {
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();
           event.stopPropagation();
-          onSelectStation(stId);
+          onSelectStation(stId, { fromKeyboard: true });
         }
       });
     }
   }
 
   container.replaceChildren(svg.node());
+
+  if (restoreFocus?.id) {
+    const attr = restoreFocus.type === 'station' ? 'data-station-id' : 'data-unit-id';
+    const safeId =
+      typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
+        ? CSS.escape(String(restoreFocus.id))
+        : String(restoreFocus.id).replace(/"/g, '\\"');
+    const target = container.querySelector(`[${attr}="${safeId}"]`);
+    if (target && typeof target.focus === 'function') {
+      target.focus({ preventScroll: true });
+    }
+  }
 
   // Leyenda editorial debajo del mapa
   if (legendContainer) {
@@ -301,11 +317,13 @@ export function renderTerritorioMap(container, legendContainer, options) {
     const missingHtml = hasMissing
       ? `<span class="legend-swatch"><span class="legend-box" style="background:${NO_DATA_FILL}"></span> Sin dato</span>`
       : '';
+    const airCount = stationsGeo?.features?.length ?? 0;
+    const infraCount = infraGeo?.features?.length ?? 0;
     const airLegend = showAir
-      ? `<span class="legend-swatch"><span class="legend-box" style="background:#C27D2C;border-radius:99px"></span> Estaciones de aire (3)</span>`
+      ? `<span class="legend-swatch"><span class="legend-box" style="background:#C27D2C;border-radius:99px"></span> Estaciones de aire (${fmtInt(airCount)})</span>`
       : '';
     const infraLegend = showInfra
-      ? `<span class="legend-swatch"><span class="legend-box" style="background:#1D4E6E;transform:rotate(45deg);width:9px;height:9px"></span> Teleférico y justicia (29)</span>`
+      ? `<span class="legend-swatch"><span class="legend-box" style="background:#1D4E6E;transform:rotate(45deg);width:9px;height:9px"></span> Teleférico y justicia (${fmtInt(infraCount)})</span>`
       : '';
 
     legendContainer.innerHTML = `

@@ -662,6 +662,31 @@ input[type="text"]:hover {
   max-width: 100%;
 }
 
+.observablehq {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.chart-host .observablehq--inspect {
+  display: none;
+}
+
+.chart-host .observablehq--error .observablehq--inspect {
+  display: block;
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  color: var(--danger);
+  white-space: normal;
+}
+
+.chart-host figure > div {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+
 /* Context & Summary Sub-grids */
 .context-grid {
   display: grid;

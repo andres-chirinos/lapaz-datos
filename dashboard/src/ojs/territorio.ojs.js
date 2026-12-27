@@ -1,12 +1,13 @@
 /**
  * Vista 3 — Territorio (Mapa vectorial offline 9↔23 + encuadre Urbano↔Municipio +
- * estaciones de aire + infraestructura cívica + panel de detalle + tabla ordenable).
+ * estaciones de aire + infraestructura cívica + panel de detalle + tabla ordenable +
+ * gráfico de aire reactivo con Observable JS Runtime + Inspector).
  */
 
 import { TERRITORIO_METRICS } from '../data/catalog.js';
 import { renderTerritorioMap } from '../lib/map.js';
 import { escapeHtml, fmtDec, fmtInt, initSortableTable, initTabBar } from '../lib/ui.js';
-import { Plot, PALETTE, PLOT_STYLE, fetchJson, mountReactivePlot } from './runtime.js';
+import { Plot, PALETTE, PLOT_STYLE, createOjsRuntime, defineResponsivePlotCell, fetchJson } from './runtime.js';
 
 const METRICS_BY_ID = new Map(TERRITORIO_METRICS.map((m) => [m.id, m]));
 
@@ -51,6 +52,109 @@ async function initTerritorio() {
     selectedUnitId: null,
     selectedStationId: null,
   };
+
+  // Observable JS Runtime + Inspector para el gráfico mensual de calidad del aire
+  const ojs = createOjsRuntime();
+  const { main } = ojs;
+  main.define('airStationsData', [], () => territorioData.calidadAireMensual);
+  main.define('selectedStationName', [], () => null);
+
+  defineResponsivePlotCell(
+    ojs,
+    airChartHost,
+    'territorioAireChart',
+    ['airStationsData', 'selectedStationName'],
+    (width, rawMensual, activeStation) => {
+      const airPts = (rawMensual || [])
+        .filter((d) => Number.isFinite(d.anio) && Number.isFinite(d.mes) && Number.isFinite(d.icaPromedio))
+        .map((d) => ({ ...d, date: new Date(Date.UTC(d.anio, d.mes - 1, 1)) }));
+      if (!airPts.length) return null;
+
+      const stationDomain = [...new Set(airPts.map((d) => d.estacion))].sort((a, b) =>
+        a.localeCompare(b, 'es'),
+      );
+      const stationPalette = [PALETTE.navy, PALETTE.terracotta, PALETTE.ochre, PALETTE.navyMid, PALETTE.slate];
+      const stationRange = stationDomain.map((_, i) => stationPalette[i % stationPalette.length]);
+      const maxIca = Math.max(...airPts.map((d) => d.icaPromedio), 110);
+      const compact = width < 480;
+
+      const marks = [
+        Plot.ruleY([50], { stroke: PALETTE.navyMid, strokeDasharray: '4,3', strokeOpacity: 0.7 }),
+        Plot.ruleY([100], { stroke: PALETTE.ochre, strokeDasharray: '4,3', strokeOpacity: 0.75 }),
+      ];
+
+      if (activeStation && stationDomain.includes(activeStation)) {
+        const otherPts = airPts.filter((d) => d.estacion !== activeStation);
+        const activePts = airPts.filter((d) => d.estacion === activeStation);
+        if (otherPts.length) {
+          marks.push(
+            Plot.lineY(otherPts, {
+              x: 'date',
+              y: 'icaPromedio',
+              stroke: 'estacion',
+              strokeWidth: 1.4,
+              strokeOpacity: 0.25,
+            }),
+            Plot.dot(otherPts, {
+              x: 'date',
+              y: 'icaPromedio',
+              fill: 'estacion',
+              fillOpacity: 0.25,
+              r: 2,
+              title: (d) => `${d.estacion} · ${d.mesNombre} ${d.anio}: ICA ${fmtDec(d.icaPromedio, 1)} (${d.calidad})`,
+            }),
+          );
+        }
+        if (activePts.length) {
+          marks.push(
+            Plot.lineY(activePts, {
+              x: 'date',
+              y: 'icaPromedio',
+              stroke: 'estacion',
+              strokeWidth: 2.5,
+            }),
+            Plot.dot(activePts, {
+              x: 'date',
+              y: 'icaPromedio',
+              fill: 'estacion',
+              r: 3,
+              title: (d) => `${d.estacion} · ${d.mesNombre} ${d.anio}: ICA ${fmtDec(d.icaPromedio, 1)} (${d.calidad})`,
+            }),
+          );
+        }
+      } else {
+        marks.push(
+          Plot.lineY(airPts, { x: 'date', y: 'icaPromedio', stroke: 'estacion', strokeWidth: 1.8 }),
+          Plot.dot(airPts, {
+            x: 'date',
+            y: 'icaPromedio',
+            fill: 'estacion',
+            r: 2.4,
+            title: (d) => `${d.estacion} · ${d.mesNombre} ${d.anio}: ICA ${fmtDec(d.icaPromedio, 1)} (${d.calidad})`,
+          }),
+        );
+      }
+
+      return Plot.plot({
+        width,
+        height: compact ? 240 : 270,
+        marginLeft: 44,
+        marginRight: 18,
+        marginTop: 12,
+        marginBottom: 32,
+        style: PLOT_STYLE,
+        x: { type: 'utc', label: null, ticks: compact ? 5 : 9 },
+        y: { type: 'linear', domain: [0, Math.ceil(maxIca / 10) * 10], grid: true, label: 'ICA mensual' },
+        color: {
+          type: 'categorical',
+          domain: stationDomain,
+          range: stationRange,
+          legend: true,
+        },
+        marks,
+      });
+    },
+  );
 
   const getActiveRows = () =>
     state.level === 'macrodistritos' ? territorioData.macrodistritos : territorioData.distritos;
@@ -97,9 +201,10 @@ async function initTerritorio() {
           : `Macrodistrito ${row.macrodistritoNombre} · Subalcaldía ${row.subalcaldia} (${row.tipo.toLowerCase()}).`;
     }
 
-    const precioTxt = row.precioM2Usd !== null && Number.isFinite(row.precioM2Usd)
-      ? `${fmtInt(row.precioM2Usd)} USD/m²`
-      : 'Sin dato';
+    const precioTxt =
+      row.precioM2Usd !== null && Number.isFinite(row.precioM2Usd)
+        ? `${fmtInt(row.precioM2Usd)} USD/m²`
+        : 'Sin dato';
 
     const extraRows =
       state.level === 'macrodistritos'
@@ -182,18 +287,21 @@ async function initTerritorio() {
     }
   };
 
-  const selectUnit = (unitId) => {
+  const selectUnit = (unitId, opts = {}) => {
     state.selectedUnitId = String(unitId);
     state.selectedStationId = null;
-    redrawMap();
+    main.redefine('selectedStationName', [], () => null);
+    redrawMap(opts.fromKeyboard ? { type: 'unit', id: state.selectedUnitId } : null);
     renderDetailForUnit(unitId);
     syncTableSelection();
   };
 
-  const selectStation = (stationId) => {
+  const selectStation = (stationId, opts = {}) => {
     state.selectedStationId = String(stationId);
     state.selectedUnitId = null;
-    redrawMap();
+    const st = territorioData.estacionesAire.find((s) => s.codigo === stationId);
+    main.redefine('selectedStationName', [], () => st?.nombre ?? null);
+    redrawMap(opts.fromKeyboard ? { type: 'station', id: state.selectedStationId } : null);
     renderDetailForStation(stationId);
     syncTableSelection();
   };
@@ -205,8 +313,8 @@ async function initTerritorio() {
 
     if (tableSub) {
       tableSub.textContent = isMacro
-        ? '9 macrodistritos ordenables por columna'
-        : '23 distritos municipales ordenables por columna';
+        ? `${fmtInt(rows.length)} macrodistritos ordenables por columna`
+        : `${fmtInt(rows.length)} distritos municipales ordenables por columna`;
     }
 
     const cols = isMacro
@@ -272,7 +380,7 @@ async function initTerritorio() {
     syncTableSelection();
   };
 
-  const redrawMap = () => {
+  const redrawMap = (restoreFocus = null) => {
     const metricSpec = METRICS_BY_ID.get(state.metricId) || TERRITORIO_METRICS[0];
     if (levelBadge) {
       levelBadge.className = `scope-badge ${
@@ -296,6 +404,7 @@ async function initTerritorio() {
       selectedStationId: state.selectedStationId,
       onSelectUnit: selectUnit,
       onSelectStation: selectStation,
+      restoreFocus,
     });
   };
 
@@ -306,6 +415,8 @@ async function initTerritorio() {
     state.level = nextLevel;
     state.selectedUnitId = null;
     state.selectedStationId = null;
+    if (detailActionWrap) detailActionWrap.innerHTML = '';
+    main.redefine('selectedStationName', [], () => null);
     syncMetricOptionsForLevel();
     redrawMap();
     renderTable();
@@ -320,6 +431,9 @@ async function initTerritorio() {
     state.zoom = nextZoom;
     updateZoomButtons();
     redrawMap();
+    if (state.selectedUnitId !== null) {
+      renderDetailForUnit(state.selectedUnitId);
+    }
   });
 
   metricSelect?.addEventListener('change', () => {
@@ -335,46 +449,6 @@ async function initTerritorio() {
   toggleInfra?.addEventListener('change', () => {
     state.showInfra = Boolean(toggleInfra.checked);
     redrawMap();
-  });
-
-  // Gráfico mensual de calidad del aire (0 Plot warnings)
-  const airPts = territorioData.calidadAireMensual
-    .filter((d) => Number.isFinite(d.anio) && Number.isFinite(d.mes) && Number.isFinite(d.icaPromedio))
-    .map((d) => ({ ...d, date: new Date(Date.UTC(d.anio, d.mes - 1, 1)) }));
-  const stationDomain = ['Garaje Municipal', 'Hospital Los Pinos', 'La Paz (SIARH)'];
-  const maxIca = Math.max(...airPts.map((d) => d.icaPromedio), 110);
-
-  mountReactivePlot(airChartHost, (width) => {
-    const compact = width < 480;
-    return Plot.plot({
-      width,
-      height: compact ? 240 : 270,
-      marginLeft: 44,
-      marginRight: 18,
-      marginTop: 12,
-      marginBottom: 32,
-      style: PLOT_STYLE,
-      x: { type: 'utc', label: null, ticks: compact ? 5 : 9 },
-      y: { type: 'linear', domain: [0, Math.ceil(maxIca / 10) * 10], grid: true, label: 'ICA mensual' },
-      color: {
-        type: 'categorical',
-        domain: stationDomain,
-        range: [PALETTE.navy, PALETTE.terracotta, PALETTE.ochre],
-        legend: true,
-      },
-      marks: [
-        Plot.ruleY([50], { stroke: PALETTE.navyMid, strokeDasharray: '4,3', strokeOpacity: 0.7 }),
-        Plot.ruleY([100], { stroke: PALETTE.ochre, strokeDasharray: '4,3', strokeOpacity: 0.75 }),
-        Plot.lineY(airPts, { x: 'date', y: 'icaPromedio', stroke: 'estacion', strokeWidth: 1.8 }),
-        Plot.dot(airPts, {
-          x: 'date',
-          y: 'icaPromedio',
-          fill: 'estacion',
-          r: 2.4,
-          title: (d) => `${d.estacion} · ${d.mesNombre} ${d.anio}: ICA ${fmtDec(d.icaPromedio, 1)} (${d.calidad})`,
-        }),
-      ],
-    });
   });
 
   // Aplicar parámetros de URL del buscador global si están presentes

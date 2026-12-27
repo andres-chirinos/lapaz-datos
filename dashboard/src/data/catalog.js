@@ -148,7 +148,21 @@ export function formatDimension(raw) {
 
 export function formatCategoriaValor(raw) {
   const val = String(raw ?? '').trim();
-  return val ? val.replace(/\|/g, ' · ').replace(/_/g, ' ') : 'Total';
+  if (!val) return 'Total';
+  const parts = val
+    .split('|')
+    .map((p) => p.trim().replace(/_/g, ' '))
+    .filter(Boolean);
+  const dedup = [];
+  for (const p of parts) {
+    if (!dedup.some((prev) => prev.toLowerCase() === p.toLowerCase())) {
+      dedup.push(p);
+    }
+  }
+  if (dedup.length >= 2 && /^producto interno bruto/i.test(dedup[0])) {
+    return dedup[dedup.length - 1];
+  }
+  return dedup.join(' · ') || 'Total';
 }
 
 export const TERRITORIO_METRICS = Object.freeze([

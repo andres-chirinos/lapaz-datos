@@ -61,68 +61,116 @@ export function truncateLabel(text, maxLen = 28) {
   return `${s.slice(0, Math.max(4, maxLen - 1)).trimEnd()}…`;
 }
 
-/**
- * Crea un módulo reactivo de Observable Runtime con un generador `width`
- * conectado vía ResizeObserver al contenedor raíz.
- */
-export function createOjsRuntime(mountRoot) {
-  const stdlib = new Library();
-  const runtime = new Runtime(stdlib);
-  const main = runtime.module();
+const offlineResolver = async (name) => {
+  throw new Error(`Carga externa bloqueada en modo offline: ${name}`);
+};
 
-  const widthGenerator = stdlib.Generators.observe((notify) => {
-    const measure = () => {
-      const rectWidth = mountRoot?.getBoundingClientRect?.().width || 600;
-      notify(Math.max(260, Math.floor(rectWidth)));
+function normalizePlotNode(node) {
+  if (!node) {
+    const empty = document.createElement('div');
+    empty.hidden = true;
+    return empty;
+  }
+  if (node.tagName?.toLowerCase() === 'svg') {
+    node.style.maxWidth = '100%';
+    node.style.height = 'auto';
+  } else {
+    const svg = node.querySelector?.('svg');
+    if (svg) {
+      svg.style.maxWidth = '100%';
+      svg.style.height = 'auto';
+    }
+  }
+  return node;
+}
+
+function observeContainerWidth(stdlib, container, minWidth = 260) {
+  return stdlib.Generators.observe((notify) => {
+    let lastWidth = null;
+    let rafId = 0;
+
+    const emit = (rawWidth) => {
+      if (!Number.isFinite(rawWidth) || rawWidth <= 0) return;
+      const clamped = Math.max(minWidth, Math.floor(rawWidth));
+      if (clamped !== lastWidth) {
+        lastWidth = clamped;
+        notify(clamped);
+      }
     };
-    measure();
-    const ro = new ResizeObserver(() => measure());
-    if (mountRoot) ro.observe(mountRoot);
-    return () => ro.disconnect();
-  });
 
-  main.define('width', [], () => widthGenerator);
-  return { runtime, main, stdlib };
+    const initialWidth = container.getBoundingClientRect?.().width || container.clientWidth || 0;
+    if (initialWidth > 0) {
+      emit(initialWidth);
+    }
+
+    const ro = new ResizeObserver((entries) => {
+      const entry = entries[entries.length - 1];
+      const rawWidth = entry?.contentRect?.width ?? container.getBoundingClientRect().width;
+      if (!Number.isFinite(rawWidth) || rawWidth <= 0) return;
+      const clamped = Math.max(minWidth, Math.floor(rawWidth));
+      if (clamped === lastWidth) return;
+      if (lastWidth === null) {
+        emit(rawWidth);
+        return;
+      }
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => {
+        rafId = 0;
+        emit(rawWidth);
+      });
+    });
+
+    ro.observe(container);
+
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      ro.disconnect();
+    };
+  });
 }
 
 /**
- * Monta un gráfico Observable Plot responsivo al ancho del contenedor y garantiza
- * estilo limpio sin desbordamientos horizontales.
+ * Crea un Runtime genuino de Observable JS con Library en modo estrictamente offline.
+ * Todos los generadores de ancho y gráficos se registran por contenedor vía defineResponsivePlotCell.
  */
-export function mountReactivePlot(container, renderFn) {
-  if (!container) return () => {};
-  let rafId = 0;
+export function createOjsRuntime() {
+  const stdlib = new Library(offlineResolver);
+  stdlib.Plot = () => Plot;
+  stdlib.Inputs = () => Inputs;
+  stdlib.d3 = () => d3;
 
-  const draw = () => {
-    const rawW = container.getBoundingClientRect().width;
-    const width = Math.max(260, Math.floor(rawW || 560));
-    const node = renderFn(width);
-    container.replaceChildren();
-    if (node) {
-      if (node.tagName?.toLowerCase() === 'svg') {
-        node.style.maxWidth = '100%';
-        node.style.height = 'auto';
-      } else {
-        const svg = node.querySelector?.('svg');
-        if (svg) {
-          svg.style.maxWidth = '100%';
-          svg.style.height = 'auto';
-        }
+  const runtime = new Runtime(stdlib);
+  const main = runtime.module();
+  const dispose = () => runtime.dispose();
+
+  window.addEventListener('pagehide', dispose, { once: true });
+  return { runtime, main, stdlib, dispose };
+}
+
+/**
+ * Define una celda reactiva de gráfico Observable Plot respaldada por:
+ * 1) un generador `Generators.observe` + `ResizeObserver` por contenedor (`${name}Width`), y
+ * 2) un observador real `Inspector.into(container)()`.
+ */
+export function defineResponsivePlotCell(runtimeCtx, container, name, deps, renderFn, options = {}) {
+  if (!container) return null;
+  const { main, stdlib } = runtimeCtx;
+  const minWidth = options.minWidth ?? 260;
+  const widthCellName = `${name}Width`;
+
+  container.replaceChildren();
+  main.define(widthCellName, [], () => observeContainerWidth(stdlib, container, minWidth));
+
+  const observer = Inspector.into(container)();
+  return main.variable(observer).define(
+    name,
+    [widthCellName, ...deps],
+    (width, ...depValues) => {
+      const result = renderFn(width, ...depValues);
+      if (result && typeof result.then === 'function') {
+        return result.then(normalizePlotNode);
       }
-      container.appendChild(node);
-    }
-  };
-
-  draw();
-
-  const ro = new ResizeObserver(() => {
-    if (rafId) cancelAnimationFrame(rafId);
-    rafId = requestAnimationFrame(draw);
-  });
-  ro.observe(container);
-
-  return () => {
-    if (rafId) cancelAnimationFrame(rafId);
-    ro.disconnect();
-  };
+      return normalizePlotNode(result);
+    },
+  );
 }

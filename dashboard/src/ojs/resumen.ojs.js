@@ -1,9 +1,17 @@
 /**
- * Vista 1 — Resumen (Observable Runtime + Plot).
- * Renderiza 4 gráficos editoriales responsivos con escalas explícitas (0 advertencias de Plot).
+ * Vista 1 — Resumen (Observable JS Runtime + Inspector + Plot).
+ * Renderiza 4 gráficos editoriales reactivos con escalas explícitas (0 advertencias de Plot).
  */
 
-import { Plot, PALETTE, PLOT_STYLE, createOjsRuntime, fetchJson, mountReactivePlot, truncateLabel } from './runtime.js';
+import {
+  Plot,
+  PALETTE,
+  PLOT_STYLE,
+  createOjsRuntime,
+  defineResponsivePlotCell,
+  fetchJson,
+  truncateLabel,
+} from './runtime.js';
 import { fmtCompact, fmtDec, fmtInt } from '../lib/ui.js';
 
 const MACRO_METRIC_META = {
@@ -38,7 +46,8 @@ async function initResumen() {
   if (!root) return;
 
   const data = await fetchJson('data/resumen.json');
-  const { main } = createOjsRuntime(root);
+  const ojs = createOjsRuntime();
+  const { main } = ojs;
 
   const evoHost = document.getElementById('chart-resumen-evolucion');
   const evoSelect = document.getElementById('resumen-evo-select');
@@ -53,15 +62,16 @@ async function initResumen() {
   const aireHost = document.getElementById('chart-resumen-aire');
   const censoHost = document.getElementById('chart-resumen-censo');
 
-  // 1. Gráfico Evolución (Observable Runtime cell)
-  let activeEvoId = evoSelect?.value || 'residuos';
-  let disposeEvo = () => {};
+  // Celdas base de datos y estado reactivo en Observable Runtime
+  main.define('resumenData', [], () => data);
+  main.define('evolucionMetric', [], () => evoSelect?.value || 'residuos');
+  main.define('macroMetric', [], () => macroSelect?.value || 'poblacionProyectada');
 
-  const renderEvolucion = () => {
-    disposeEvo();
-    const spec = data.evolucionSeries.find((s) => s.id === activeEvoId) || data.evolucionSeries[0];
+  // 1. Gráfico Evolución (celda reactiva + Inspector)
+  main.define('evolucionSpec', ['resumenData', 'evolucionMetric'], (d, metricId) => {
+    const spec = d.evolucionSeries.find((s) => s.id === metricId) || d.evolucionSeries[0];
     const points = (spec?.puntos || []).filter(
-      (d) => Number.isFinite(Number(d.anio)) && Number.isFinite(Number(d.valor)),
+      (pt) => Number.isFinite(Number(pt.anio)) && Number.isFinite(Number(pt.valor)),
     );
     const last = points.at(-1);
 
@@ -75,86 +85,95 @@ async function initResumen() {
       evoLatest.textContent = `${last.anio}: ${fmtInt(last.valor)} ${spec.unidad}`;
     }
 
-    disposeEvo = mountReactivePlot(evoHost, (width) => {
-      const compact = width < 460;
-      const minY = 0;
-      const maxY = Math.max(...points.map((d) => d.valor), 1) * 1.1;
-      const years = points.map((d) => d.anio);
-      return Plot.plot({
-        width,
-        height: compact ? 240 : 280,
-        marginLeft: compact ? 48 : 60,
-        marginRight: 18,
-        marginTop: 14,
-        marginBottom: 34,
-        style: PLOT_STYLE,
-        x: {
-          type: 'linear',
-          domain: [Math.min(...years), Math.max(...years)],
-          label: null,
-          ticks: compact ? 5 : 8,
-          tickFormat: (d) => String(Math.round(d)),
-        },
-        y: {
-          type: 'linear',
-          domain: [minY, maxY],
-          grid: true,
-          label: null,
-          tickFormat: fmtCompact,
-        },
-        marks: [
-          Plot.ruleY([0], { stroke: PALETTE.borderStrong }),
-          Plot.areaY(points, {
-            x: 'anio',
-            y: 'valor',
-            fill: PALETTE.navy,
-            fillOpacity: 0.1,
-          }),
-          Plot.lineY(points, {
-            x: 'anio',
-            y: 'valor',
-            stroke: PALETTE.navy,
-            strokeWidth: 2,
-          }),
-          Plot.dot(points, {
-            x: 'anio',
-            y: 'valor',
-            r: 3,
-            fill: PALETTE.navy,
-            stroke: PALETTE.surface,
-            strokeWidth: 1,
-            title: (d) => `${d.anio}: ${fmtInt(d.valor)} ${spec.unidad}`,
-          }),
-        ],
-      });
-    });
-  };
-
-  renderEvolucion();
-  evoSelect?.addEventListener('change', () => {
-    activeEvoId = evoSelect.value;
-    renderEvolucion();
+    return { spec, points };
   });
 
-  // 2. Gráfico Macrodistritos
-  let activeMacroKey = macroSelect?.value || 'poblacionProyectada';
-  let disposeMacro = () => {};
+  defineResponsivePlotCell(ojs, evoHost, 'evolucionChart', ['evolucionSpec'], (width, { spec, points }) => {
+    if (!points.length || !spec) return null;
+    const compact = width < 460;
+    const minY = 0;
+    const maxY = Math.max(...points.map((d) => d.valor), 1) * 1.1;
+    const years = points.map((d) => d.anio);
+    return Plot.plot({
+      width,
+      height: compact ? 240 : 280,
+      marginLeft: compact ? 48 : 60,
+      marginRight: 18,
+      marginTop: 14,
+      marginBottom: 34,
+      style: PLOT_STYLE,
+      x: {
+        type: 'linear',
+        domain: [Math.min(...years), Math.max(...years)],
+        label: null,
+        ticks: compact ? 5 : 8,
+        tickFormat: (d) => String(Math.round(d)),
+      },
+      y: {
+        type: 'linear',
+        domain: [minY, maxY],
+        grid: true,
+        label: null,
+        tickFormat: fmtCompact,
+      },
+      marks: [
+        Plot.ruleY([0], { stroke: PALETTE.borderStrong }),
+        Plot.areaY(points, {
+          x: 'anio',
+          y: 'valor',
+          fill: PALETTE.navy,
+          fillOpacity: 0.1,
+        }),
+        Plot.lineY(points, {
+          x: 'anio',
+          y: 'valor',
+          stroke: PALETTE.navy,
+          strokeWidth: 2,
+        }),
+        Plot.dot(points, {
+          x: 'anio',
+          y: 'valor',
+          r: 3,
+          fill: PALETTE.navy,
+          stroke: PALETTE.surface,
+          strokeWidth: 1,
+          title: (d) => `${d.anio}: ${fmtInt(d.valor)} ${spec.unidad}`,
+        }),
+      ],
+    });
+  });
 
-  const renderMacro = () => {
-    disposeMacro();
-    const spec = MACRO_METRIC_META[activeMacroKey] || MACRO_METRIC_META.poblacionProyectada;
-    const rows = data.macrodistritos
-      .filter((d) => d[activeMacroKey] !== null && Number.isFinite(Number(d[activeMacroKey])))
-      .sort((a, b) => Number(b[activeMacroKey]) - Number(a[activeMacroKey]));
+  evoSelect?.addEventListener('change', () => {
+    main.redefine('evolucionMetric', [], () => evoSelect.value);
+  });
+
+  // 2. Gráfico Macrodistritos (celda reactiva + Inspector)
+  main.define('macroSpec', ['resumenData', 'macroMetric'], (d, metricKey) => {
+    const spec = MACRO_METRIC_META[metricKey] || MACRO_METRIC_META.poblacionProyectada;
+    const rows = d.macrodistritos
+      .filter((row) => row[metricKey] !== null && Number.isFinite(Number(row[metricKey])))
+      .sort((a, b) => Number(b[metricKey]) - Number(a[metricKey]));
 
     if (macroSubtitle) {
       macroSubtitle.textContent = `${spec.label} por macrodistrito.`;
     }
 
-    const domainNames = rows.map((r) => r.nombre);
-    const maxVal = Math.max(...rows.map((r) => Number(r[activeMacroKey])), 1);
+    return {
+      metricKey,
+      spec,
+      rows,
+      domainNames: rows.map((r) => r.nombre),
+      maxVal: Math.max(...rows.map((r) => Number(r[metricKey])), 1),
+    };
+  });
 
-    disposeMacro = mountReactivePlot(macroHost, (width) => {
+  defineResponsivePlotCell(
+    ojs,
+    macroHost,
+    'macroChart',
+    ['macroSpec'],
+    (width, { metricKey, spec, rows, domainNames, maxVal }) => {
+      if (!rows.length) return null;
       const compact = width < 420;
       return Plot.plot({
         width,
@@ -180,16 +199,16 @@ async function initResumen() {
         },
         marks: [
           Plot.barX(rows, {
-            x: activeMacroKey,
+            x: metricKey,
             y: 'nombre',
             fill: (d) => (d.tipo === 'Rural' ? PALETTE.ochre : spec.color),
             rx: 2,
-            title: (d) => `${d.nombre} (${d.tipo}): ${fmtInt(d[activeMacroKey])} ${spec.unit}`,
+            title: (d) => `${d.nombre} (${d.tipo}): ${fmtInt(d[metricKey])} ${spec.unit}`,
           }),
           Plot.text(rows, {
-            x: activeMacroKey,
+            x: metricKey,
             y: 'nombre',
-            text: (d) => (spec.decimals > 0 ? fmtDec(d[activeMacroKey], spec.decimals) : fmtInt(d[activeMacroKey])),
+            text: (d) => (spec.decimals > 0 ? fmtDec(d[metricKey], spec.decimals) : fmtInt(d[metricKey])),
             dx: 5,
             textAnchor: 'start',
             fill: PALETTE.slate,
@@ -197,27 +216,31 @@ async function initResumen() {
           }),
         ],
       });
-    });
-  };
+    },
+  );
 
-  renderMacro();
   macroSelect?.addEventListener('change', () => {
-    activeMacroKey = macroSelect.value;
-    renderMacro();
+    main.redefine('macroMetric', [], () => macroSelect.value);
   });
 
-  // 3. Gráfico Calidad del Aire mensual (2016–2026)
-  const airPoints = data.calidadAireMensual
-    .filter((d) => Number.isFinite(d.anio) && Number.isFinite(d.mes) && Number.isFinite(d.icaPromedio))
-    .map((d) => ({
-      ...d,
-      date: new Date(Date.UTC(d.anio, d.mes - 1, 1)),
-    }));
-  const stationDomain = ['Garaje Municipal', 'Hospital Los Pinos', 'La Paz (SIARH)'];
-  const airMax = Math.max(...airPoints.map((d) => d.icaPromedio), 110);
+  // 3. Gráfico Calidad del Aire mensual (celda reactiva + Inspector, dominio dinámico)
+  defineResponsivePlotCell(ojs, aireHost, 'aireChart', ['resumenData'], (width, d) => {
+    const airPoints = d.calidadAireMensual
+      .filter((row) => Number.isFinite(row.anio) && Number.isFinite(row.mes) && Number.isFinite(row.icaPromedio))
+      .map((row) => ({
+        ...row,
+        date: new Date(Date.UTC(row.anio, row.mes - 1, 1)),
+      }));
+    if (!airPoints.length) return null;
 
-  mountReactivePlot(aireHost, (width) => {
+    const stationDomain = [...new Set(airPoints.map((row) => row.estacion))].sort((a, b) =>
+      a.localeCompare(b, 'es'),
+    );
+    const stationPalette = [PALETTE.navy, PALETTE.terracotta, PALETTE.ochre, PALETTE.navyMid, PALETTE.slate];
+    const stationRange = stationDomain.map((_, i) => stationPalette[i % stationPalette.length]);
+    const airMax = Math.max(...airPoints.map((row) => row.icaPromedio), 110);
     const compact = width < 460;
+
     return Plot.plot({
       width,
       height: compact ? 250 : 275,
@@ -240,7 +263,7 @@ async function initResumen() {
       color: {
         type: 'categorical',
         domain: stationDomain,
-        range: [PALETTE.navy, PALETTE.terracotta, PALETTE.ochre],
+        range: stationRange,
         legend: true,
       },
       marks: [
@@ -257,18 +280,19 @@ async function initResumen() {
           y: 'icaPromedio',
           fill: 'estacion',
           r: 2.3,
-          title: (d) => `${d.estacion} · ${d.mesNombre} ${d.anio}: ICA ${fmtDec(d.icaPromedio, 1)} (${d.calidad})`,
+          title: (row) => `${row.estacion} · ${row.mesNombre} ${row.anio}: ICA ${fmtDec(row.icaPromedio, 1)} (${row.calidad})`,
         }),
       ],
     });
   });
 
-  // 4. Gráfico Censo 2024 Servicios y Conectividad (%)
-  const censoRows = data.censoServicios.filter((d) => Number.isFinite(d.valor));
-  const censoDomain = censoRows.map((d) => d.etiqueta);
-
-  mountReactivePlot(censoHost, (width) => {
+  // 4. Gráfico Censo Servicios y Conectividad (celda reactiva + Inspector)
+  defineResponsivePlotCell(ojs, censoHost, 'censoChart', ['resumenData'], (width, d) => {
+    const censoRows = d.censoServicios.filter((row) => Number.isFinite(row.valor));
+    if (!censoRows.length) return null;
+    const censoDomain = censoRows.map((row) => row.etiqueta);
     const compact = width < 460;
+
     return Plot.plot({
       width,
       height: 275,
@@ -283,13 +307,13 @@ async function initResumen() {
         grid: true,
         label: null,
         ticks: [0, 25, 50, 75, 100],
-        tickFormat: (d) => `${d} %`,
+        tickFormat: (v) => `${v} %`,
       },
       y: {
         type: 'band',
         domain: censoDomain,
         label: null,
-        tickFormat: (d) => truncateLabel(d, compact ? 17 : 22),
+        tickFormat: (v) => truncateLabel(v, compact ? 17 : 22),
       },
       marks: [
         Plot.barX(censoRows, {
@@ -297,12 +321,12 @@ async function initResumen() {
           y: 'etiqueta',
           fill: PALETTE.navy,
           rx: 2,
-          title: (d) => `${d.etiqueta}: ${fmtDec(d.valor, 1)} %`,
+          title: (row) => `${row.etiqueta}: ${fmtDec(row.valor, 1)} %`,
         }),
         Plot.text(censoRows, {
           x: 'valor',
           y: 'etiqueta',
-          text: (d) => `${fmtDec(d.valor, 1)} %`,
+          text: (row) => `${fmtDec(row.valor, 1)} %`,
           dx: 5,
           textAnchor: 'start',
           fill: PALETTE.slate,
@@ -311,9 +335,6 @@ async function initResumen() {
       ],
     });
   });
-
-  // Registrar estado en Observable Runtime para compatibilidad reactiva
-  main.define('resumenData', [], () => data);
 }
 
 if (document.readyState === 'loading') {

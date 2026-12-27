@@ -437,6 +437,16 @@ function main() {
     }
   }
 
+  // Enrich series metadata dynamically with mixed territorial scope flags
+  for (const meta of seriesMetaList) {
+    const sRows = obsByCodigo.get(meta.codigoTabla) || [];
+    const nivelesPresentes = [...new Set(sRows.map((r) => r.nivelTipo).filter(Boolean))];
+    meta.tieneContextoNacional = nivelesPresentes.includes('nacional');
+    meta.esAmbitoMixto = nivelesPresentes.length > 1;
+    meta.filasMunicipales = sRows.filter((r) => r.nivelTipo !== 'nacional' && r.nivelTipo !== 'departamental').length;
+    meta.filasNacionales = sRows.filter((r) => r.nivelTipo === 'nacional').length;
+  }
+
   // Write per-category GAMLP slices (cat-1..cat-9.json)
   for (let catId = 1; catId <= 9; catId += 1) {
     const rows = obsByCat.get(catId) || [];
@@ -447,15 +457,40 @@ function main() {
     });
   }
 
-  // Pre-aggregate annual summary for all 60 GAMLP series
+  // Pre-aggregate annual summary for all 60 GAMLP series (excluding national rows on mixed series & respecting unit consistency)
   const gamlpSeriesResumen = {};
   for (const meta of seriesMetaList) {
-    const rows = (obsByCodigo.get(meta.codigoTabla) || []).filter((r) => r.anio !== null && r.valor !== null);
-    const isRate = RATE_UNIT_RE.test(meta.unidad);
+    const allRows = (obsByCodigo.get(meta.codigoTabla) || []).filter((r) => r.anio !== null && r.valor !== null);
+    const hasNonNacional = allRows.some((r) => r.nivelTipo !== 'nacional');
+    let rows =
+      meta.tieneContextoNacional && hasNonNacional
+        ? allRows.filter((r) => r.nivelTipo !== 'nacional')
+        : allRows;
+
+    let unidadResumen = meta.unidad;
+    let indicadorResumen = null;
+    const distinctUnits = [...new Set(rows.map((r) => r.unidad).filter(Boolean))];
+    if (distinctUnits.length > 1) {
+      if (meta.unidad === 'mixta' && rows.some((r) => r.indicador === 'Incidencia de pobreza moderada')) {
+        indicadorResumen = 'Incidencia de pobreza moderada';
+        rows = rows.filter((r) => r.indicador === indicadorResumen);
+        unidadResumen = rows[0]?.unidad || '%';
+      } else {
+        const unitCounts = new Map();
+        for (const r of rows) unitCounts.set(r.unidad, (unitCounts.get(r.unidad) || 0) + 1);
+        const modalUnit = [...unitCounts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+        if (modalUnit) {
+          rows = rows.filter((r) => r.unidad === modalUnit);
+          unidadResumen = modalUnit;
+        }
+      }
+    }
+
+    const isRate = RATE_UNIT_RE.test(unidadResumen);
     const byYear = new Map();
     for (const r of rows) {
       if (!byYear.has(r.anio)) {
-        byYear.set(r.anio, { anio: r.anio, sum: 0, count: 0, estadoAnio: r.estadoAnio, nivelTipo: r.nivelTipo });
+        byYear.set(r.anio, { anio: r.anio, sum: 0, count: 0, estadoAnio: r.estadoAnio });
       }
       const bucket = byYear.get(r.anio);
       bucket.sum += r.valor;
@@ -470,6 +505,9 @@ function main() {
       }));
     gamlpSeriesResumen[meta.codigoTabla] = {
       agregacion: isRate ? 'promedio' : 'suma',
+      unidadResumen,
+      indicadorResumen,
+      excluyeNacional: Boolean(meta.tieneContextoNacional && hasNonNacional),
       serie: annual,
     };
   }
