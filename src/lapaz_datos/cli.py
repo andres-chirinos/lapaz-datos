@@ -85,7 +85,13 @@ def refresh_cmd(
     default=Path("odkn"),
     show_default=True,
 )
-def build_odkn_cmd(data_dir: Path, odkn_dir: Path) -> None:
+@click.option(
+    "--generated-at",
+    type=str,
+    default=None,
+    help="Marca temporal RFC3339 UTC opcional (por defecto usa data/manifest.json).",
+)
+def build_odkn_cmd(data_dir: Path, odkn_dir: Path, generated_at: str | None) -> None:
     """Genera o sincroniza el paquete federado ODKN v0.4 / OKF v0.3."""
     try:
         mod = importlib.import_module("lapaz_datos.build_odkn")
@@ -97,7 +103,23 @@ def build_odkn_cmd(data_dir: Path, odkn_dir: Path) -> None:
     if build_fn is None:
         click.echo("lapaz_datos.build_odkn no expone build_odkn_package ni main.", err=True)
         sys.exit(1)
-    build_fn(data_dir=data_dir, odkn_dir=odkn_dir)
+    try:
+        result = build_fn(data_dir=data_dir, odkn_dir=odkn_dir, generated_at=generated_at)
+    except TypeError:
+        result = build_fn(data_dir=data_dir, odkn_dir=odkn_dir)
+
+    if isinstance(result, dict):
+        counts = result.get("counts", {})
+        click.echo(
+            f"Paquete ODKN generado en {odkn_dir} "
+            f"(datasets={counts.get('datasets', 0)}, "
+            f"classifications={counts.get('classifications', 0)}, "
+            f"crosswalks={counts.get('crosswalks', 0)}, "
+            f"variables={counts.get('variables', 0)}, "
+            f"rules={counts.get('rules', 0)}, "
+            f"computations={counts.get('computations', 0)}, "
+            f"generated_at={result.get('generated_at', '')})."
+        )
 
 
 if __name__ == "__main__":
