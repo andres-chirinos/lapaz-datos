@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-27T03:30:57Z",
+  "generated_at": "2026-12-27T03:49:49Z",
   "municipio_codigo": "020101",
   "municipio_nombre": "Nuestra Señora de La Paz",
   "preserved_from_snapshot": [],
@@ -141,9 +141,9 @@
     "macrodistritos_count": 9,
     "distritos_count": 23,
     "topojson_bytes": {
-      "macrodistritos": 39156,
-      "distritos": 47379,
-      "combined": 86535
+      "macrodistritos": 39157,
+      "distritos": 47380,
+      "combined": 86537
     },
     "geodesic_area_corrections": [
       {

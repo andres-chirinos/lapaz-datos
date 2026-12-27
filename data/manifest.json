@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-27T03:30:57Z",
+  "generated_at": "2026-12-27T03:49:49Z",
   "municipio_codigo": "020101",
   "municipio_nombre": "Nuestra Señora de La Paz",
   "files": [
@@ -27,7 +27,7 @@
       "id": "federado_indicadores",
       "path": "data/normalized/federado_indicadores.csv",
       "parquet_path": "data/normalized/federado_indicadores.parquet",
-      "sha256": "dde5b78f94c095bdcb8ce9bd7ef53363af188c7d368886ecf7c7320a9850cdbe",
+      "sha256": "734a684ec98e06a18c9c7d5b35746aff68a3e7548b5b2a731fc6f31ed9f98192",
       "bytes": 409685,
       "rows": 1192,
       "scope": "municipal",
@@ -57,7 +57,7 @@
       "id": "gamlp_observaciones",
       "path": "data/normalized/gamlp_observaciones.csv",
       "parquet_path": "data/normalized/gamlp_observaciones.parquet",
-      "sha256": "dda5f7b38abbea5a8817cbf869fe086eb2cea3448bb95924fdfe3f81c722ace6",
+      "sha256": "725e986fca9a1ae0cc9cc710b7cb141e5eeeb93934fd8a754dd19ae36a277bdc",
       "bytes": 3171949,
       "rows": 16999,
       "scope": "municipal",
