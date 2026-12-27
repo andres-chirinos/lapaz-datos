@@ -1,0 +1,406 @@
+{
+  "generated_at": "2026-12-27T03:30:57Z",
+  "municipio_codigo": "020101",
+  "municipio_nombre": "Nuestra Señora de La Paz",
+  "preserved_from_snapshot": [],
+  "gamlp": {
+    "editions_discovered": {
+      "2": 60,
+      "3": 60,
+      "4": 59
+    },
+    "resolved_series_count": 60,
+    "edition_resolution": {
+      "4": 59,
+      "3": 1
+    },
+    "fallback_series": [
+      {
+        "codigo_tabla": "2.01.05.csv",
+        "resolved_anr": 3,
+        "dab_id": 108,
+        "reason": "absent_in_anr4"
+      }
+    ],
+    "duplicate_sha256_detected": [],
+    "dab5_poverty_recovery": {
+      "codigo_tabla": "2.02.01.csv",
+      "anr2_broken_dab_id": 5,
+      "resolved_dab_id": 168,
+      "resolved_anr": 4,
+      "rows_recovered": 84
+    },
+    "category_reclassifications": [
+      {
+        "codigo_tabla": "3.01.01.02.08.csv",
+        "dab_id": 160,
+        "raw_dac_id": 4,
+        "canonical_dac_id": 9,
+        "rule": "clasificacion-anomala-dab59"
+      }
+    ],
+    "encoding_counts": {
+      "utf-8": 59,
+      "utf-8-bom": 1,
+      "cp1252": 0
+    },
+    "cp1252_files": [],
+    "macrodistrito_distrito_mismatches_repaired": [
+      {
+        "codigo_tabla": "3.02.02.02.06.csv",
+        "dab_id": 133,
+        "rows_repaired": 60,
+        "detail": "Macrodistrito derivado canónicamente desde distrito municipal (repara inconsistencia en origen)"
+      }
+    ],
+    "header_and_unit_overrides": [
+      {
+        "codigo_tabla": "2.01.05.csv",
+        "dab_id": 108,
+        "raw_header": "POBLACIÓN",
+        "canonical_indicador": "Tasa de dependencia demográfica",
+        "canonical_unidad": "%"
+      },
+      {
+        "codigo_tabla": "3.03.02.01.06.csv",
+        "dab_id": 143,
+        "raw_header": "NÚMERO DE ASFALTOS Y BACHEOS",
+        "canonical_indicador": "Superficie de asfaltos y bacheos ejecutados",
+        "canonical_unidad": "m²"
+      },
+      {
+        "codigo_tabla": "3.01.01.03.01.csv",
+        "dab_id": 163,
+        "raw_header": "µgNO2/m3",
+        "canonical_indicador": "Concentración promedio anual de ozono troposférico (O3)",
+        "canonical_unidad": "µgO3/m³"
+      }
+    ],
+    "title_typos_repaired": [
+      {
+        "codigo_tabla": "3.02.02.01.02.csv",
+        "dab_id": 134,
+        "raw": "VENDEDORES DE MERCADOS REGISTRADOS POR SEXO, SEGUN MACRODISTRITO Y DISTRITO, 2010-20224(p)",
+        "fixed": "VENDEDORES DE MERCADOS REGISTRADOS POR SEXO, SEGUN MACRODISTRITO Y DISTRITO, 2010-2024 (p)"
+      }
+    ],
+    "cell_typos_repaired": [
+      {
+        "codigo_tabla": "3.04.03.02.13.csv",
+        "dab_id": 175,
+        "rows": 15,
+        "detail": "Macrodsitrito -> Macrodistrito"
+      }
+    ],
+    "year_typos_repaired": [],
+    "subtotal_rows_deduplicated": [],
+    "missing_year_gaps": [
+      {
+        "codigo_tabla": "3.02.03.01.07.csv",
+        "dab_id": 151,
+        "missing_years": [
+          2021
+        ]
+      }
+    ],
+    "new_fuente_variants_mapped": 13,
+    "fuente_regex_fallbacks": [],
+    "residual_macrodistrito_rows": {
+      "Otro": 130,
+      "Varios Macrodistritos": 13,
+      "Varios": 15,
+      "Sur - Mallasa": 10
+    },
+    "catastral_district_series_guarded": [
+      "3.03.01.01.01.csv",
+      "3.03.01.01.02.csv",
+      "3.03.01.01.03.csv",
+      "3.03.01.01.06.csv"
+    ],
+    "missing_value_tokens_nullified": {
+      "total": 1701,
+      "by_token": {
+        "<empty>": 1414,
+        "n.a.": 126,
+        "n.a": 1,
+        "n.r": 9,
+        "n.r.": 64,
+        "n.d.": 67,
+        "n.d": 20
+      }
+    },
+    "raw_rows_read": 16783,
+    "tidy_rows_emitted": 16999,
+    "silent_drops": 0
+  },
+  "geo": {
+    "sources_used": {
+      "macrodistritos": "wfs_live",
+      "distritos": "wfs_live"
+    },
+    "macrodistritos_count": 9,
+    "distritos_count": 23,
+    "topojson_bytes": {
+      "macrodistritos": 39156,
+      "distritos": 47379,
+      "combined": 86535
+    },
+    "geodesic_area_corrections": [
+      {
+        "cod_macro": 5,
+        "nombre": "Sur",
+        "raw_ha": 2305.0,
+        "geodesic_ha": 4784.77,
+        "delta_ha": 2479.77,
+        "cause": "Atributo ha oficial de SUR refleja solo Calacoto (D18) mientras el polígono abarca D18+D19+D21"
+      }
+    ],
+    "boundary_2016_vs_2020_deltas": [
+      {
+        "cod_macro": 3,
+        "nombre": "Periférica",
+        "macrodistritos_2020_ha": 1717.54,
+        "distritos_2016_sum_ha": 1726.64,
+        "delta_ha": -9.1
+      },
+      {
+        "cod_macro": 6,
+        "nombre": "Mallasa",
+        "macrodistritos_2020_ha": 3903.65,
+        "distritos_2016_sum_ha": 3622.74,
+        "delta_ha": 280.91
+      },
+      {
+        "cod_macro": 7,
+        "nombre": "Centro",
+        "macrodistritos_2020_ha": 480.87,
+        "distritos_2016_sum_ha": 471.76,
+        "delta_ha": 9.11
+      }
+    ],
+    "winding_order": "CW_CCW"
+  },
+  "air_quality": {
+    "total_lapaz_observations": 24471,
+    "stations_count": 3,
+    "monthly_rows": 133,
+    "hospital_los_pinos_low_sample_flag_rows": 797,
+    "siarh_fuente_typo_fixed_rows": 2823,
+    "spatial_snaps": [
+      {
+        "estacion_id": "lpz-siarh-zona-sur",
+        "estacion_nombre": "La Paz (SIARH)",
+        "lat": -16.544536,
+        "lon": -68.018835,
+        "snapped_to_macrodistrito": "Sur",
+        "snapped_to_distrito": "Distrito 19",
+        "distance_m": 228.7
+      }
+    ]
+  },
+  "civic_points": {
+    "teleferico_stations_lapaz_pip": 19,
+    "teleferico_stations_outside_lapaz": 7,
+    "teleferico_boundary_note": "Contención geométrica estricta (covers) sobre lapaz:macrodistritos_2020 incluye 19 estaciones en La Paz (incluyendo Mirador, 39.5 m dentro de Cotahuma D5) y excluye 7 estaciones en El Alto.",
+    "obsoj_020101_total": 15,
+    "obsoj_geolocated_emitted": 10,
+    "obsoj_omitted_empty_coords": [
+      {
+        "oficina_id": "110",
+        "institucion": "FELCV",
+        "tipo_registro": "linea_gratuita",
+        "nombre_oficina": "FELCV La Paz"
+      },
+      {
+        "oficina_id": "112",
+        "institucion": "FELCV",
+        "tipo_registro": "linea_gratuita",
+        "nombre_oficina": "FELCV Zona Sur"
+      },
+      {
+        "oficina_id": "159",
+        "institucion": "Ministerio Público",
+        "tipo_registro": "oficina",
+        "nombre_oficina": "Fiscalía Departamental de La Paz"
+      },
+      {
+        "oficina_id": "163",
+        "institucion": "Ministerio Público",
+        "tipo_registro": "oficina",
+        "nombre_oficina": "Fiscalía La Paz - Zona Sur"
+      },
+      {
+        "oficina_id": "164",
+        "institucion": "Ministerio Público",
+        "tipo_registro": "oficina",
+        "nombre_oficina": "Fiscalía La Paz - Sustancias Controladas"
+      }
+    ],
+    "total_civic_points": 29
+  },
+  "federated": {
+    "sources_attempted": 21,
+    "indicator_rows_emitted": 1192,
+    "dpa_20101_padded_total": 58089,
+    "errors": [],
+    "source_status": {
+      "ine-dpa": {
+        "status": "ok",
+        "indicator_rows": 2,
+        "registros_lapaz": 1,
+        "municipio_verified": true
+      },
+      "geodatos-censo-2024": {
+        "status": "ok",
+        "indicator_rows": 42,
+        "registros_lapaz": 42,
+        "layers_loaded": 7,
+        "indicators_extracted": 42
+      },
+      "snis": {
+        "status": "ok",
+        "indicator_rows": 136,
+        "registros_lapaz": 13618,
+        "datasets_ingested": 6,
+        "raw_lapaz_rows": 13618
+      },
+      "bo-mortalidad": {
+        "status": "ok",
+        "indicator_rows": 84,
+        "registros_lapaz": 13623,
+        "dpa_20101_padded_rows": 12429,
+        "raw_lapaz_rows": 13623
+      },
+      "portales-mp": {
+        "status": "ok",
+        "indicator_rows": 25,
+        "registros_lapaz": 37999,
+        "casos_registrados_lapaz": 28165,
+        "violencia_domestica_lapaz": 5058,
+        "robos_lapaz_total": 4776,
+        "robos_geolocalizados_pip": 3395,
+        "robos_sin_coordenadas_o_fuera": 1381
+      },
+      "obs-organo-judicial": {
+        "status": "ok",
+        "indicator_rows": 21,
+        "registros_lapaz": 304,
+        "feminicidios_020101_rows": 18,
+        "directorio_020101_rows": 15,
+        "ley348_dept02_rows": 271
+      },
+      "obscd": {
+        "status": "ok",
+        "indicator_rows": 567,
+        "registros_lapaz": 5474,
+        "municipal_rows": 245,
+        "departmental_rows": 5229
+      },
+      "inmobiliaria-bo": {
+        "status": "ok",
+        "indicator_rows": 47,
+        "registros_lapaz": 2390,
+        "listings_pip_lapaz": 2390,
+        "non_usd_m2_excluded_from_usd_median": 186
+      },
+      "seprec-data": {
+        "status": "ok",
+        "indicator_rows": 15,
+        "registros_lapaz": 2589,
+        "empresas_pip": 2549,
+        "empresas_explicit_sin_pip": 40
+      },
+      "cartera-creditos": {
+        "status": "ok",
+        "indicator_rows": 50,
+        "registros_lapaz": 6140,
+        "dpa_20101_padded_rows": 6140,
+        "raw_lapaz_rows": 6140
+      },
+      "asfidigital": {
+        "status": "ok",
+        "indicator_rows": 16,
+        "registros_lapaz": 1416,
+        "paf_pip_lapaz": 1416
+      },
+      "bo-combustible": {
+        "status": "ok",
+        "indicator_rows": 13,
+        "registros_lapaz": 1472,
+        "latest_file": "202651.csv",
+        "stations_pip": 31,
+        "abast_rows_pip": 1472
+      },
+      "gtfs-teleferico": {
+        "status": "ok",
+        "indicator_rows": 8,
+        "registros_lapaz": 19,
+        "stations_pip_lapaz": 19,
+        "routes_total": 11
+      },
+      "tramites-bo": {
+        "status": "ok",
+        "indicator_rows": 10,
+        "registros_lapaz": 76,
+        "tramites_gamlp": 76,
+        "virtual": 0,
+        "presencial": 76
+      },
+      "ciencia": {
+        "status": "ok",
+        "indicator_rows": 10,
+        "registros_lapaz": 15,
+        "institutions_lapaz": 15
+      },
+      "meteorologia-bolivia": {
+        "status": "ok",
+        "indicator_rows": 14,
+        "registros_lapaz": 66,
+        "stations_lapaz": 66,
+        "active": 22
+      },
+      "universities-institutes": {
+        "status": "ok",
+        "indicator_rows": 6,
+        "registros_lapaz": 343,
+        "uni_offerings_lapaz": 181,
+        "inst_offerings_dept": 162
+      },
+      "elecciones-bolivia": {
+        "status": "ok",
+        "indicator_rows": 16,
+        "registros_lapaz": 39520,
+        "dpa_20101_padded_rows": 39520,
+        "recintos": 209,
+        "mesas": 3040
+      },
+      "sismos": {
+        "status": "ok",
+        "indicator_rows": 38,
+        "registros_lapaz": 215,
+        "municipal_pip_events": 6,
+        "departmental_events": 209
+      },
+      "ine-data-ipc": {
+        "status": "ok",
+        "indicator_rows": 54,
+        "registros_lapaz": 40068,
+        "conurbacion_lapaz_rows": 40068
+      },
+      "bo-comex": {
+        "status": "ok",
+        "indicator_rows": 18,
+        "registros_lapaz": 598393,
+        "years_ingested": [
+          2021,
+          2022,
+          2023,
+          2024,
+          2025,
+          2026
+        ],
+        "raw_dept02_rows": 598393
+      }
+    }
+  }
+}

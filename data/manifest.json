@@ -1,0 +1,87 @@
+{
+  "generated_at": "2026-12-27T03:30:57Z",
+  "municipio_codigo": "020101",
+  "municipio_nombre": "Nuestra Señora de La Paz",
+  "files": [
+    {
+      "id": "calidad_aire_estaciones",
+      "path": "data/normalized/calidad_aire_estaciones.csv",
+      "parquet_path": "data/normalized/calidad_aire_estaciones.parquet",
+      "sha256": "afcd5ff224eccddc8ea1281a5d57bacd095fde604da81c3e52e4e5934943a15b",
+      "bytes": 545,
+      "rows": 3,
+      "scope": "estacion",
+      "theme": "ambiente"
+    },
+    {
+      "id": "calidad_aire_mensual",
+      "path": "data/normalized/calidad_aire_mensual.csv",
+      "parquet_path": "data/normalized/calidad_aire_mensual.parquet",
+      "sha256": "1cc2419327032d196fdf23b9b73bccb653e8c09787c2010f785afa80f9de23b4",
+      "bytes": 8542,
+      "rows": 133,
+      "scope": "estacion",
+      "theme": "ambiente"
+    },
+    {
+      "id": "federado_indicadores",
+      "path": "data/normalized/federado_indicadores.csv",
+      "parquet_path": "data/normalized/federado_indicadores.parquet",
+      "sha256": "dde5b78f94c095bdcb8ce9bd7ef53363af188c7d368886ecf7c7320a9850cdbe",
+      "bytes": 409685,
+      "rows": 1192,
+      "scope": "municipal",
+      "theme": "federado"
+    },
+    {
+      "id": "fuentes_catalogo",
+      "path": "data/normalized/fuentes_catalogo.csv",
+      "parquet_path": "data/normalized/fuentes_catalogo.parquet",
+      "sha256": "01c06329a4a6fdcc7493f8f4615027c653a938dc550249a9ae67b489daf64bf1",
+      "bytes": 6934,
+      "rows": 32,
+      "scope": "catalogo",
+      "theme": "catalogo"
+    },
+    {
+      "id": "gamlp_catalogo",
+      "path": "data/normalized/gamlp_catalogo.csv",
+      "parquet_path": "data/normalized/gamlp_catalogo.parquet",
+      "sha256": "bce458f72cfcdb4ff3a7a5e01be515590ddd4e549e8e9e85684200e7446f4783",
+      "bytes": 29260,
+      "rows": 60,
+      "scope": "municipal",
+      "theme": "catalogo"
+    },
+    {
+      "id": "gamlp_observaciones",
+      "path": "data/normalized/gamlp_observaciones.csv",
+      "parquet_path": "data/normalized/gamlp_observaciones.parquet",
+      "sha256": "dda5f7b38abbea5a8817cbf869fe086eb2cea3448bb95924fdfe3f81c722ace6",
+      "bytes": 3171949,
+      "rows": 16999,
+      "scope": "municipal",
+      "theme": "multisectorial"
+    },
+    {
+      "id": "territorio_distritos",
+      "path": "data/normalized/territorio_distritos.csv",
+      "parquet_path": "data/normalized/territorio_distritos.parquet",
+      "sha256": "cd3e5643789f0e71bbabc94a23a05dd67f5b231b84184106f204981f68df944b",
+      "bytes": 2214,
+      "rows": 23,
+      "scope": "distrito_municipal",
+      "theme": "territorio"
+    },
+    {
+      "id": "territorio_macrodistritos",
+      "path": "data/normalized/territorio_macrodistritos.csv",
+      "parquet_path": "data/normalized/territorio_macrodistritos.parquet",
+      "sha256": "8d60f6227a889dd21904f3bb4140f09bff9ec9aa9ddbfc16e698065f43c70cc0",
+      "bytes": 919,
+      "rows": 9,
+      "scope": "macrodistrito",
+      "theme": "territorio"
+    }
+  ]
+}
