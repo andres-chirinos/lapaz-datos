@@ -784,4 +784,107 @@ def test_dynamic_rule_frontmatter_descriptions_reflect_reconciliation(tmp_path: 
     assert "`1` fallbacks heurísticos" in norm_body
 
 
+def test_build_odkn_fail_closed_preserves_existing_bundle_on_profile_or_index_error(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """If sync_schema_indexes or profile_bundle_dir fails, prior valid odkn_dir remains byte-for-byte intact."""
+    import lapaz_datos.build_odkn as build_mod
+
+    odkn_dir = tmp_path / "odkn_existing"
+    build_odkn_package(data_dir=DATA_DIR, odkn_dir=odkn_dir)
+    before_hashes = _snapshot_tree_hashes(odkn_dir)
+    assert (odkn_dir / ".odkn" / "drift" / "_run.json").is_file()
+
+    def _profile_boom(*args, **kwargs):
+        raise RuntimeError("simulated strict profiler failure")
+
+    monkeypatch.setattr(build_mod, "profile_bundle_dir", _profile_boom)
+    with pytest.raises(RuntimeError, match="simulated strict profiler failure"):
+        build_odkn_package(data_dir=DATA_DIR, odkn_dir=odkn_dir)
+    assert _snapshot_tree_hashes(odkn_dir) == before_hashes
+
+    monkeypatch.undo()
+
+    def _index_boom(*args, **kwargs):
+        raise RuntimeError("simulated schema-index failure")
+
+    monkeypatch.setattr(build_mod, "sync_schema_indexes", _index_boom)
+    with pytest.raises(RuntimeError, match="simulated schema-index failure"):
+        build_odkn_package(data_dir=DATA_DIR, odkn_dir=odkn_dir)
+    assert _snapshot_tree_hashes(odkn_dir) == before_hashes
+
+
+def test_build_odkn_rejects_symlinks_path_traversal_and_empty_geo_bbox(tmp_path: Path) -> None:
+    """Reject symlinks in data_dir/odkn_dir, traversal paths in manifest.json, and empty GeoJSON/TopoJSON bboxes."""
+    from lapaz_datos.build_odkn import _compute_geojson_points_bbox, _compute_topojson_bbox
+
+    # 1. Symlinked CSV inside data/normalized/ pointing outside data_dir must be rejected
+    data_sym = _copy_data_dir_and_update_manifest(DATA_DIR, tmp_path / "data_sym")
+    outside_file = tmp_path / "secret.csv"
+    outside_file.write_text("a,b\n1,2\n", encoding="utf-8")
+    target_csv = data_sym / "normalized" / "calidad_aire_estaciones.csv"
+    target_csv.unlink()
+    target_csv.symlink_to(outside_file)
+    with pytest.raises(ValueError, match="Symlink not permitted"):
+        build_odkn_package(data_dir=data_sym, odkn_dir=tmp_path / "out_sym")
+
+    # 2. Symlinked odkn_dir must be rejected without touching its target
+    real_target = tmp_path / "real_target"
+    real_target.mkdir()
+    sentinel = real_target / "keep.txt"
+    sentinel.write_text("safe\n", encoding="utf-8")
+    odkn_link = tmp_path / "odkn_link"
+    odkn_link.symlink_to(real_target)
+    with pytest.raises(ValueError, match="Symlink not permitted"):
+        build_odkn_package(data_dir=DATA_DIR, odkn_dir=odkn_link)
+    assert sentinel.read_text(encoding="utf-8") == "safe\n"
+
+    # 3. Manifest path traversal (`../`) or non-canonical path must be rejected
+    data_trav = _copy_data_dir_and_update_manifest(DATA_DIR, tmp_path / "data_trav")
+    manifest_path = data_trav / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["files"][0]["path"] = "data/normalized/../../etc/passwd"
+    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="Invalid manifest path"):
+        build_odkn_package(data_dir=data_trav, odkn_dir=tmp_path / "out_trav")
+
+    # 4. Empty GeoJSON and empty TopoJSON must raise ValueError instead of returning [inf, inf, -inf, -inf]
+    empty_gj = tmp_path / "empty.geojson"
+    empty_gj.write_text('{"type": "FeatureCollection", "features": []}\n', encoding="utf-8")
+    with pytest.raises(ValueError, match="Empty or non-finite GeoJSON"):
+        _compute_geojson_points_bbox(empty_gj)
+
+    empty_topo = tmp_path / "empty.topojson"
+    empty_topo.write_text('{"type": "Topology", "objects": {}, "arcs": []}\n', encoding="utf-8")
+    with pytest.raises(ValueError, match="Empty or non-finite TopoJSON"):
+        _compute_topojson_bbox(empty_topo)
+
+
+def test_odkn_write_csv_neutralizes_formula_payloads(tmp_path: Path) -> None:
+    """_write_csv neutralizes OWASP formula prefixes while preserving plain negative numbers and missing dashes."""
+    from lapaz_datos.build_odkn import _write_csv
+
+    out_csv = tmp_path / "cls.csv"
+    _write_csv(
+        out_csv,
+        ["code", "label", "weight", "notes"],
+        [
+            {"code": "1", "label": "=SUM(A1:A2)", "weight": -0.5, "notes": "-"},
+            {"code": "2", "label": "+CMD|calc", "weight": 1.0, "notes": "-42,5"},
+            {"code": "3", "label": "@HYPERLINK()", "weight": 0.5, "notes": "-2+3"},
+        ],
+    )
+    with out_csv.open("r", encoding="utf-8", newline="") as fh:
+        rows = list(csv.DictReader(fh))
+    assert rows[0]["label"] == "'=SUM(A1:A2)"
+    assert rows[0]["weight"] == "-0.5"
+    assert rows[0]["notes"] == "-"
+    assert rows[1]["label"] == "'+CMD|calc"
+    assert rows[1]["notes"] == "-42,5"
+    assert rows[2]["label"] == "'@HYPERLINK()"
+    assert rows[2]["notes"] == "'-2+3"
+
+
+
 

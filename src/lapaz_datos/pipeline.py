@@ -13,6 +13,7 @@ import csv
 import hashlib
 import json
 import os
+import re
 import shutil
 from collections import defaultdict
 from datetime import datetime, timezone
@@ -282,6 +283,35 @@ def _coerce_float(val: Any) -> float | None:
     return float(s)
 
 
+_SAFE_NEGATIVE_NUM_RE = re.compile(
+    r"^-(?:\d+(?:[.,]\d+)?|\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d{1,3}(?:,\d{3})+(?:\.\d+)?)%?$"
+)
+_SAFE_DASH_MISSING_RE = re.compile(r"^-{1,3}$")
+_FORMULA_TRIGGER_CHARS = ("=", "+", "-", "@", "\t", "\r")
+
+
+def _sanitize_csv_text(val: str) -> str:
+    """Neutralize OWASP CSV formula injection prefixes in text cells.
+
+    Preserves plain negative numbers (e.g. `-16.5`, `-355.128`, `-42,5`) and
+    standard missing-value dashes (`-`, `--`) so statistical values remain intact.
+    """
+    if not val:
+        return val
+    cleaned = val.replace("\r\n", " ").replace("\r", " ")
+    lstripped = cleaned.lstrip(" \t")
+    if cleaned.startswith(_FORMULA_TRIGGER_CHARS) or (
+        lstripped and lstripped[0] in ("=", "+", "-", "@")
+    ):
+        if cleaned.startswith("-") and (
+            _SAFE_DASH_MISSING_RE.match(cleaned.strip())
+            or _SAFE_NEGATIVE_NUM_RE.match(cleaned.strip())
+        ):
+            return cleaned
+        return "'" + cleaned
+    return cleaned
+
+
 def write_csv_and_parquet(
     rows: list[dict[str, Any]],
     columns: list[str],
@@ -320,10 +350,17 @@ def write_csv_and_parquet(
                             # Validate parseable float while preserving clean int-formatted CSV tokens
                             _coerce_float(val)
                             out_row.append(str(val).strip() if isinstance(val, str) else str(val))
+                    elif pa.types.is_boolean(ft):
+                        out_row.append("" if val is None else str(bool(val)))
                     else:
-                        out_row.append("" if val is None else str(val))
+                        out_row.append("" if val is None else _sanitize_csv_text(str(val)))
                 else:
-                    out_row.append("" if val is None else str(val))
+                    if val is None:
+                        out_row.append("")
+                    elif isinstance(val, (int, float)) and not isinstance(val, bool):
+                        out_row.append(str(val))
+                    else:
+                        out_row.append(_sanitize_csv_text(str(val)))
             writer.writerow(out_row)
 
     # 2. Write matching Parquet table with explicit canonical Arrow schema
@@ -343,7 +380,7 @@ def write_csv_and_parquet(
                 )
             else:
                 pa_cols[col] = pa.array(
-                    [str(row.get(col)) if row.get(col) is not None else None for row in rows],
+                    [_sanitize_csv_text(str(row.get(col))) if row.get(col) is not None else None for row in rows],
                     type=pa.string(),
                 )
         table = pa.table(pa_cols, schema=resolved_schema)
@@ -646,6 +683,17 @@ def _validate_staged_outputs(staging_dir: Path) -> None:
     if len(dist_topo["objects"]["distritos"]["geometries"]) != 23:
         raise ValueError("distritos.topojson must contain exactly 23 geometries")
 
+    for geojson_name in ("estaciones_aire.geojson", "infraestructura_lapaz.geojson"):
+        gj_path = geo_dir / geojson_name
+        if not gj_path.is_file():
+            raise ValueError(f"Missing staged GeoJSON {geojson_name}")
+        gj = json.loads(gj_path.read_text(encoding="utf-8"))
+        if not isinstance(gj, dict) or gj.get("type") != "FeatureCollection":
+            raise ValueError(f"{geojson_name} must be a GeoJSON FeatureCollection")
+        features = gj.get("features")
+        if not isinstance(features, list) or len(features) == 0:
+            raise ValueError(f"{geojson_name} must contain a non-empty 'features' list")
+
 
 def _rebuild_manifest(data_dir: Path, generated_at: str) -> dict[str, Any]:
     """Compute exact SHA-256, bytes, and row counts from promoted files on disk."""
@@ -702,6 +750,14 @@ def _copy_existing_geo(data_dir: Path, staging_dir: Path, filename: str) -> bool
     return True
 
 
+GEO_FILES: tuple[str, ...] = (
+    "macrodistritos.topojson",
+    "distritos.topojson",
+    "estaciones_aire.geojson",
+    "infraestructura_lapaz.geojson",
+)
+
+
 def _load_prior_reconciliation(data_dir: Path) -> dict[str, Any]:
     path = data_dir / "processed" / "reconciliation_report.json"
     if not path.exists():
@@ -711,6 +767,33 @@ def _load_prior_reconciliation(data_dir: Path) -> dict[str, Any]:
         return loaded if isinstance(loaded, dict) else {}
     except Exception:
         return {}
+
+
+def _load_prior_manifest(data_dir: Path) -> dict[str, Any]:
+    path = data_dir / "manifest.json"
+    if not path.exists():
+        return {}
+    try:
+        loaded = json.loads(path.read_text(encoding="utf-8"))
+        return loaded if isinstance(loaded, dict) else {}
+    except Exception:
+        return {}
+
+
+def _snapshot_hashes(base_dir: Path) -> tuple[dict[str, str], dict[str, str]] | None:
+    csv_hashes: dict[str, str] = {}
+    for ds_id, _, _, _ in DATASET_SPECS:
+        p = base_dir / "normalized" / f"{ds_id}.csv"
+        if not p.is_file():
+            return None
+        csv_hashes[ds_id] = hashlib.sha256(p.read_bytes()).hexdigest()
+    geo_hashes: dict[str, str] = {}
+    for geo_name in GEO_FILES:
+        p = base_dir / "geo" / geo_name
+        if not p.is_file():
+            return None
+        geo_hashes[geo_name] = hashlib.sha256(p.read_bytes()).hexdigest()
+    return csv_hashes, geo_hashes
 
 
 def run_refresh(
@@ -727,6 +810,8 @@ def run_refresh(
         shutil.rmtree(staging_dir)
     staging_dir.mkdir(parents=True, exist_ok=True)
 
+    prior_manifest = _load_prior_manifest(data_dir)
+    prior_hashes = _snapshot_hashes(data_dir)
     prior_reconciliation = _load_prior_reconciliation(data_dir)
     prior_macro_by_code = {
         str(r["macrodistrito_codigo"]): r
@@ -897,11 +982,20 @@ def run_refresh(
                 else:
                     raise
         else:
-            _copy_existing_pair(data_dir, staging_dir, "calidad_aire_estaciones")
-            _copy_existing_pair(data_dir, staging_dir, "calidad_aire_mensual")
-            _copy_existing_geo(data_dir, staging_dir, "estaciones_aire.geojson")
-            _copy_existing_geo(data_dir, staging_dir, "infraestructura_lapaz.geojson")
+            copied_air_st = _copy_existing_pair(data_dir, staging_dir, "calidad_aire_estaciones")
+            copied_air_m = _copy_existing_pair(data_dir, staging_dir, "calidad_aire_mensual")
+            copied_air_gj = _copy_existing_geo(data_dir, staging_dir, "estaciones_aire.geojson")
+            copied_infra_gj = _copy_existing_geo(data_dir, staging_dir, "infraestructura_lapaz.geojson")
+            if not (copied_air_st and copied_air_m and copied_air_gj and copied_infra_gj):
+                raise RuntimeError("Cannot preserve air_quality/civic_points without existing snapshot")
             estaciones_aire = _read_csv_rows(data_dir / "normalized" / "calidad_aire_estaciones.csv")
+            if run_geo:
+                reconciliation["preserved_from_snapshot"].append(
+                    {"component": "air_quality", "reason": "geo_vectors_unavailable"}
+                )
+                reconciliation["preserved_from_snapshot"].append(
+                    {"component": "civic_points", "reason": "geo_vectors_unavailable"}
+                )
 
         # 3. Federated datos-bo extractors
         spatial_overlays = SpatialOverlays()
@@ -910,13 +1004,14 @@ def run_refresh(
         prior_catalogo = {
             r["fuente_id"]: r for r in _read_csv_rows(data_dir / "normalized" / "fuentes_catalogo.csv")
         }
+        catalog_only_ids = {s["fuente_id"] for s in CATALOG_ONLY_SOURCES}
 
         def _prior_fed_catalog_entries() -> list[dict[str, Any]]:
             return [
                 r
                 for fid, r in prior_catalogo.items()
                 if fid not in {"gamlp-anuario", "geodatos-vectores", "hackathon-lapaz-aire"}
-                and r.get("estado") != "solo_catalogo"
+                and fid not in catalog_only_ids
             ]
 
         if run_federated and spatial_index is not None:
@@ -1064,6 +1159,19 @@ def run_refresh(
 
         # 6. Pre-promotion validation gate
         _validate_staged_outputs(staging_dir)
+
+        # Preserve prior generated_at if all 8 normalized CSVs + all 4 geo files are byte-identical
+        staged_hashes = _snapshot_hashes(staging_dir)
+        prior_ts = prior_manifest.get("generated_at")
+        if (
+            prior_hashes is not None
+            and staged_hashes is not None
+            and prior_hashes == staged_hashes
+            and isinstance(prior_ts, str)
+            and prior_ts.strip()
+        ):
+            generated_at = prior_ts
+            reconciliation["generated_at"] = generated_at
 
         # 7. Atomic promotion from staging into data/
         for sub in ("normalized", "geo"):

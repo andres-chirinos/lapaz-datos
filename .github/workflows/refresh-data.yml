@@ -85,13 +85,15 @@ jobs:
           '
 
       - name: Confirmar y publicar instantáneas actualizadas (solo data/ y odkn/)
+        if: ${{ github.ref == 'refs/heads/main' }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -- data/ odkn/
-          if git diff --cached --quiet; then
+          if git diff --cached --quiet -- data/normalized/ data/geo/ data/manifest.json odkn/; then
             echo "Sin cambios nuevos en data/ ni odkn/."
+            git reset --quiet -- data/ odkn/
             exit 0
           fi
           git commit -m "data(refresh): actualizar instantáneas normalizadas y paquete ODKN"

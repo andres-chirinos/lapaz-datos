@@ -43,7 +43,7 @@ from lapaz_datos.gamlp import (
     FUENTES_INSTITUCIONALES,
     _RAW_FUENTE_VARIANTS,
 )
-from lapaz_datos.pipeline import DATASET_SCHEMAS
+from lapaz_datos.pipeline import DATASET_SCHEMAS, _sanitize_csv_text
 
 GENERATED_BY = "lapaz-datos/build-odkn"
 BUNDLE_BASE_URI = "https://andres-chirinos.github.io/lapaz-datos/odkn/"
@@ -128,7 +128,16 @@ def _write_csv(path: Path, fieldnames: list[str], rows: list[dict[str, Any]]) ->
     )
     writer.writeheader()
     for row in rows:
-        writer.writerow({col: "" if row.get(col) is None else str(row[col]) for col in fieldnames})
+        out: dict[str, str] = {}
+        for col in fieldnames:
+            val = row.get(col)
+            if val is None:
+                out[col] = ""
+            elif isinstance(val, (int, float)) and not isinstance(val, bool):
+                out[col] = str(val)
+            else:
+                out[col] = _sanitize_csv_text(str(val))
+        writer.writerow(out)
     _write_text_lf(path, buf.getvalue())
 
 
@@ -192,7 +201,10 @@ def _compute_max_bytes_hint(byte_size: int) -> int:
 def _compute_topojson_bbox(topo_path: Path) -> list[float]:
     topo = json.loads(topo_path.read_text(encoding="utf-8"))
     if isinstance(topo.get("bbox"), list) and len(topo["bbox"]) == 4:
-        return [round(float(v), 6) for v in topo["bbox"]]
+        vals = [float(v) for v in topo["bbox"]]
+        if not all(math.isfinite(v) for v in vals) or vals[0] > vals[2] or vals[1] > vals[3]:
+            raise ValueError(f"Invalid or non-finite TopoJSON bbox in {topo_path}: {vals!r}")
+        return [round(v, 6) for v in vals]
     transform = topo.get("transform") or {}
     scale = transform.get("scale", [1.0, 1.0])
     translate = transform.get("translate", [0.0, 0.0])
@@ -216,7 +228,10 @@ def _compute_topojson_bbox(topo_path: Path) -> list[float]:
                 min_lat = lat
             if lat > max_lat:
                 max_lat = lat
-    return [round(min_lon, 6), round(min_lat, 6), round(max_lon, 6), round(max_lat, 6)]
+    bounds = [min_lon, min_lat, max_lon, max_lat]
+    if not all(math.isfinite(v) for v in bounds):
+        raise ValueError(f"Empty or non-finite TopoJSON arc bounds in {topo_path}")
+    return [round(v, 6) for v in bounds]
 
 
 def _compute_geojson_points_bbox(geojson_path: Path) -> list[float]:
@@ -233,7 +248,10 @@ def _compute_geojson_points_bbox(geojson_path: Path) -> list[float]:
             max_lon = max(max_lon, float(lon))
             min_lat = min(min_lat, float(lat))
             max_lat = max(max_lat, float(lat))
-    return [round(min_lon, 6), round(min_lat, 6), round(max_lon, 6), round(max_lat, 6)]
+    bounds = [min_lon, min_lat, max_lon, max_lat]
+    if not all(math.isfinite(v) for v in bounds):
+        raise ValueError(f"Empty or non-finite GeoJSON point bounds in {geojson_path}")
+    return [round(v, 6) for v in bounds]
 
 
 def _arrow_to_tableschema_type(arrow_type: pa.DataType, col_name: str) -> str:
@@ -2791,6 +2809,18 @@ def _sync_stage_to_target(stage_dir: Path, target_dir: Path) -> None:
             shutil.copy2(child, dest)
 
 
+def _assert_not_symlink(path: Path, label: str) -> None:
+    if path.is_symlink():
+        raise ValueError(f"Symlink not permitted for {label}: {path}")
+
+
+def _assert_safe_data_path(path: Path, data_root_resolved: Path, label: str) -> None:
+    _assert_not_symlink(path, label)
+    resolved = path.resolve()
+    if not resolved.is_relative_to(data_root_resolved):
+        raise ValueError(f"Path outside data_dir not permitted for {label}: {path}")
+
+
 def build_odkn_package(
     data_dir: Path = Path("data"),
     odkn_dir: Path = Path("odkn"),
@@ -2800,15 +2830,30 @@ def build_odkn_package(
 
     Reads ``data_dir`` strictly read-only and emits a deterministic, idempotent bundle
     into ``odkn_dir``, running ``odkn.contracts.sync_schema_indexes`` and
-    ``odkn.profiler.profile_bundle_dir(..., strict=True)`` in-process.
+    ``odkn.profiler.profile_bundle_dir(..., strict=True)`` on the staging tree BEFORE
+    promoting to ``odkn_dir`` (fail-closed atomicity).
     """
     data_dir = Path(data_dir)
     odkn_dir = Path(odkn_dir)
 
+    _assert_not_symlink(data_dir, "data_dir")
+    _assert_not_symlink(odkn_dir, "odkn_dir")
+    data_root_resolved = data_dir.resolve()
+
     manifest_path = data_dir / "manifest.json"
-    recon_path = data_dir / "processed" / "reconciliation_report.json"
+    processed_dir = data_dir / "processed"
+    recon_path = processed_dir / "reconciliation_report.json"
     normalized_dir = data_dir / "normalized"
     geo_dir = data_dir / "geo"
+
+    for p, lbl in (
+        (manifest_path, "manifest.json"),
+        (processed_dir, "data/processed"),
+        (recon_path, "reconciliation_report.json"),
+        (normalized_dir, "data/normalized"),
+        (geo_dir, "data/geo"),
+    ):
+        _assert_safe_data_path(p, data_root_resolved, lbl)
 
     if not manifest_path.is_file():
         raise FileNotFoundError(f"Missing manifest: {manifest_path}")
@@ -2851,6 +2896,10 @@ def build_odkn_package(
     # Compute exact WGS84 spatial bounding boxes directly from data/geo/
     macro_topo_path = geo_dir / "macrodistritos.topojson"
     air_geo_path = geo_dir / "estaciones_aire.geojson"
+    if macro_topo_path.exists() or macro_topo_path.is_symlink():
+        _assert_safe_data_path(macro_topo_path, data_root_resolved, "macrodistritos.topojson")
+    if air_geo_path.exists() or air_geo_path.is_symlink():
+        _assert_safe_data_path(air_geo_path, data_root_resolved, "estaciones_aire.geojson")
     municipal_bbox = (
         _compute_topojson_bbox(macro_topo_path)
         if macro_topo_path.is_file()
@@ -2866,12 +2915,24 @@ def build_odkn_package(
     csv_rows_by_id: dict[str, list[dict[str, str]]] = {}
     for cfg in DATASET_CONFIGS:
         src_csv = normalized_dir / cfg.csv_name
+        _assert_safe_data_path(src_csv, data_root_resolved, f"normalized CSV {cfg.csv_name}")
         if not src_csv.is_file():
             raise FileNotFoundError(f"Missing normalized CSV: {src_csv}")
         expected = manifest_by_id.get(cfg.dataset_id)
         if expected is None:
             raise ValueError(
                 f"Missing manifest entry for dataset '{cfg.dataset_id}' in {manifest_path}"
+            )
+        expected_rel_path = f"data/normalized/{cfg.csv_name}"
+        manifest_entry_path = expected.get("path")
+        if (
+            not isinstance(manifest_entry_path, str)
+            or manifest_entry_path != expected_rel_path
+            or ".." in Path(manifest_entry_path).parts
+        ):
+            raise ValueError(
+                f"Invalid manifest path for dataset '{cfg.dataset_id}' in {manifest_path}: "
+                f"expected {expected_rel_path!r}, got {manifest_entry_path!r}"
             )
         if "sha256" not in expected or "bytes" not in expected:
             raise ValueError(
@@ -3538,14 +3599,15 @@ def build_odkn_package(
         )
         _write_text_lf(stage / "log.md", log_md)
 
-        # Sync staged bundle into odkn_dir cleanly before running odkn schema-index and profile
-        _sync_stage_to_target(stage, odkn_dir)
+        # ------------------------------------------------------------------
+        # 8. In-process Contract-First DRY schema-index sync & strict CSV profiling
+        #    Executed on `stage` BEFORE promoting into `odkn_dir` (fail-closed atomicity)
+        # ------------------------------------------------------------------
+        schema_sync = sync_schema_indexes(stage, check=False)
+        profile_summary = profile_bundle_dir(stage, now=generated_at_dt, strict=True)
 
-    # ------------------------------------------------------------------
-    # 8. In-process Contract-First DRY schema-index sync & strict CSV profiling
-    # ------------------------------------------------------------------
-    schema_sync = sync_schema_indexes(odkn_dir, check=False)
-    profile_summary = profile_bundle_dir(odkn_dir, now=generated_at_dt, strict=True)
+        # Promote verified staged bundle into odkn_dir cleanly
+        _sync_stage_to_target(stage, odkn_dir)
 
     run_hb = profile_summary.get("run_heartbeat", {})
     return {

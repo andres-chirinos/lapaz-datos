@@ -587,10 +587,15 @@ MISSING_TOKENS: set[str] = {
     "",
     "-",
     "--",
+    "—",
+    "–",
+    "−",
     "n.d.",
     "n.d",
+    "n/d",
     "n.a.",
     "n.a",
+    "n/a",
     "n.r.",
     "n.r",
     "s/d",
@@ -599,6 +604,7 @@ MISSING_TOKENS: set[str] = {
 
 _THOUSANDS_RE = re.compile(r"^-?[1-9]\d{0,2}(\.\d{3})+(,\d+)?$")
 _ALT_THOUSANDS_RE = re.compile(r"^-?[1-9]\d{3,}\.\d{3}(,\d+)?$")
+_SPACE_THOUSANDS_RE = re.compile(r"^-?[1-9]\d{0,2}(?: \d{3})+(,\d+)?$")
 _PLAIN_INT_OR_COMMA_RE = re.compile(r"^-?\d+(,\d+)?$")
 _DOT_DECIMAL_RE = re.compile(r"^-?(?:0|[1-9]\d*)\.\d+$")
 _YEAR_RE = re.compile(r"^((?:19|20)\d{2})(?:\s*\(([^)]+)\))?$")
@@ -615,27 +621,32 @@ def make_serie_id(codigo_tabla: str) -> str:
 
 
 def decode_gamlp_bytes(raw_bytes: bytes) -> tuple[str, str]:
-    """Decode raw CSV bytes via `utf-8-sig` -> `cp1252` fallback.
+    """Decode raw CSV bytes via `utf-8-sig` -> `cp1252` -> `latin-1` fallback.
 
     Returns `(decoded_text, detected_encoding)` where `detected_encoding` is
-    one of `"utf-8-bom"`, `"utf-8"`, or `"cp1252"`.
+    one of `"utf-8-bom"`, `"utf-8"`, `"cp1252"`, or `"latin-1"`.
     """
     has_bom = raw_bytes.startswith(b"\xef\xbb\xbf")
     try:
         text = raw_bytes.decode("utf-8-sig")
         return text, ("utf-8-bom" if has_bom else "utf-8")
     except UnicodeDecodeError:
-        text = raw_bytes.decode("cp1252")
-        return text, "cp1252"
+        payload = raw_bytes[3:] if has_bom else raw_bytes
+        try:
+            text = payload.decode("cp1252")
+            return text, "cp1252"
+        except UnicodeDecodeError:
+            text = payload.decode("latin-1")
+            return text, "latin-1"
 
 
 def parse_spanish_number(raw: str) -> tuple[float | None, str]:
-    """Parse Spanish-formatted numbers (`.` thousands, `,` decimal, `%` suffix, negatives, missing tokens).
+    """Parse Spanish-formatted numbers (`.`/NBSP thousands, `,` decimal, `%` suffix, negatives/accounting parens, missing tokens).
 
     Returns `(value, status)` where `status` is `"ok"`, `"missing"`, or `"dot_decimal_fallback"`.
     Raises `ValueError` on genuinely unparseable strings (zero silent drops).
     """
-    s = raw.strip()
+    s = raw.replace("\xa0", " ").replace("\u202f", " ").replace("\u2009", " ").strip()
     if s.lower() in MISSING_TOKENS:
         return None, "missing"
 
@@ -643,8 +654,23 @@ def parse_spanish_number(raw: str) -> tuple[float | None, str]:
     if cleaned.lower() in MISSING_TOKENS:
         return None, "missing"
 
+    # Accounting negative notation: `(123,4)` -> `-123,4`
+    if cleaned.startswith("(") and cleaned.endswith(")") and len(cleaned) > 2:
+        inner = cleaned[1:-1].strip().rstrip("%").strip()
+        if inner and not inner.startswith(("+", "-", "−", "–", "—")):
+            cleaned = "-" + inner
+
+    # Normalize Unicode minus / en-dash / em-dash prefix and optional leading '+'
+    if cleaned.startswith(("−", "–", "—")):
+        cleaned = "-" + cleaned[1:].lstrip()
+    elif cleaned.startswith("+"):
+        cleaned = cleaned[1:].lstrip()
+
     if _THOUSANDS_RE.match(cleaned) or _ALT_THOUSANDS_RE.match(cleaned):
         normalized = cleaned.replace(".", "").replace(",", ".")
+        return float(normalized), "ok"
+    if _SPACE_THOUSANDS_RE.match(cleaned):
+        normalized = cleaned.replace(" ", "").replace(",", ".")
         return float(normalized), "ok"
     if _PLAIN_INT_OR_COMMA_RE.match(cleaned):
         normalized = cleaned.replace(",", ".")
@@ -788,6 +814,12 @@ def parse_series_csv(
 
     effective_cat = 9 if codigo_tabla == "3.01.01.02.08.csv" else int(dab_dac_id)
     text, encoding = decode_gamlp_bytes(raw_bytes)
+    head_lower = text.lstrip()[:64].lower()
+    if head_lower.startswith(("<!doctype", "<html", "<?xml")):
+        raise ValueError(
+            f"HTML/XML error payload returned instead of CSV for {codigo_tabla} (dab_id={dab_id})"
+        )
+
     recon["encoding_counts"][encoding] = recon["encoding_counts"].get(encoding, 0) + 1
     if encoding == "cp1252":
         recon["cp1252_files"].append({"codigo_tabla": codigo_tabla, "dab_id": dab_id})
@@ -832,6 +864,12 @@ def parse_series_csv(
             (i for i, h in enumerate(headers_norm) if "macrodistr" in h),
             None,
         )
+        if len(headers) < 2 or macro_idx is None:
+            raise ValueError(
+                f"Malformed CSV header for {codigo_tabla} (dab_id={dab_id}): expected >=2 columns with macrodistrito, got {headers!r}"
+            )
+        if not data_rows:
+            raise ValueError(f"Empty data rows for {codigo_tabla} (dab_id={dab_id})")
         for row in data_rows:
             if len(row) < len(headers):
                 row = row + [""] * (len(headers) - len(row))

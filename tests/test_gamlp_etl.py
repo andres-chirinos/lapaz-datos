@@ -292,3 +292,130 @@ def test_gamlp_observaciones_deterministic_sort_order() -> None:
         by_key.setdefault(key, set()).add(tuple(sorted(row.items())))
     ambiguous = [k for k, distinct_rows in by_key.items() if len(distinct_rows) > 1]
     assert ambiguous == [], f"Ambiguous sort-key tie groups in gamlp_observaciones.csv: {len(ambiguous)}"
+
+
+def test_decode_mixed_bom_cp1252_and_latin1_fallback() -> None:
+    # UTF-8 BOM followed by CP1252 byte 0xD1 (Ñ) must strip BOM cleanly without mojibake
+    mixed = b"\xef\xbb\xbfA\xd1O;MACRODISTRITO;VALOR\n2024;Centro;100\n"
+    text_cp, enc_cp = decode_gamlp_bytes(mixed)
+    assert enc_cp == "cp1252"
+    assert text_cp.startswith("AÑO;MACRODISTRITO;VALOR")
+    assert "ï»¿" not in text_cp
+
+    # Undefined CP1252 byte 0x81 falls back cleanly to latin-1 without raising
+    latin_bytes = b"A\xd1O;VALOR\n2024;\x81\n"
+    text_l1, enc_l1 = decode_gamlp_bytes(latin_bytes)
+    assert enc_l1 == "latin-1"
+    assert text_l1.startswith("AÑO;VALOR")
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected_val", "expected_status"),
+    [
+        ("(123,4)", -123.4, "ok"),
+        ("(1.234,5)", -1234.5, "ok"),
+        ("−42,5", -42.5, "ok"),
+        ("–42,5", -42.5, "ok"),
+        ("—42,5", -42.5, "ok"),
+        ("+12,5", 12.5, "ok"),
+        ("+12,5%", 12.5, "ok"),
+        ("1\xa0234,5", 1234.5, "ok"),
+        ("1\xa0234", 1234.0, "ok"),
+        ("n/d", None, "missing"),
+        ("N/D", None, "missing"),
+        ("—", None, "missing"),
+        ("–", None, "missing"),
+    ],
+)
+def test_parse_spanish_number_extended_edge_cases(
+    raw: str, expected_val: float | None, expected_status: str
+) -> None:
+    val, status = parse_spanish_number(raw)
+    assert status == expected_status
+    assert val == expected_val
+
+
+def test_parse_series_csv_rejects_html_xml_and_malformed_404() -> None:
+    html_payload = (
+        b"<!DOCTYPE html><html><head><title>502 Proxy Error</title></head>\n"
+        b"<body><h1>Bad Gateway</h1>\n<p>Upstream down</p></body></html>\n"
+    )
+    with pytest.raises(ValueError, match="HTML/XML"):
+        parse_series_csv("4.04.csv", 190, 4, 8, html_payload, _empty_recon())
+    with pytest.raises(ValueError, match="HTML/XML"):
+        parse_series_csv("3.01.01.02.08.csv", 160, 4, 4, html_payload, _empty_recon())
+
+    xml_payload = b'<?xml version="1.0"?><error>Forbidden</error>\n'
+    with pytest.raises(ValueError, match="HTML/XML"):
+        parse_series_csv("4.04.csv", 190, 4, 8, xml_payload, _empty_recon())
+
+    # 4.04.csv without macrodistrito header or single column must fail closed
+    with pytest.raises(ValueError, match="Malformed CSV header"):
+        parse_series_csv("4.04.csv", 190, 4, 8, b"SOLO_UNA_COLUMNA\nvalor\n", _empty_recon())
+    with pytest.raises(ValueError, match="Malformed CSV header"):
+        parse_series_csv("4.04.csv", 190, 4, 8, b"NOMBRE;UBICACION\nMirador;Centro\n", _empty_recon())
+    with pytest.raises(ValueError, match="Empty data rows"):
+        parse_series_csv("4.04.csv", 190, 4, 8, b"MACRODISTRITO;MIRADOR\n", _empty_recon())
+
+
+def test_extract_gamlp_http_failure_and_empty_body_paths(monkeypatch: pytest.MonkeyPatch) -> None:
+    import httpx
+
+    from lapaz_datos import gamlp as gamlp_mod
+    from lapaz_datos.gamlp import SERIES_SPECS, extract_gamlp
+
+    # 1. HTTP 500 on catalog POST fails closed
+    def _http_500(client, method, url, *, json_body=None, retries=3, backoff=1.0):
+        req = httpx.Request(method, url)
+        resp = httpx.Response(500, request=req, text="Internal Server Error")
+        resp.raise_for_status()
+        return resp
+
+    monkeypatch.setattr(gamlp_mod, "_http_with_retries", _http_500)
+    with pytest.raises(httpx.HTTPStatusError):
+        extract_gamlp(polite_delay=0.0)
+
+    # 2. Catalog with fewer than 60 items fails closed
+    def _short_catalog(client, method, url, *, json_body=None, retries=3, backoff=1.0):
+        req = httpx.Request(method, url)
+        return httpx.Response(200, request=req, json=[{"dab_id": 1}])
+
+    monkeypatch.setattr(gamlp_mod, "_http_with_retries", _short_catalog)
+    with pytest.raises(ValueError, match="Unexpected GAMLP catalog payload size"):
+        extract_gamlp(polite_delay=0.0)
+
+    # 3. Empty body on series download fails closed
+    fake_catalog = [
+        {
+            "dab_id": idx + 100,
+            "dab_anr_id": 4,
+            "dab_dac_id": 1,
+            "dab_estado": "A",
+            "dab_nombre_archivo": code,
+            "dab_titulo": f"Serie {code}",
+            "dab_fuente": "INE",
+        }
+        for idx, code in enumerate(sorted(SERIES_SPECS.keys()))
+    ]
+
+    def _empty_download(client, method, url, *, json_body=None, retries=3, backoff=1.0):
+        req = httpx.Request(method, url)
+        if method == "POST":
+            return httpx.Response(200, request=req, json=fake_catalog)
+        return httpx.Response(200, request=req, content=b"")
+
+    monkeypatch.setattr(gamlp_mod, "_http_with_retries", _empty_download)
+    with pytest.raises(ValueError, match="Empty download"):
+        extract_gamlp(polite_delay=0.0)
+
+    # 4. HTML error response on series download fails closed
+    def _html_download(client, method, url, *, json_body=None, retries=3, backoff=1.0):
+        req = httpx.Request(method, url)
+        if method == "POST":
+            return httpx.Response(200, request=req, json=fake_catalog)
+        return httpx.Response(200, request=req, content=b"<html><body>502 Bad Gateway</body></html>")
+
+    monkeypatch.setattr(gamlp_mod, "_http_with_retries", _html_download)
+    with pytest.raises(ValueError, match="HTML/XML"):
+        extract_gamlp(polite_delay=0.0)
+

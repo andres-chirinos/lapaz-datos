@@ -174,7 +174,10 @@ class SpatialMatch:
 
 def compute_geodesic_area_ha(geom: BaseGeometry) -> float:
     """Compute true WGS84 ellipsoidal area in hectares on unsimplified geometry."""
-    area_m2, _ = WGS84_GEOD.geometry_area_perimeter(geom)
+    from shapely.ops import orient
+
+    oriented = orient(geom, sign=1.0) if geom.geom_type in {"Polygon", "MultiPolygon"} else geom
+    area_m2, _ = WGS84_GEOD.geometry_area_perimeter(oriented)
     return round(abs(area_m2) / 10_000.0, 2)
 
 
@@ -229,8 +232,8 @@ class LaPazSpatialIndex:
         if not (math.isfinite(lon) and math.isfinite(lat)):
             return None
 
-        # Fast bounding-box rejection (padded ~0.02 deg when snapping is allowed)
-        pad = 0.02 if max_snap_meters > 0 else 0.0
+        # Fast bounding-box rejection scaled dynamically to requested snap radius
+        pad = max(0.02, (max_snap_meters / 90_000.0) + 0.005) if max_snap_meters > 0 else 0.0
         minx, miny, maxx, maxy = self.bbox
         if not (minx - pad <= lon <= maxx + pad and miny - pad <= lat <= maxy + pad):
             return None
@@ -242,15 +245,15 @@ class LaPazSpatialIndex:
                 matched_macro = m
                 break
 
-        matched_dist: DistritoRecord | None = None
-        for d, pd in self._prep_distritos:
-            if pd.covers(pt):
-                matched_dist = d
-                break
-
         if matched_macro is not None:
-            # Handle minor 2016 vs 2020 boundary sliver: if inside macrodistrito_2020
-            # but just on edge of distritos2016, pick nearest district inside same macro
+            matched_dist: DistritoRecord | None = None
+            for d, pd in self._prep_distritos:
+                if d.cod_macro == matched_macro.cod_macro and pd.covers(pt):
+                    matched_dist = d
+                    break
+            # Handle 2016 vs 2020 boundary sliver: if inside macrodistrito_2020
+            # but outside same-macro distritos2016 (or covered by a neighboring macro's 2016 district),
+            # pick nearest district inside the matched macrodistrito (never cross-macro).
             if matched_dist is None:
                 same_macro_dists = [d for d in self.distritos if d.cod_macro == matched_macro.cod_macro]
                 if same_macro_dists:

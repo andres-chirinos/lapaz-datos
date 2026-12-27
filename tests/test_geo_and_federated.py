@@ -591,3 +591,301 @@ def test_only_geo_preserves_overlays_without_false_error_count(
     for ds_id, expected_schema in DATASET_SCHEMAS.items():
         pq_tbl = pq.read_table(tmp_data / "normalized" / f"{ds_id}.parquet")
         assert pq_tbl.schema.equals(expected_schema)
+
+
+def test_spatial_index_cross_macro_sliver_guard_el_alto_nan_and_large_snap() -> None:
+    # Construct two adjacent macrodistritos (1 and 7) with a 2016 district from macro 7
+    # overlapping a sliver inside macro 1, reproducing the 2016-vs-2020 boundary sliver bug.
+    m1 = MacroRecord(1, "Cotahuma", "Urbano", 100.0, 100.0, 1, box(-68.16, -16.52, -68.14, -16.50))
+    m7 = MacroRecord(7, "Centro", "Urbano", 100.0, 100.0, 1, box(-68.14, -16.52, -68.12, -16.50))
+
+    # d3 belongs to macro 1 but leaves a 0.002-deg sliver on its eastern edge
+    d3 = DistritoRecord(3, "Distrito 3", 1, "Cotahuma", "Cotahuma", "Urbano", 90.0, box(-68.16, -16.52, -68.142, -16.50))
+    # d1 belongs to macro 7 and encroaches 0.002 deg into macro 1's eastern sliver
+    d1 = DistritoRecord(1, "Distrito 1", 7, "Centro", "Centro", "Urbano", 110.0, box(-68.142, -16.52, -68.12, -16.50))
+
+    idx = LaPazSpatialIndex([m1, m7], [d3, d1])
+
+    # Point inside macro 1's eastern sliver (covered by d1 from macro 7, NOT d3 from macro 1)
+    sliver_match = idx.locate(-68.141, -16.51)
+    assert sliver_match is not None
+    assert sliver_match.macrodistrito_codigo == "1"
+    assert sliver_match.distrito_codigo == "3", "Must never return a cross-macro district"
+
+    # Boundary covers() check
+    edge_match = idx.locate(-68.16, -16.52)
+    assert edge_match is not None
+    assert edge_match.macrodistrito_codigo == "1"
+    assert edge_match.distrito_codigo == "3"
+
+    # Non-finite coordinates and El Alto outside bbox cleanly return None
+    assert idx.locate(float("nan"), -16.51) is None
+    assert idx.locate(-68.15, float("inf")) is None
+    assert idx.locate(-68.192, -16.513) is None
+
+    # Large snap radius beyond legacy 0.02 deg (~2.1 km) must succeed via dynamic bbox pad
+    far_lon, far_lat = -68.25, -16.51  # ~9.6 km west of m1
+    assert idx.locate(far_lon, far_lat, max_snap_meters=0.0) is None
+    snapped = idx.locate(far_lon, far_lat, max_snap_meters=15_000.0)
+    assert snapped is not None
+    assert snapped.snapped is True
+    assert snapped.macrodistrito_codigo == "1"
+    assert snapped.distrito_codigo == "3"
+    assert 5_000.0 < snapped.snap_distance_m <= 15_000.0
+
+
+def test_geodesic_area_and_build_topojson_and_wfs_geoparquet_fallback(monkeypatch: pytest.MonkeyPatch) -> None:
+    import io
+
+    from shapely import wkb
+    from shapely.geometry import MultiPolygon, Polygon, mapping
+
+    from lapaz_datos import geo as geo_mod
+    from lapaz_datos.geo import build_topojson, compute_geodesic_area_ha
+
+    outer = Polygon([(-68.15, -16.52), (-68.13, -16.52), (-68.13, -16.50), (-68.15, -16.50), (-68.15, -16.52)])
+    hole = Polygon([(-68.145, -16.515), (-68.135, -16.515), (-68.135, -16.505), (-68.145, -16.505), (-68.145, -16.515)])
+    donut = Polygon(outer.exterior.coords, [hole.exterior.coords])
+
+    area_outer = compute_geodesic_area_ha(outer)
+    area_hole = compute_geodesic_area_ha(hole)
+    area_donut = compute_geodesic_area_ha(donut)
+    assert area_donut == pytest.approx(area_outer - area_hole, abs=0.05)
+
+    shifted = Polygon([(-68.12, -16.52), (-68.10, -16.52), (-68.10, -16.50), (-68.12, -16.50), (-68.12, -16.52)])
+    mp = MultiPolygon([outer, shifted])
+    assert compute_geodesic_area_ha(mp) == pytest.approx(2.0 * area_outer, abs=0.1)
+
+    # build_topojson produces valid D3 CW_CCW TopoJSON with exact object_name
+    topo_str = build_topojson(
+        [{"type": "Feature", "properties": {"cod_macro": 1, "nombre": "Test"}, "geometry": mapping(outer)}],
+        object_name="macrodistritos",
+    )
+    topo = json.loads(topo_str)
+    assert "macrodistritos" in topo["objects"]
+    assert len(topo["objects"]["macrodistritos"]["geometries"]) == 1
+    arcs = _decode_topojson_arcs(topo)
+    ext_ring = topo["objects"]["macrodistritos"]["geometries"][0]["arcs"][0]
+    assert _ring_signed_area(ext_ring, arcs) < 0
+
+    # WFS failure (HTTP 500 / HTML / wrong count) falls back cleanly to Archive.org GeoParquet
+    pq_table = pa.table(
+        {
+            "cod_macro": [1, 2],
+            "geometry": [wkb.dumps(outer), wkb.dumps(shifted)],
+        }
+    )
+    buf = io.BytesIO()
+    pq.write_table(pq_table, buf)
+    pq_bytes = buf.getvalue()
+
+    for bad_wfs_behavior in ("http_500", "html_body", "wrong_count"):
+        def _fake_get(url: str, **kwargs) -> bytes:
+            if "wfs" in url:
+                if bad_wfs_behavior == "http_500":
+                    raise httpx.ConnectError("WFS down")
+                if bad_wfs_behavior == "html_body":
+                    return b"<html><body>502 Bad Gateway</body></html>"
+                return json.dumps({"type": "FeatureCollection", "features": []}).encode("utf-8")
+            return pq_bytes
+
+        monkeypatch.setattr(geo_mod, "_get_bytes_with_retries", _fake_get)
+        parsed, src = geo_mod._load_layer_wfs_or_geoparquet(
+            "https://example.test/wfs", "https://example.test/archive.parquet", expected_count=2
+        )
+        assert src == "archive_geoparquet"
+        assert len(parsed) == 2
+        assert parsed[0][0]["cod_macro"] == 1
+
+
+def test_federated_parsing_edge_cases_dpa_safe_float_and_zero_qty(monkeypatch: pytest.MonkeyPatch) -> None:
+    from lapaz_datos.federated import _safe_float, extract_obs_organo_judicial
+
+    assert pad_dpa_code("20101.0") == ("020101", True)
+    assert pad_dpa_code("20101.00") == ("020101", True)
+    assert pad_dpa_code("20101.000") == ("020101", True)
+    assert pad_dpa_code("020101.00") == ("020101", False)
+
+    assert _safe_float("1,234.56") == 1234.56
+    assert _safe_float("1,234,567.89") == 1234567.89
+    assert _safe_float("1,234") == 1234.0
+    assert _safe_float("1.234,56") == 1234.56
+    assert _safe_float("42,5") == 42.5
+    assert _safe_float("0") == 0.0
+    assert _safe_float("NaN") is None
+    assert _safe_float(True) is None
+
+    # extract_obs_organo_judicial must preserve explicit 0 / 0.0 instead of defaulting to 1.0
+    fem_csv = "codigo_ine_municipio,anio,cantidad\n20101,2024,0\n20101,2025,0.0\n20101,2026,\n"
+    dir_csv = "codigo_ine_municipio,institucion\n"
+    ley_csv = "departamento,anio,delito,cantidad\n"
+
+    def _fake_fetch(url: str, **kwargs) -> bytes:
+        if "feminicidios" in url:
+            return fem_csv.encode("utf-8")
+        if "directorio" in url:
+            return dir_csv.encode("utf-8")
+        return ley_csv.encode("utf-8")
+
+    monkeypatch.setattr(federated_mod, "_fetch_bytes", _fake_fetch)
+    m = MacroRecord(1, "Centro", "Urbano", 100.0, 100.0, 1, box(-68.15, -16.52, -68.12, -16.50))
+    d = DistritoRecord(1, "Distrito 1", 1, "Centro", "Centro", "Urbano", 100.0, box(-68.15, -16.52, -68.12, -16.50))
+    res = extract_obs_organo_judicial(LaPazSpatialIndex([m], [d]), polite_delay=0.0)
+    by_yr = {r["anio"]: r["valor"] for r in res.rows if "feminicidio" in r["indicador"].lower()}
+    assert by_yr[2024] == 0
+    assert by_yr[2025] == 0
+    assert by_yr[2026] == 1
+
+
+def test_write_csv_and_parquet_owasp_formula_neutralization(tmp_path: Path) -> None:
+    from lapaz_datos.pipeline import _sanitize_csv_text, write_csv_and_parquet
+
+    assert _sanitize_csv_text("=CMD|' /C calc'!A0").startswith("'")
+    assert _sanitize_csv_text("+1+1").startswith("'")
+    assert _sanitize_csv_text("@SUM(1+1)").startswith("'")
+    assert _sanitize_csv_text("-2+3+cmd|' /C calc'!A0").startswith("'")
+    assert _sanitize_csv_text("\t=1+1").startswith("'")
+    assert _sanitize_csv_text("\r=1+1").startswith("'")
+    assert "\r" not in _sanitize_csv_text("\r=1+1")
+    # Valid negative numbers and missing dashes are preserved untouched
+    assert _sanitize_csv_text("-16.5") == "-16.5"
+    assert _sanitize_csv_text("-355.128") == "-355.128"
+    assert _sanitize_csv_text("-42,5") == "-42,5"
+    assert _sanitize_csv_text("-") == "-"
+    assert _sanitize_csv_text("--") == "--"
+
+    csv_p = tmp_path / "fuentes_catalogo.csv"
+    pq_p = tmp_path / "fuentes_catalogo.parquet"
+    cols = [f.name for f in DATASET_SCHEMAS["fuentes_catalogo"]]
+    rows = [
+        {
+            "fuente_id": "test-src",
+            "nombre": "=CMD|' /C calc'!A0",
+            "repositorio": "+1+1",
+            "tema": "@SUM(1+1)",
+            "estado": "ingestado",
+            "nivel_territorial": "municipal",
+            "registros_lapaz": 5,
+            "cobertura_temporal": "-42,5",
+            "motivo_catalogo": "-2+3+cmd|' /C calc'!A0",
+            "url_externa": "\t=1+1",
+        }
+    ]
+    write_csv_and_parquet(rows, cols, csv_p, pq_p)
+    raw = csv_p.read_bytes()
+    assert b"\r" not in raw
+    with csv_p.open("r", encoding="utf-8", newline="") as fh:
+        written = list(csv.DictReader(fh))
+    assert written[0]["nombre"] == "'=CMD|' /C calc'!A0"
+    assert written[0]["repositorio"] == "'+1+1"
+    assert written[0]["tema"] == "'@SUM(1+1)"
+    assert written[0]["motivo_catalogo"] == "'-2+3+cmd|' /C calc'!A0"
+    assert written[0]["url_externa"] == "'\t=1+1"
+    assert written[0]["cobertura_temporal"] == "-42,5"
+
+
+def test_pipeline_preserves_degraded_catalog_validates_geojson_and_stable_generated_at(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from lapaz_datos.pipeline import _validate_staged_outputs
+
+    tmp_data = tmp_path / "data"
+    shutil.copytree(DATA_DIR, tmp_data)
+
+    # 1. Previously degraded federated source (`sismos` set to `solo_catalogo`) must survive `--only gamlp`
+    cat_path = tmp_data / "normalized" / "fuentes_catalogo.csv"
+    with cat_path.open("r", encoding="utf-8", newline="") as fh:
+        reader = csv.DictReader(fh)
+        fnames = list(reader.fieldnames or [])
+        cat_rows = list(reader)
+    for r in cat_rows:
+        if r["fuente_id"] == "sismos":
+            r["estado"] = "solo_catalogo"
+    with cat_path.open("w", encoding="utf-8", newline="") as fh:
+        writer = csv.DictWriter(fh, fieldnames=fnames, lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(cat_rows)
+
+    def _boom(*args, **kwargs):
+        raise httpx.ConnectError("Simulated outage")
+
+    monkeypatch.setattr("lapaz_datos.pipeline.extract_gamlp", _boom)
+    monkeypatch.setattr("lapaz_datos.pipeline.extract_territorial_geometries", _boom)
+    monkeypatch.setattr("lapaz_datos.pipeline.extract_all_federated", _boom)
+
+    run_refresh(data_dir=tmp_data, polite_delay=0.0, keep_snapshot_on_error=True, only="gamlp")
+    with cat_path.open("r", encoding="utf-8", newline="") as fh:
+        after_cat = list(csv.DictReader(fh))
+    assert len(after_cat) == 32
+    assert any(r["fuente_id"] == "sismos" for r in after_cat)
+
+    # 2. Full outage under only="all" records air_quality + civic_points + federated AND keeps generated_at stable
+    before_manifest = json.loads((tmp_data / "manifest.json").read_text(encoding="utf-8"))
+    res_outage = run_refresh(data_dir=tmp_data, polite_delay=0.0, keep_snapshot_on_error=True, only="all")
+    preserved_comps = {item["component"] for item in res_outage["reconciliation"]["preserved_from_snapshot"]}
+    assert {"gamlp", "geo_vectors", "air_quality", "civic_points", "federated"}.issubset(preserved_comps)
+    assert res_outage["manifest"]["generated_at"] == before_manifest["generated_at"]
+    assert res_outage["reconciliation"]["generated_at"] == before_manifest["generated_at"]
+
+    # 3. _validate_staged_outputs rejects invalid/empty GeoJSON files
+    bad_stage = tmp_path / "bad_stage"
+    shutil.copytree(DATA_DIR / "normalized", bad_stage / "normalized")
+    shutil.copytree(DATA_DIR / "geo", bad_stage / "geo")
+    (bad_stage / "geo" / "estaciones_aire.geojson").write_text('{"type":"FeatureCollection","features":[]}\n', encoding="utf-8")
+    with pytest.raises(ValueError, match="estaciones_aire.geojson"):
+        _validate_staged_outputs(bad_stage)
+    (bad_stage / "geo" / "estaciones_aire.geojson").unlink()
+    with pytest.raises(ValueError, match="Missing staged GeoJSON"):
+        _validate_staged_outputs(bad_stage)
+
+
+def test_cli_refresh_cmd_fail_closed_recovery_and_empty_dir(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from click.testing import CliRunner
+
+    from lapaz_datos.cli import main as cli_main
+
+    runner = CliRunner()
+    tmp_data = tmp_path / "data"
+    shutil.copytree(DATA_DIR, tmp_data)
+    before_manifest_bytes = (tmp_data / "manifest.json").read_bytes()
+
+    def _boom(*args, **kwargs):
+        raise httpx.ConnectError("Simulated upstream outage")
+
+    monkeypatch.setattr("lapaz_datos.pipeline.extract_gamlp", _boom)
+    monkeypatch.setattr("lapaz_datos.pipeline.extract_territorial_geometries", _boom)
+    monkeypatch.setattr("lapaz_datos.pipeline.extract_all_federated", _boom)
+
+    # 1. Default fail-closed: exits 1 cleanly without traceback, preserves manifest, no leftover .staging-*
+    res_fail = runner.invoke(cli_main, ["refresh", "--data-dir", str(tmp_data), "--polite-delay", "0"])
+    assert res_fail.exit_code == 1
+    assert "Error durante la actualización:" in res_fail.output
+    assert "Traceback" not in res_fail.output
+    assert (tmp_data / "manifest.json").read_bytes() == before_manifest_bytes
+    assert list(tmp_data.glob(".staging-*")) == []
+
+    # 2. --keep-snapshot-on-error recovers cleanly and preserves generated_at
+    res_keep = runner.invoke(
+        cli_main,
+        ["refresh", "--data-dir", str(tmp_data), "--polite-delay", "0", "--keep-snapshot-on-error"],
+    )
+    assert res_keep.exit_code == 0, res_keep.output
+    assert (tmp_data / "manifest.json").read_bytes() == before_manifest_bytes
+    assert list(tmp_data.glob(".staging-*")) == []
+
+    # 3. Empty data_dir fails cleanly without leftover .staging-*
+    empty_dir = tmp_path / "empty_data"
+    empty_dir.mkdir()
+    res_empty = runner.invoke(
+        cli_main,
+        ["refresh", "--data-dir", str(empty_dir), "--polite-delay", "0", "--keep-snapshot-on-error"],
+    )
+    assert res_empty.exit_code == 1
+    assert "Error durante la actualización:" in res_empty.output
+    assert "Traceback" not in res_empty.output
+    assert list(empty_dir.glob(".staging-*")) == []
+

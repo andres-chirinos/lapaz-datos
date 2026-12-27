@@ -92,8 +92,7 @@ def pad_dpa_code(raw: Any) -> tuple[str, bool]:
     Returns `(padded_code, was_padded)`.
     """
     s = str(raw if raw is not None else "").strip()
-    if s.endswith(".0"):
-        s = s[:-2]
+    s = re.sub(r"\.0+$", "", s)
     digits = re.sub(r"\D", "", s)
     if not digits:
         return "", False
@@ -168,14 +167,29 @@ def _row(
     }
 
 
+_US_THOUSANDS_RE = re.compile(r"^[+-]?\d{1,3}(?:,\d{3})+(?:\.\d+)?$")
+_ES_THOUSANDS_RE = re.compile(r"^[+-]?\d{1,3}(?:\.\d{3})+(?:,\d+)?$")
+
+
 def _safe_float(val: Any) -> float | None:
-    if val is None:
+    if val is None or isinstance(val, bool):
         return None
-    s = str(val).strip().replace(",", ".")
+    if isinstance(val, (int, float)):
+        f = float(val)
+        return f if math.isfinite(f) else None
+    s = str(val).strip().replace("\xa0", "")
     if not s:
         return None
+    if _US_THOUSANDS_RE.match(s):
+        normalized = s.replace(",", "")
+    elif _ES_THOUSANDS_RE.match(s):
+        normalized = s.replace(".", "").replace(",", ".")
+    elif "," in s and "." not in s:
+        normalized = s.replace(",", ".")
+    else:
+        normalized = s
     try:
-        f = float(s)
+        f = float(normalized)
         return f if math.isfinite(f) else None
     except ValueError:
         return None
@@ -799,7 +813,8 @@ def extract_obs_organo_judicial(
             continue
         fem_raw_cnt += 1
         yr = int(rec["anio"])
-        qty = _safe_float(rec.get("cantidad")) or 1.0
+        parsed_qty = _safe_float(rec.get("cantidad"))
+        qty = 1.0 if parsed_qty is None else parsed_qty
         fem_by_yr[yr] += qty
         years.append(yr)
     for yr in sorted(fem_by_yr):
