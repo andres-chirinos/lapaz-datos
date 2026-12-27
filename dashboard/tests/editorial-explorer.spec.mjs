@@ -417,6 +417,19 @@ test.describe('Explorador Editorial de La Paz (Offline-First)', () => {
     const dAfter = await units.first().getAttribute('d');
     expect(dAfter).not.toBe(dBefore);
 
+    // Regression: in Municipio zoom, decorative translucent station halo must NOT intercept clicks on Sur,
+    // while clicking the Hospital Los Pinos station marker itself still selects the station cleanly.
+    const detailAside = page.locator('#territorio-detail');
+    await page.locator('path.map-unit[data-unit-name="Sur"]').click();
+    await expect(detailAside).toContainText('Sur');
+    await expect(detailAside).toContainText('4.784,77 ha');
+
+    await page
+      .locator('.territorio-map-svg g.map-station[data-station-name="Hospital Los Pinos"]')
+      .click();
+    await expect(detailAside).toContainText('Estación');
+    await expect(detailAside).toContainText('Hospital Los Pinos');
+
     // Back to Urbano
     await page.click('#territorio-zoom-group button[data-zoom="urbano"]');
     await expect(units).toHaveCount(9);
@@ -432,7 +445,6 @@ test.describe('Explorador Editorial de La Paz (Offline-First)', () => {
     // Pointer click on Sur (cod_macro=5) -> detail aside (outside svg/table) updates
     const surPath = page.locator('path.map-unit[data-unit-name="Sur"]');
     await surPath.click();
-    const detailAside = page.locator('#territorio-detail');
     await expect(detailAside).toContainText('Sur');
     await expect(detailAside).toContainText('4.784,77 ha');
 

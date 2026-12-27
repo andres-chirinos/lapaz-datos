@@ -268,7 +268,8 @@ export function renderTerritorioMap(container, legendContainer, options) {
       g.append('circle')
         .attr('r', isSel ? 10 : 8)
         .attr('fill', fill)
-        .attr('fill-opacity', 0.22);
+        .attr('fill-opacity', 0.22)
+        .attr('pointer-events', 'none');
 
       g.append('circle')
         .attr('r', 5)
