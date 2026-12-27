@@ -40,6 +40,56 @@ const HREF_ONLY_KEYS = new Set(['urlFuente', 'urlExterna', 'href']);
 
 const RATE_UNIT_RE = /(%|porcentaje|tasa|índice|indice|promedio|µg|ug\/m|mg\/m|bs\/persona|usd\/m|hab\/|por\s+100|años)/i;
 
+const ES_INT_FMT = new Intl.NumberFormat('es-BO', { maximumFractionDigits: 0 });
+const ES_DEC1_FMT = new Intl.NumberFormat('es-BO', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const ES_DEC2_FMT = new Intl.NumberFormat('es-BO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+function fmtEsInt(v) {
+  return Number.isFinite(Number(v)) ? ES_INT_FMT.format(Number(v)) : 'Sin dato';
+}
+
+function fmtEsDec(v, digits = 1) {
+  if (!Number.isFinite(Number(v))) return 'Sin dato';
+  if (digits === 2) return ES_DEC2_FMT.format(Number(v));
+  if (digits === 1) return ES_DEC1_FMT.format(Number(v));
+  return new Intl.NumberFormat('es-BO', {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(Number(v));
+}
+
+function formatListaEs(items) {
+  if (!items.length) return '';
+  if (items.length === 1) return String(items[0]);
+  return `${items.slice(0, -1).join(', ')} y ${items.at(-1)}`;
+}
+
+function requireNumericIndicator(rows, indicador, nivelTipo = null) {
+  const row = rows.find(
+    (r) =>
+      r.indicador === indicador &&
+      (nivelTipo ? r.nivelTipo === nivelTipo : true) &&
+      Number.isFinite(r.valor),
+  );
+  if (!row) {
+    throw new Error(`[sync-data] Indicador requerido ausente en federado_indicadores.csv: "${indicador}"`);
+  }
+  return row;
+}
+
+function computeResidualsFromObs(obsRows) {
+  const counts = {};
+  for (const r of obsRows) {
+    const nivel = String(r.nivel_territorial ?? '').trim().toLowerCase();
+    const macroCod = String(r.macrodistrito_codigo ?? '').trim();
+    const rawUnit = String(r.unidad_territorial_raw ?? '').trim();
+    if (nivel === 'macrodistrito' && !macroCod && rawUnit) {
+      counts[rawUnit] = (counts[rawUnit] || 0) + 1;
+    }
+  }
+  return counts;
+}
+
 function parseCsv(text) {
   const rows = [];
   let row = [];
@@ -256,6 +306,13 @@ function main() {
   const aireMensual = readCsvFile('calidad_aire_mensual.csv');
   const federadoRows = readCsvFile('federado_indicadores.csv');
   const fuentesRows = readCsvFile('fuentes_catalogo.csv');
+  const infraGeo = JSON.parse(fs.readFileSync(path.join(GEO_SRC_DIR, 'infraestructura_lapaz.geojson'), 'utf8'));
+  const infraFeatures = Array.isArray(infraGeo?.features) ? infraGeo.features : [];
+  const puntosCivicosTotal = infraFeatures.length;
+  const puntosTeleferico = infraFeatures.filter((f) =>
+    String(f.properties?.tipo ?? '').toLowerCase().includes('telef'),
+  ).length;
+  const puntosJusticia = puntosCivicosTotal - puntosTeleferico;
 
   // Clean and recreate ONLY dashboard/public/data/
   fs.rmSync(OUT_DIR, { recursive: true, force: true });
@@ -274,25 +331,15 @@ function main() {
     fs.copyFileSync(path.join(GEO_SRC_DIR, gf), path.join(OUT_DIR, 'geo', gf));
   }
 
-  // Copy all 8 full CSVs to descargas/ with clean kebab-case filenames
+  // Copy all full CSVs verbatim to descargas/ (metadata assembled dynamically once meta.totales is computed)
   const manifestByPath = new Map(manifest.files.map((f) => [path.basename(f.path), f]));
-  const descargas = DOWNLOAD_MANIFEST.map((item) => {
+  const descargaFileStats = new Map();
+  for (const item of DOWNLOAD_MANIFEST) {
     const src = path.join(NORMALIZED_DIR, item.sourceFile);
     const dst = path.join(OUT_DIR, 'descargas', item.downloadFile);
     fs.copyFileSync(src, dst);
-    const stat = fs.statSync(dst);
-    const mInfo = manifestByPath.get(item.sourceFile);
-    return {
-      id: item.id,
-      titulo: item.titulo,
-      descripcion: item.descripcion,
-      tab: item.tab,
-      filas: mInfo?.rows ?? 0,
-      bytes: stat.size,
-      archivo: item.downloadFile,
-      href: `data/descargas/${item.downloadFile}`,
-    };
-  });
+    descargaFileStats.set(item.id, fs.statSync(dst).size);
+  }
 
   // Lookup helpers
   const macroNameByCode = new Map(macroRows.map((r) => [String(r.macrodistrito_codigo), r.macrodistrito_nombre]));
@@ -573,15 +620,61 @@ function main() {
         a.nombre.localeCompare(b.nombre, 'es'),
     );
 
-  // Totals & meta.json
+  // Totals & meta.json (100% derived from CSVs, GeoJSON & reconciliation_report.json)
   const totalSuperficieHa = Number(macrodistritos.reduce((acc, m) => acc + (m.superficieHa || 0), 0).toFixed(2));
   const totalPoblacionPry = macrodistritos.reduce((acc, m) => acc + (m.poblacionProyectada || 0), 0);
   const totalAireObs = estacionesAire.reduce((acc, s) => acc + (s.observaciones || 0), 0);
-  const censoPobRow = federados.find((r) => r.indicador === 'Población censada 2024');
-  const censoVivRow = federados.find((r) => r.indicador === 'Total de viviendas censadas');
-  const censoUrbRow = federados.find((r) => r.indicador === 'Población en área urbana');
 
-  const fechaCorte = String(manifest.generated_at || '2026-12-27T00:00:00Z').slice(0, 10);
+  const censoPobRow = requireNumericIndicator(federados, 'Población censada 2024', 'municipal');
+  const censoVivRow = requireNumericIndicator(federados, 'Total de viviendas censadas', 'municipal');
+  const censoUrbRow = requireNumericIndicator(federados, 'Población en área urbana', 'municipal');
+  const pobDeptRow = requireNumericIndicator(
+    federados,
+    'Población departamental de La Paz (Censo 2024)',
+    'departamental',
+  );
+
+  // Residual macrodistrito rows: exact reconciliation key with dynamic CSV fallback (never hardcoded)
+  const reconResiduals = reconciliation?.gamlp?.residual_macrodistrito_rows;
+  const residualCounts =
+    reconResiduals && typeof reconResiduals === 'object' && Object.keys(reconResiduals).length > 0
+      ? reconResiduals
+      : computeResidualsFromObs(gamlpObs);
+  const residualDetalle = Object.entries(residualCounts)
+    .map(([etiqueta, filas]) => ({
+      etiqueta: cleanTextForPublic(etiqueta),
+      filas: Number(filas),
+    }))
+    .sort((a, b) => b.filas - a.filas || a.etiqueta.localeCompare(b.etiqueta, 'es'));
+  const residualTotal = residualDetalle.reduce((acc, r) => acc + r.filas, 0);
+
+  // Catastral counts derived directly from gamlp_observaciones.csv
+  const catastralObsRows = gamlpObs.filter(
+    (r) => String(r.nivel_territorial ?? '').trim().toLowerCase() === 'distrito_catastral',
+  );
+  const filasCatastrales = catastralObsRows.length;
+  const seriesCatastralesCount = new Set(catastralObsRows.map((r) => r.serie_id)).size;
+  const distritosCatastralesCount = new Set(
+    catastralObsRows.map((r) => String(r.unidad_territorial_raw ?? '').trim()).filter(Boolean),
+  ).size;
+
+  // Dynamic year spans & category count
+  const gamlpMinYears = seriesMetaList.map((s) => s.anioMin).filter((y) => Number.isFinite(y));
+  const gamlpMaxYears = seriesMetaList.map((s) => s.anioMax).filter((y) => Number.isFinite(y));
+  const gamlpAnioMin = gamlpMinYears.length ? Math.min(...gamlpMinYears) : null;
+  const gamlpAnioMax = gamlpMaxYears.length ? Math.max(...gamlpMaxYears) : null;
+
+  const airMonthlyYears = calidadAireMensual.map((d) => d.anio).filter((y) => Number.isFinite(y));
+  const airStationYears = estacionesAire
+    .flatMap((s) => [Number(String(s.fechaMin || '').slice(0, 4)), Number(String(s.fechaMax || '').slice(0, 4))])
+    .filter((y) => Number.isFinite(y));
+  const airAllYears = airMonthlyYears.length ? airMonthlyYears : airStationYears;
+  const aireAnioMin = airAllYears.length ? Math.min(...airAllYears) : null;
+  const aireAnioMax = airAllYears.length ? Math.max(...airAllYears) : null;
+
+  const categoriasGamlpCount = new Set(seriesMetaList.map((s) => s.categoriaId)).size;
+
+  const fechaCorte = String(manifest.generated_at || '').slice(0, 10);
   const fuentesDisponibles = fuentes.filter((f) => f.estadoTipo === 'ingestado').length;
   const fuentesDepartamentales = fuentes.filter((f) => f.estadoTipo === 'contexto-departamental').length;
   const fuentesReferencia = fuentes.filter((f) => f.estadoTipo === 'solo-catalogo').length;
@@ -593,27 +686,81 @@ function main() {
     generadoEn: manifest.generated_at,
     licencia: license,
     totales: {
-      poblacionCenso2024: censoPobRow?.valor ?? 757431,
-      viviendasCenso2024: censoVivRow?.valor ?? 312222,
-      urbanaPctCenso2024: censoUrbRow?.valor ?? 99,
+      anioCenso: censoPobRow.anio,
+      poblacionCenso2024: censoPobRow.valor,
+      viviendasCenso2024: censoVivRow.valor,
+      urbanaPctCenso2024: censoUrbRow.valor,
+      poblacionDepartamentoCenso2024: pobDeptRow.valor,
       poblacionProyectada2025: totalPoblacionPry,
       superficieHa: totalSuperficieHa,
+      categoriasGamlp: categoriasGamlpCount,
       seriesGamlp: seriesMetaList.length,
+      gamlpAnioMin,
+      gamlpAnioMax,
       observacionesGamlp: gamlpObs.length,
       indicadoresFederados: federados.length,
       macrodistritos: macrodistritos.length,
       distritos: distritos.length,
       estacionesAire: estacionesAire.length,
       observacionesAire: totalAireObs,
+      aireAnioMin,
+      aireAnioMax,
       fuentesAuditadas: fuentes.length,
       fuentesDisponibles,
       fuentesDepartamentales,
       fuentesReferencia,
-      puntosCivicos: 29,
-      residuosTerritoriales: 168,
-      filasCatastrales: 2520,
+      puntosCivicos: puntosCivicosTotal,
+      puntosTeleferico,
+      puntosJusticia,
+      residuosTerritoriales: residualTotal,
+      seriesCatastrales: seriesCatastralesCount,
+      filasCatastrales,
+      distritosCatastrales: distritosCatastralesCount,
+      archivosDescarga: DOWNLOAD_MANIFEST.length,
     },
   };
+
+  // Assemble dynamic download metadata using computed meta.totales
+  const dynamicDownloadCopy = {
+    'gamlp-catalogo': {
+      descripcion: `Metadatos de las ${fmtEsInt(meta.totales.seriesGamlp)} series oficiales del Anuario Estadístico Municipal.`,
+    },
+    'gamlp-observaciones': {
+      descripcion: `Serie completa normalizada de las ${fmtEsInt(meta.totales.seriesGamlp)} tablas municipales (${meta.totales.gamlpAnioMin}–${meta.totales.gamlpAnioMax}).`,
+    },
+    'indicadores-federados': {
+      descripcion: `Indicadores de Censo ${meta.totales.anioCenso}, salud, economía, seguridad, vivienda y movilidad.`,
+    },
+    'territorio-macrodistritos': {
+      titulo: `Indicadores por macrodistrito (${fmtEsInt(meta.totales.macrodistritos)} unidades)`,
+    },
+    'territorio-distritos': {
+      titulo: `Indicadores por distrito municipal (${fmtEsInt(meta.totales.distritos)} unidades)`,
+    },
+    'calidad-aire-estaciones': {
+      descripcion: `Ubicación, cobertura temporal y promedios de las ${fmtEsInt(meta.totales.estacionesAire)} estaciones verificadas.`,
+    },
+    'calidad-aire-mensual': {
+      descripcion: `Promedios y máximos mensuales de ICA por estación (${meta.totales.aireAnioMin}–${meta.totales.aireAnioMax}).`,
+    },
+    'catalogo-fuentes': {
+      descripcion: `Registro completo de las ${fmtEsInt(meta.totales.fuentesAuditadas)} fuentes auditadas (disponibles y referencia externa).`,
+    },
+  };
+  const descargas = DOWNLOAD_MANIFEST.map((item) => {
+    const mInfo = manifestByPath.get(item.sourceFile);
+    const dyn = dynamicDownloadCopy[item.id] || {};
+    return {
+      id: item.id,
+      titulo: dyn.titulo || item.titulo,
+      descripcion: dyn.descripcion || item.descripcion,
+      tab: item.tab,
+      filas: mInfo?.rows ?? 0,
+      bytes: descargaFileStats.get(item.id) ?? 0,
+      archivo: item.downloadFile,
+      href: `data/descargas/${item.downloadFile}`,
+    };
+  });
 
   // Build resumen.json
   const censoIndicadoresDeseados = [
@@ -665,26 +812,26 @@ function main() {
       {
         id: 'poblacion',
         label: 'Población censada',
-        value: '757.431',
-        note: 'Censo 2024 (INE) · 312.222 viviendas · 99 % urbana',
+        value: fmtEsInt(meta.totales.poblacionCenso2024),
+        note: `Censo ${meta.totales.anioCenso} (INE) · ${fmtEsInt(meta.totales.viviendasCenso2024)} viviendas · ${fmtEsInt(meta.totales.urbanaPctCenso2024)} % urbana`,
       },
       {
         id: 'territorio',
         label: 'Superficie municipal',
-        value: '303.120 ha',
-        note: '9 macrodistritos y 23 distritos municipales',
+        value: `${fmtEsInt(meta.totales.superficieHa)} ha`,
+        note: `${fmtEsInt(meta.totales.macrodistritos)} macrodistritos y ${fmtEsInt(meta.totales.distritos)} distritos municipales`,
       },
       {
         id: 'series',
         label: 'Anuario municipal',
-        value: '60',
-        note: 'Series oficiales GAMLP (1992–2025) · 16.999 registros',
+        value: fmtEsInt(meta.totales.seriesGamlp),
+        note: `Series oficiales GAMLP (${meta.totales.gamlpAnioMin}–${meta.totales.gamlpAnioMax}) · ${fmtEsInt(meta.totales.observacionesGamlp)} registros`,
       },
       {
         id: 'aire',
         label: 'Monitoreo del aire',
-        value: '24.471',
-        note: 'Lecturas ICA en 3 estaciones verificadas (2016–2026)',
+        value: fmtEsInt(meta.totales.observacionesAire),
+        note: `Lecturas ICA en ${fmtEsInt(meta.totales.estacionesAire)} estaciones verificadas (${meta.totales.aireAnioMin}–${meta.totales.aireAnioMax})`,
       },
     ],
     evolucionSeries: [
@@ -728,15 +875,15 @@ function main() {
     censoServicios,
     contexto: {
       cobertura: {
-        categoriasGamlp: 9,
-        seriesGamlp: seriesMetaList.length,
+        categoriasGamlp: meta.totales.categoriasGamlp,
+        seriesGamlp: meta.totales.seriesGamlp,
         fuentesDisponibles,
         fuentesDepartamentales,
         fuentesReferencia,
         fuentesAuditadas: fuentes.length,
       },
       departamental: {
-        poblacionDepartamento: 3022566,
+        poblacionDepartamento: meta.totales.poblacionDepartamentoCenso2024,
         exportacionesUltimo: comexExp.at(-1) || null,
         importacionesUltimo: comexImp.at(-1) || null,
         ley348Ultimo: ley348.at(-1) || null,
@@ -804,20 +951,40 @@ function main() {
       ipcBolivia: ipcBolivia.map((r) => ({ anio: r.anio, valor: r.valor })),
       pobrezaBolivia: pobrezaSerie,
     },
+    resumenConteos: {
+      seriesCatastrales: seriesCatastralesCount,
+      filasCatastrales,
+      distritosCatastrales: distritosCatastralesCount,
+      distritosMunicipales: distritos.length,
+    },
   };
 
-  // Build territorio.json
-  const residualCounts = reconciliation?.gamlp?.unmapped_macrodistrito_residuals || {
-    Otro: 130,
-    Varios: 15,
-    'Varios Macrodistritos': 13,
-    'Sur - Mallasa': 10,
-  };
-  const residualDetalle = Object.entries(residualCounts).map(([etiqueta, filas]) => ({
-    etiqueta: cleanTextForPublic(etiqueta),
-    filas: Number(filas),
-  }));
-  const residualTotal = residualDetalle.reduce((acc, r) => acc + r.filas, 0);
+  // Build territorio.json (all notes derived dynamically from data/ and reconciliation_report.json)
+  const surCorr = reconciliation?.geo?.geodesic_area_corrections?.[0];
+  const surMacro =
+    macrodistritos.find((m) => m.codigo === (surCorr?.cod_macro ?? null)) ||
+    macrodistritos.find((m) => Math.abs((m.superficieHa ?? 0) - (m.superficieHaRaw ?? 0)) > 100);
+  const surNombre = cleanTextForPublic(surCorr?.nombre || surMacro?.nombre || '');
+  const surGeoHa = surCorr?.geodesic_ha ?? surMacro?.superficieHa;
+  const surRawHa = surCorr?.raw_ha ?? surMacro?.superficieHaRaw;
+  const surDistCodigos = surMacro
+    ? distritos
+        .filter((d) => d.macrodistritoCodigo === surMacro.codigo)
+        .map((d) => d.codigo)
+        .sort((a, b) => a - b)
+    : [];
+  const surDistTexto = surDistCodigos.length
+    ? ` (suma exacta de los Distritos ${formatListaEs(surDistCodigos)})`
+    : '';
+  const surGeodesia =
+    surNombre && Number.isFinite(Number(surGeoHa)) && Number.isFinite(Number(surRawHa))
+      ? `La superficie geodésica del Macrodistrito ${surNombre} fue verificada en ${fmtEsDec(surGeoHa, 2)} ha${surDistTexto}, frente al registro histórico parcial de ${fmtEsInt(surRawHa)} ha.`
+      : 'Las superficies de macrodistritos y distritos corresponden al cálculo geodésico verificado sobre la cartografía oficial.';
+
+  const snapInfo = reconciliation?.air_quality?.spatial_snaps?.[0];
+  const siarhSnap = snapInfo
+    ? `La estación ${cleanTextForPublic(snapInfo.estacion_nombre)} se asocia al ${cleanTextForPublic(snapInfo.snapped_to_distrito)} (Macrodistrito ${cleanTextForPublic(snapInfo.snapped_to_macrodistrito)}), ubicada a ${fmtEsDec(snapInfo.distance_m, 1)} metros del límite poligonal urbano.`
+    : 'Las estaciones de monitoreo de calidad del aire se asignan espacialmente al macrodistrito y distrito municipal correspondiente.';
 
   const territorio = {
     macrodistritos,
@@ -825,23 +992,20 @@ function main() {
     estacionesAire,
     calidadAireMensual,
     notasTerritoriales: {
-      surGeodesia:
-        'La superficie geodésica del Macrodistrito Sur fue verificada en 4.784,77 ha (suma exacta de los Distritos 18, 19 y 21), frente al registro histórico parcial de 2.305 ha.',
-      poblacionNota:
-        'La desagregación por macrodistrito y distrito municipal corresponde a la proyección demográfica del Anuario GAMLP 2025 (1.004.626 habitantes); el total oficial del Censo 2024 (INE) para el municipio es de 757.431 habitantes.',
+      surGeodesia,
+      poblacionNota: `La desagregación por macrodistrito y distrito municipal corresponde a la proyección demográfica del Anuario GAMLP ${meta.totales.gamlpAnioMax} (${fmtEsInt(meta.totales.poblacionProyectada2025)} habitantes); el total oficial del Censo ${meta.totales.anioCenso} (INE) para el municipio es de ${fmtEsInt(meta.totales.poblacionCenso2024)} habitantes.`,
       catastral: {
-        series: 4,
-        filas: 2520,
-        distritosCatastrales: 42,
-        nota: 'Las 4 series de catastro municipal del Anuario GAMLP (2.520 registros) utilizan 42 distritos catastrales con zonificación fiscal propia. No se cruzan espacialmente con los 23 distritos municipales de este mapa y se consultan en la pestaña Catastral de Datos.',
+        series: seriesCatastralesCount,
+        filas: filasCatastrales,
+        distritosCatastrales: distritosCatastralesCount,
+        nota: `Las ${fmtEsInt(seriesCatastralesCount)} series de catastro municipal del Anuario GAMLP (${fmtEsInt(filasCatastrales)} registros) utilizan ${fmtEsInt(distritosCatastralesCount)} distritos catastrales con zonificación fiscal propia. No se cruzan espacialmente con los ${fmtEsInt(distritos.length)} distritos municipales de este mapa y se consultan en la pestaña Catastral de Datos.`,
       },
       residuos: {
         total: residualTotal,
         detalle: residualDetalle,
-        nota: 'En el Anuario GAMLP se preservan 168 registros macrodistritales con etiquetas agregadas que no corresponden a un polígono único.',
+        nota: `En el Anuario GAMLP se preservan ${fmtEsInt(residualTotal)} registros macrodistritales con etiquetas agregadas que no corresponden a un polígono único.`,
       },
-      siarhSnap:
-        'La estación La Paz (SIARH) se asocia al Distrito 19 (Macrodistrito Sur), ubicada a 228,7 metros del límite poligonal urbano.',
+      siarhSnap,
     },
   };
 
@@ -938,7 +1102,7 @@ function main() {
     {
       tipo: 'Vista',
       titulo: 'Indicadores',
-      subtitulo: '60 series del Anuario GAMLP e indicadores sectoriales de La Paz',
+      subtitulo: `${fmtEsInt(meta.totales.seriesGamlp)} series del Anuario GAMLP e indicadores sectoriales de La Paz`,
       ambito: 'Municipal',
       ruta: 'indicadores/',
       keywords: 'indicadores anuario gamlp salud educacion economia seguridad vivienda',
@@ -946,7 +1110,7 @@ function main() {
     {
       tipo: 'Vista',
       titulo: 'Territorio',
-      subtitulo: 'Mapa offline de 9 macrodistritos, 23 distritos municipales y estaciones de aire',
+      subtitulo: `Mapa offline de ${fmtEsInt(meta.totales.macrodistritos)} macrodistritos, ${fmtEsInt(meta.totales.distritos)} distritos municipales y estaciones de aire`,
       ambito: 'Municipal',
       ruta: 'territorio/',
       keywords: 'territorio mapa macrodistritos distritos urbano municipio teleferico estaciones aire',
@@ -954,7 +1118,7 @@ function main() {
     {
       tipo: 'Vista',
       titulo: 'Datos',
-      subtitulo: 'Tablas filtrables, ordenables, catálogo de 32 fuentes y descargas CSV',
+      subtitulo: `Tablas filtrables, ordenables, catálogo de ${fmtEsInt(meta.totales.fuentesAuditadas)} fuentes y descargas CSV`,
       ambito: 'Municipal',
       ruta: 'datos/',
       keywords: 'datos tablas descargas csv fuentes catastral anuario',
@@ -1001,7 +1165,7 @@ function main() {
       subtitulo: `${s.categoriaNombre} · ${s.anioMin}–${s.anioMax} · ${s.fuenteNombre}`,
       ambito: s.nivelLabel,
       ruta: `indicadores/?vista=anuario&categoria=${s.categoriaId}&serie=${encodeURIComponent(s.codigoTabla)}`,
-      keywords: `${s.codigoTabla} ${s.categoriaNombre} ${s.nivelLabel} ${s.esCatastral ? 'catastral 42 distritos catastrales' : ''}`,
+      keywords: `${s.codigoTabla} ${s.categoriaNombre} ${s.nivelLabel} ${s.esCatastral ? `catastral ${meta.totales.distritosCatastrales} distritos catastrales` : ''}`,
     });
   }
 

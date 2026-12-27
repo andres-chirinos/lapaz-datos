@@ -6,15 +6,16 @@ import PageHeader from '../../components/PageHeader.astro';
 
 const metaPath = path.resolve(process.cwd(), 'public', 'data', 'meta.json');
 const meta = JSON.parse(fs.readFileSync(metaPath, 'utf8'));
+const fmtInt = (n: number) => new Intl.NumberFormat('es-BO', { maximumFractionDigits: 0 }).format(n);
 ---
 <EditorialLayout
   title="Indicadores"
-  description="Exploración interactiva de las 60 series del Anuario Estadístico Municipal del GAMLP e indicadores sectoriales de La Paz."
+  description={`Exploración interactiva de las ${fmtInt(meta.totales.seriesGamlp)} series del Anuario Estadístico Municipal del GAMLP e indicadores sectoriales de La Paz.`}
   activeNav="indicadores"
 >
   <PageHeader
     title="Indicadores"
-    subtitle="Exploración interactiva de las 60 series del Anuario Municipal y de los indicadores sectoriales de salud, economía, seguridad, vivienda, educación y ambiente."
+    subtitle={`Exploración interactiva de las ${fmtInt(meta.totales.seriesGamlp)} series del Anuario Municipal y de los indicadores sectoriales de salud, economía, seguridad, vivienda, educación y ambiente.`}
     source="GAMLP, INE, SNIS, SERECÍ, SEPREC, ASFI, Ministerio Público, Órgano Judicial, ANH y Mi Teleférico"
     updatedAt={`Corte ${meta.fechaCorte}`}
   />
@@ -30,11 +31,11 @@ const meta = JSON.parse(fs.readFileSync(metaPath, 'utf8'));
     <div class="editorial-card" style="margin-bottom: 18px;">
       <div class="controls-bar">
         <div class="control-field">
-          <label for="ind-gamlp-cat">Categoría temática (9)</label>
+          <label for="ind-gamlp-cat">Categoría temática ({fmtInt(meta.totales.categoriasGamlp)})</label>
           <select id="ind-gamlp-cat" aria-label="Categoría del Anuario GAMLP"></select>
         </div>
         <div class="control-field">
-          <label for="ind-gamlp-serie">Serie oficial (60)</label>
+          <label for="ind-gamlp-serie">Serie oficial ({fmtInt(meta.totales.seriesGamlp)})</label>
           <select id="ind-gamlp-serie" aria-label="Serie del Anuario GAMLP"></select>
         </div>
       </div>

@@ -18,7 +18,8 @@ import { fetchJson, resolveDataUrl } from './runtime.js';
 const TAB_CONFIG = {
   anuario: {
     badge: 'Anuario',
-    subtitle: 'Catálogo completo de las 60 series oficiales del Anuario Estadístico Municipal del GAMLP (ordenadas por código de tabla).',
+    subtitle: (d) =>
+      `Catálogo completo de las ${fmtInt(d.anuario.length)} series oficiales del Anuario Estadístico Municipal del GAMLP (ordenadas por código de tabla).`,
     caption: 'Series oficiales del Anuario Estadístico Municipal del GAMLP',
     downloads: [
       { label: 'Descargar catálogo CSV', href: 'data/descargas/anuario-gamlp-catalogo.csv', file: 'anuario-gamlp-catalogo.csv' },
@@ -56,7 +57,8 @@ const TAB_CONFIG = {
   },
   territorio: {
     badge: 'Territorio',
-    subtitle: 'Indicadores consolidados para los 9 macrodistritos y 23 distritos municipales de La Paz.',
+    subtitle: (d) =>
+      `Indicadores consolidados para los ${fmtInt(d.territorioMacro.length)} macrodistritos y ${fmtInt(d.territorioDist.length)} distritos municipales de La Paz.`,
     caption: 'Indicadores consolidados por unidad territorial de La Paz',
     downloads: [
       { label: 'Macrodistritos CSV', href: 'data/descargas/territorio-macrodistritos.csv', file: 'territorio-macrodistritos.csv' },
@@ -75,7 +77,11 @@ const TAB_CONFIG = {
   },
   aire: {
     badge: 'Aire',
-    subtitle: 'Serie mensual de Índice de Calidad del Aire (ICA) en las 3 estaciones verificadas (2016–2026).',
+    subtitle: (d) => {
+      const years = d.aireMensual.map((r) => r.anio).filter((y) => Number.isFinite(y));
+      const span = years.length ? ` (${Math.min(...years)}–${Math.max(...years)})` : '';
+      return `Serie mensual de Índice de Calidad del Aire (ICA) en las ${fmtInt(d.aireEstaciones.length)} estaciones verificadas${span}.`;
+    },
     caption: 'Monitoreo mensual de calidad del aire en La Paz',
     downloads: [
       { label: 'Estaciones CSV', href: 'data/descargas/calidad-aire-estaciones.csv', file: 'calidad-aire-estaciones.csv' },
@@ -93,8 +99,14 @@ const TAB_CONFIG = {
   },
   catastral: {
     badge: 'Catastral',
-    subtitle: 'Registros del Anuario GAMLP desagregados por los 42 distritos catastrales (último año disponible por serie).',
-    caption: 'Registros catastrales municipales por distrito catastral (42 zonas)',
+    subtitle: (d) => {
+      const zonas = new Set(d.catastral.map((r) => r.distritoCatastral).filter(Boolean)).size;
+      return `Registros del Anuario GAMLP desagregados por los ${fmtInt(zonas)} distritos catastrales (último año disponible por serie).`;
+    },
+    caption: (d) => {
+      const zonas = new Set(d.catastral.map((r) => r.distritoCatastral).filter(Boolean)).size;
+      return `Registros catastrales municipales por distrito catastral (${fmtInt(zonas)} zonas)`;
+    },
     downloads: [
       { label: 'Descargar observaciones CSV', href: 'data/descargas/anuario-gamlp-observaciones.csv', file: 'anuario-gamlp-observaciones.csv' },
     ],
@@ -108,8 +120,14 @@ const TAB_CONFIG = {
   },
   fuentes: {
     badge: 'Fuentes',
-    subtitle: 'Registro transparente de las 32 fuentes públicas auditadas: 22 disponibles localmente, 2 de contexto departamental y 8 de referencia externa sin datos inventados.',
-    caption: 'Catálogo completo de las 32 fuentes públicas auditadas',
+    subtitle: (d) => {
+      const total = d.fuentes.length;
+      const disp = d.fuentes.filter((f) => f.estadoTipo === 'ingestado').length;
+      const dept = d.fuentes.filter((f) => f.estadoTipo === 'contexto-departamental').length;
+      const ref = d.fuentes.filter((f) => f.estadoTipo === 'solo-catalogo').length;
+      return `Registro transparente de las ${fmtInt(total)} fuentes públicas auditadas: ${fmtInt(disp)} disponibles localmente, ${fmtInt(dept)} de contexto departamental y ${fmtInt(ref)} de referencia externa sin datos inventados.`;
+    },
+    caption: (d) => `Catálogo completo de las ${fmtInt(d.fuentes.length)} fuentes públicas auditadas`,
     downloads: [
       { label: 'Descargar catálogo de fuentes CSV', href: 'data/descargas/catalogo-fuentes.csv', file: 'catalogo-fuentes.csv' },
     ],
@@ -190,8 +208,8 @@ async function initDatos() {
     const rows = getRowsForTab();
 
     if (badgeEl) badgeEl.textContent = cfg.badge;
-    if (subtitleEl) subtitleEl.textContent = cfg.subtitle;
-    if (captionEl) captionEl.textContent = cfg.caption;
+    if (subtitleEl) subtitleEl.textContent = typeof cfg.subtitle === 'function' ? cfg.subtitle(data) : cfg.subtitle;
+    if (captionEl) captionEl.textContent = typeof cfg.caption === 'function' ? cfg.caption(data) : cfg.caption;
     if (catastralNote) catastralNote.hidden = activeTab !== 'catastral';
     if (subToggle) subToggle.hidden = activeTab !== 'territorio';
 

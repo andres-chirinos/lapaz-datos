@@ -24,12 +24,12 @@ const fmtEs = (n: number | null | undefined, digits = 0) => {
 ---
 <EditorialLayout
   title="Territorio"
-  description="Mapa vectorial offline de los 9 macrodistritos, 23 distritos municipales, estaciones de calidad del aire e infraestructura cívica de La Paz."
+  description={`Mapa vectorial offline de los ${fmtEs(meta.totales.macrodistritos)} macrodistritos, ${fmtEs(meta.totales.distritos)} distritos municipales, estaciones de calidad del aire e infraestructura cívica de La Paz.`}
   activeNav="territorio"
 >
   <PageHeader
     title="Territorio"
-    subtitle="Cartografía vectorial offline en doble nivel territorial: 9 macrodistritos, 23 distritos municipales, estaciones de monitoreo del aire e infraestructura cívica."
+    subtitle={`Cartografía vectorial offline en doble nivel territorial: ${fmtEs(meta.totales.macrodistritos)} macrodistritos, ${fmtEs(meta.totales.distritos)} distritos municipales, estaciones de monitoreo del aire e infraestructura cívica.`}
     source="GAMLP, Red MoniCA, SIARH (MMAyA), Mi Teleférico, SEPREC, ASFI, Ministerio Público y Órgano Judicial"
     updatedAt={`Corte ${meta.fechaCorte}`}
   />
@@ -66,11 +66,11 @@ const fmtEs = (n: number | null | undefined, digits = 0) => {
         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
           <label class="checkbox-pill">
             <input type="checkbox" id="toggle-aire" checked />
-            <span>Estaciones de aire (3)</span>
+            <span>Estaciones de aire ({fmtEs(meta.totales.estacionesAire)})</span>
           </label>
           <label class="checkbox-pill">
             <input type="checkbox" id="toggle-infra" />
-            <span>Infraestructura cívica (29)</span>
+            <span>Infraestructura cívica ({fmtEs(meta.totales.puntosCivicos)})</span>
           </label>
         </div>
       </div>
@@ -95,12 +95,12 @@ const fmtEs = (n: number | null | undefined, digits = 0) => {
         Seleccione un macrodistrito, distrito municipal o estación de aire en el mapa o en la tabla para inspeccionar su perfil completo.
       </p>
       <dl class="fact-list" id="detail-facts">
-        <dt>Superficie geodésica total</dt><dd>303.120,0 ha</dd>
-        <dt>Población Censo 2024 (INE)</dt><dd>757.431 hab.</dd>
-        <dt>Población proyectada (2025)</dt><dd>1.004.626 hab.</dd>
-        <dt>Unidades territoriales</dt><dd>9 macrodistritos · 23 distritos</dd>
-        <dt>Estaciones de aire verificadas</dt><dd>3 estaciones (24.471 lecturas)</dd>
-        <dt>Infraestructura cívica</dt><dd>19 Teleférico · 10 Justicia</dd>
+        <dt>Superficie geodésica total</dt><dd>{fmtEs(meta.totales.superficieHa, 1)} ha</dd>
+        <dt>Población Censo {meta.totales.anioCenso} (INE)</dt><dd>{fmtEs(meta.totales.poblacionCenso2024)} hab.</dd>
+        <dt>Población proyectada ({meta.totales.gamlpAnioMax})</dt><dd>{fmtEs(meta.totales.poblacionProyectada2025)} hab.</dd>
+        <dt>Unidades territoriales</dt><dd>{fmtEs(meta.totales.macrodistritos)} macrodistritos · {fmtEs(meta.totales.distritos)} distritos</dd>
+        <dt>Estaciones de aire verificadas</dt><dd>{fmtEs(meta.totales.estacionesAire)} estaciones ({fmtEs(meta.totales.observacionesAire)} lecturas)</dd>
+        <dt>Infraestructura cívica</dt><dd>{fmtEs(meta.totales.puntosTeleferico)} Teleférico · {fmtEs(meta.totales.puntosJusticia)} Justicia</dd>
       </dl>
       <div id="detail-action-wrap"></div>
     </aside>
@@ -109,7 +109,7 @@ const fmtEs = (n: number | null | undefined, digits = 0) => {
     <section class="editorial-card span-12">
       <div class="card-head">
         <h2>Desglose</h2>
-        <span class="card-subtitle" id="territorio-table-sub">9 macrodistritos ordenables por columna</span>
+        <span class="card-subtitle" id="territorio-table-sub">{fmtEs(meta.totales.macrodistritos)} macrodistritos ordenables por columna</span>
       </div>
       <div id="territorio-sort-status" class="sr-only" role="status"></div>
       <div class="table-scroll" tabindex="0" role="region" aria-labelledby="territorio-table-caption">
@@ -128,7 +128,7 @@ const fmtEs = (n: number | null | undefined, digits = 0) => {
           <h2>Aire</h2>
           <span class="scope-badge scope-badge--estacion">Estación</span>
         </div>
-        <span class="card-subtitle">3 estaciones verificadas · 24.471 lecturas reales (2016–2026)</span>
+        <span class="card-subtitle">{fmtEs(meta.totales.estacionesAire)} estaciones verificadas · {fmtEs(meta.totales.observacionesAire)} lecturas reales ({meta.totales.aireAnioMin}–{meta.totales.aireAnioMax})</span>
       </div>
 
       <div class="station-grid">
@@ -161,7 +161,7 @@ const fmtEs = (n: number | null | undefined, digits = 0) => {
         <article class="context-box">
           <div class="context-box-head">
             <h3>Catastral</h3>
-            <span class="scope-badge scope-badge--distrito-catastral">42 zonas</span>
+            <span class="scope-badge scope-badge--distrito-catastral">{fmtEs(notasTerritoriales.catastral.distritosCatastrales)} zonas</span>
           </div>
           <p class="card-subtitle">{notasTerritoriales.catastral.nota}</p>
         </article>

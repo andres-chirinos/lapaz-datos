@@ -20,12 +20,12 @@ const fmtKb = (b: number) =>
 ---
 <EditorialLayout
   title="Datos"
-  description="Explorador de tablas ordenables, filtro instantáneo, catálogo transparente de 32 fuentes y descargas CSV offline de La Paz."
+  description={`Explorador de tablas ordenables, filtro instantáneo, catálogo transparente de ${fmtInt(meta.totales.fuentesAuditadas)} fuentes y descargas CSV offline de La Paz.`}
   activeNav="datos"
 >
   <PageHeader
     title="Datos"
-    subtitle="Tablas ordenables con encabezados claros en español, filtro instantáneo, catálogo transparente de las 32 fuentes auditadas y descarga directa en CSV."
+    subtitle={`Tablas ordenables con encabezados claros en español, filtro instantáneo, catálogo transparente de las ${fmtInt(meta.totales.fuentesAuditadas)} fuentes auditadas y descarga directa en CSV.`}
     source="Anuario Estadístico GAMLP, registros municipales 020101 y catálogo de fuentes públicas"
     updatedAt={`Corte ${meta.fechaCorte}`}
   />
@@ -53,11 +53,11 @@ const fmtKb = (b: number) =>
       </div>
 
       <p class="card-subtitle" id="datos-tab-subtitle">
-        Catálogo completo de las 60 series oficiales del Anuario Estadístico Municipal del GAMLP.
+        Catálogo completo de las {fmtInt(meta.totales.seriesGamlp)} series oficiales del Anuario Estadístico Municipal del GAMLP.
       </p>
 
       <div id="datos-catastral-note" class="editorial-callout" hidden>
-        Las 4 series catastrales del Anuario GAMLP utilizan 42 distritos catastrales propios (zonificación fiscal) y no se cruzan con los 23 distritos municipales. Aquí se presenta el último año disponible de cada serie por distrito catastral.
+        Las {fmtInt(meta.totales.seriesCatastrales)} series catastrales del Anuario GAMLP utilizan {fmtInt(meta.totales.distritosCatastrales)} distritos catastrales propios (zonificación fiscal) y no se cruzan con los {fmtInt(meta.totales.distritos)} distritos municipales. Aquí se presenta el último año disponible de cada serie por distrito catastral.
       </div>
 
       <div class="table-toolbar">
@@ -90,7 +90,7 @@ const fmtKb = (b: number) =>
     <section class="editorial-card span-12">
       <div class="card-head">
         <h2>Descargas</h2>
-        <span class="card-subtitle">8 archivos CSV completos disponibles sin conexión</span>
+        <span class="card-subtitle">{fmtInt(datosData.descargas.length)} archivos CSV completos disponibles sin conexión</span>
       </div>
       <div class="download-grid">
         {datosData.descargas.map((d: any) => (
