@@ -1,15 +1,15 @@
 {
-  "checked_at": "2026-12-27T03:49:49Z",
+  "checked_at": "2026-12-28T17:29:18Z",
   "concept_id": "classifications/fuentes-ecosistema",
   "distributions": [
     {
       "observed_profile": {
-        "byte_size": 7170,
-        "profiled_at": "2026-12-27T03:49:49Z",
+        "byte_size": 7168,
+        "profiled_at": "2026-12-28T17:29:18Z",
         "row_count": 32
       },
       "target_ref": "classifications/fuentes-ecosistema.csv",
-      "target_sha256": "c673fec552b84013198828453446dbbf4b119509f41488631cd173b816392971"
+      "target_sha256": "a1137cb6f238e69377074c9b7039788a47c776a3f7cb80a72fe32b46d80325b0"
     }
   ],
   "evidence_class": "observed_attestation",

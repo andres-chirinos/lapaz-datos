@@ -20,7 +20,7 @@ sources:
   title: Serie Mensual de Calidad del Aire
 generated:
   by: lapaz-datos/build-odkn
-  at: '2026-12-27T03:49:49Z'
+  at: '2026-12-28T17:29:18Z'
 x-odkn:
   relations:
   - predicate: dct:spatial

@@ -23,7 +23,7 @@ sources:
   title: Contrato ODCS v3.2.0 de territorio-macrodistritos
 generated:
   by: lapaz-datos/build-odkn
-  at: '2026-12-27T03:49:49Z'
+  at: '2026-12-28T17:29:18Z'
 x-odkn:
   coverage:
     temporal:
@@ -49,10 +49,10 @@ x-odkn:
     sha256: a2802945f4eec58ed92fac156eede8089bac2e39237c8d3ec4f82814079ba540
   distributions:
   - path: /datasets/territorio_macrodistritos.csv
-    sha256: 8d60f6227a889dd21904f3bb4140f09bff9ec9aa9ddbfc16e698065f43c70cc0
+    sha256: f9791289ebe57b2b522a988689e529d4f5b35e9ed8e9dcecfd78a256c4ba8f13
     format: csv
     media_type: text/csv
-    byte_size: 919
+    byte_size: 918
   - ref: https://raw.githubusercontent.com/andres-chirinos/lapaz-datos/main/data/normalized/territorio_macrodistritos.parquet
     format: parquet
     media_type: application/vnd.apache.parquet

@@ -23,7 +23,7 @@ sources:
   title: Contrato ODCS v3.2.0 de catalogo-fuentes-ecosistema
 generated:
   by: lapaz-datos/build-odkn
-  at: '2026-12-27T03:49:49Z'
+  at: '2026-12-28T17:29:18Z'
 x-odkn:
   coverage:
     temporal:
@@ -49,10 +49,10 @@ x-odkn:
     sha256: 66674e7c9e157940ec4659138e9cd72a8b9df6f5b57bf231c9ca2163907ddc3b
   distributions:
   - path: /datasets/fuentes_catalogo.csv
-    sha256: 01c06329a4a6fdcc7493f8f4615027c653a938dc550249a9ae67b489daf64bf1
+    sha256: 31fa2f243a39c73a972784335fa438ab3eea94a5cbdaa96ec0417b8a59d77640
     format: csv
     media_type: text/csv
-    byte_size: 6934
+    byte_size: 6932
   - ref: https://raw.githubusercontent.com/andres-chirinos/lapaz-datos/main/data/normalized/fuentes_catalogo.parquet
     format: parquet
     media_type: application/vnd.apache.parquet

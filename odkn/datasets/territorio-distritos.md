@@ -23,7 +23,7 @@ sources:
   title: Contrato ODCS v3.2.0 de territorio-distritos
 generated:
   by: lapaz-datos/build-odkn
-  at: '2026-12-27T03:49:49Z'
+  at: '2026-12-28T17:29:18Z'
 x-odkn:
   coverage:
     temporal:
@@ -49,7 +49,7 @@ x-odkn:
     sha256: 4603cc9d9c713708afeef5a817600f567e3ccf0a768965b83fdbfc11034cca95
   distributions:
   - path: /datasets/territorio_distritos.csv
-    sha256: cd3e5643789f0e71bbabc94a23a05dd67f5b231b84184106f204981f68df944b
+    sha256: 595f54b89d843cc702748d97ecf7fc249d1e04c8230d90881350d5327ca40d00
     format: csv
     media_type: text/csv
     byte_size: 2214

@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-27T03:49:49Z",
+  "checked_at": "2026-12-28T17:29:18Z",
   "concept_id": "crosswalks/codigos-dpa-20101-a-020101",
   "distributions": [
     {
@@ -13,7 +13,7 @@
             "status": "pass"
           }
         ],
-        "profiled_at": "2026-12-27T03:49:49Z",
+        "profiled_at": "2026-12-28T17:29:18Z",
         "row_count": 9
       },
       "target_ref": "crosswalks/codigos-dpa-20101-a-020101.csv",

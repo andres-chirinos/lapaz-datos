@@ -9,11 +9,11 @@ bo-mortalidad,"Mortalidad Municipal SERECÍ, SNIS y COVID-19",sociedatos/bo-mort
 portales-mp,"Delitos, Violencia y Robos — Fiscalía (MP)",andres-chirinos/portales.mp.gob.bo,Seguridad,ingestado,municipal,37999,2025,,https://github.com/andres-chirinos/portales.mp.gob.bo
 obs-organo-judicial,"Feminicidios, Directorio de Atención y Ley 348",andres-chirinos/obs-organo-judicial,Seguridad,ingestado,municipal,304,2013-2026,,https://github.com/andres-chirinos/obs-organo-judicial
 obscd,Observatorio Boliviano de Seguridad Ciudadana,andres-chirinos/obscd,Seguridad,ingestado,municipal,5474,2019-2025,,https://github.com/andres-chirinos/obscd
-inmobiliaria-bo,Mercado Inmobiliario de La Paz,andres-chirinos/inmobiliaria-bo,Vivienda,ingestado,municipal,2390,2026,,https://github.com/andres-chirinos/inmobiliaria-bo
+inmobiliaria-bo,Mercado Inmobiliario de La Paz,andres-chirinos/inmobiliaria-bo,Vivienda,ingestado,municipal,2369,2026,,https://github.com/andres-chirinos/inmobiliaria-bo
 seprec-data,Registro de Comercio y Empresas Formales (SEPREC),andres-chirinos/seprec-data,Economía,ingestado,municipal,2589,2025-2026,,https://github.com/andres-chirinos/seprec-data
 cartera-creditos,Cartera de Créditos Municipal (ASFI),mauforonda/cartera_de_creditos_en_bolivia,Economía,ingestado,municipal,6140,2012-2021,,https://github.com/mauforonda/cartera_de_creditos_en_bolivia
 asfidigital,Puntos de Atención Financiera (ASFI),andres-chirinos/asfidigital.asfi.gob.bo,Economía,ingestado,municipal,1416,2022-2026,,https://github.com/andres-chirinos/asfidigital.asfi.gob.bo
-bo-combustible,Estaciones de Servicio y Abastecimiento (ANH),andres-chirinos/bo-combustible,Energía,ingestado,municipal,1472,2025-2026,,https://github.com/andres-chirinos/bo-combustible
+bo-combustible,Estaciones de Servicio y Abastecimiento (ANH),andres-chirinos/bo-combustible,Energía,ingestado,municipal,64,2025-2026,,https://github.com/andres-chirinos/bo-combustible
 gtfs-teleferico,Red de Transporte por Cable Mi Teleférico,andres-chirinos/gtfs,Movilidad,ingestado,municipal,19,2025-2026,,https://github.com/andres-chirinos/gtfs
 tramites-bo,Catálogo de Trámites Municipales (GAMLP),datosbolivia/tramites-bo,Gestión,ingestado,municipal,76,2025-2026,,https://github.com/datosbolivia/tramites-bo
 ciencia,Instituciones Científicas y Producción Académica,andres-chirinos/ciencia,Educación,ingestado,municipal,15,2025-2026,,https://github.com/andres-chirinos/ciencia

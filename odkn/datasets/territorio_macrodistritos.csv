@@ -1,10 +1,10 @@
 macrodistrito_codigo,macrodistrito_nombre,tipo,superficie_ha,superficie_ha_raw,num_distritos,poblacion_reciente,robos_2025,empresas_seprec,puntos_financieros_asfi,estaciones_combustible,estaciones_teleferico,oficinas_justicia,ofertas_inmobiliarias,precio_m2_venta_usd_mediana,estaciones_aire
-1,Cotahuma,Urbano,1769.63,1770.0,4,194370,596,506,242,4,4,3,219,1032.27,0
-2,Max Paredes,Urbano,1293.14,1293.0,4,206865,395,341,147,1,2,1,29,876.92,0
-3,Periférica,Urbano,1717.54,1717.54,3,199467,464,203,123,8,2,2,65,867.35,0
-4,San Antonio,Urbano,1225.14,1225.0,4,146443,197,122,79,2,1,1,74,613.54,0
-5,Sur,Urbano,4784.77,2305.0,3,160116,430,680,371,8,4,1,1560,979.17,2
-6,Mallasa,Urbano,3903.65,3904.0,1,8238,15,14,13,2,0,0,116,800.0,0
-7,Centro,Urbano,480.87,481.0,2,80645,1289,680,440,5,6,2,300,1107.88,1
-8,Hampaturi,Rural,46332.56,46333.0,1,5042,6,3,0,0,0,0,26,203.33,0
+1,Cotahuma,Urbano,1769.63,1770.0,4,194370,596,506,242,4,4,3,216,1034.01,0
+2,Max Paredes,Urbano,1293.14,1293.0,4,206865,395,341,147,1,2,1,30,908.13,0
+3,Periférica,Urbano,1717.54,1717.54,3,199467,464,203,123,8,2,2,63,875.0,0
+4,San Antonio,Urbano,1225.14,1225.0,4,146443,197,122,79,2,1,1,76,597.44,0
+5,Sur,Urbano,4784.77,2305.0,3,160116,430,680,371,8,4,1,1552,981.77,2
+6,Mallasa,Urbano,3903.65,3904.0,1,8238,15,14,13,2,0,0,110,800.0,0
+7,Centro,Urbano,480.87,481.0,2,80645,1289,680,440,5,6,2,294,1106.03,1
+8,Hampaturi,Rural,46332.56,46333.0,1,5042,6,3,0,0,0,0,27,203.33,0
 9,Zongo,Rural,241612.65,241613.0,1,3440,3,0,1,1,0,0,1,,0

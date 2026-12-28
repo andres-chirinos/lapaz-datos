@@ -1,8 +1,13 @@
 {
-  "generated_at": "2026-12-27T03:49:49Z",
+  "generated_at": "2026-12-28T17:29:18Z",
   "municipio_codigo": "020101",
   "municipio_nombre": "Nuestra Señora de La Paz",
-  "preserved_from_snapshot": [],
+  "preserved_from_snapshot": [
+    {
+      "component": "federated:asfidigital",
+      "error": "Client error '404 Not Found' for url 'https://raw.githubusercontent.com/andres-chirinos/asfidigital.asfi.gob.bo/main/data/puntosAtencion_busqueda_completo.csv'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/404"
+    }
+  ],
   "gamlp": {
     "editions_discovered": {
       "2": 60,
@@ -240,9 +245,11 @@
   },
   "federated": {
     "sources_attempted": 21,
-    "indicator_rows_emitted": 1192,
+    "indicator_rows_emitted": 1191,
     "dpa_20101_padded_total": 58089,
-    "errors": [],
+    "errors": [
+      "asfidigital: Client error '404 Not Found' for url 'https://raw.githubusercontent.com/andres-chirinos/asfidigital.asfi.gob.bo/main/data/puntosAtencion_busqueda_completo.csv'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/404"
+    ],
     "source_status": {
       "ine-dpa": {
         "status": "ok",
@@ -298,10 +305,10 @@
       },
       "inmobiliaria-bo": {
         "status": "ok",
-        "indicator_rows": 47,
-        "registros_lapaz": 2390,
-        "listings_pip_lapaz": 2390,
-        "non_usd_m2_excluded_from_usd_median": 186
+        "indicator_rows": 46,
+        "registros_lapaz": 2369,
+        "listings_pip_lapaz": 2369,
+        "non_usd_m2_excluded_from_usd_median": 180
       },
       "seprec-data": {
         "status": "ok",
@@ -318,18 +325,17 @@
         "raw_lapaz_rows": 6140
       },
       "asfidigital": {
-        "status": "ok",
-        "indicator_rows": 16,
-        "registros_lapaz": 1416,
-        "paf_pip_lapaz": 1416
+        "status": "kept_previous_snapshot",
+        "carried_rows": 16,
+        "error": "Client error '404 Not Found' for url 'https://raw.githubusercontent.com/andres-chirinos/asfidigital.asfi.gob.bo/main/data/puntosAtencion_busqueda_completo.csv'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/404"
       },
       "bo-combustible": {
         "status": "ok",
         "indicator_rows": 13,
-        "registros_lapaz": 1472,
-        "latest_file": "202651.csv",
+        "registros_lapaz": 64,
+        "latest_file": "202652.csv",
         "stations_pip": 31,
-        "abast_rows_pip": 1472
+        "abast_rows_pip": 64
       },
       "gtfs-teleferico": {
         "status": "ok",

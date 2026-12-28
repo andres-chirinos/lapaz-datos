@@ -1,7 +1,7 @@
 ---
 type: Dataset
 title: Indicadores Federados del Ecosistema datos-bo para Nuestra Señora de La Paz (020101)
-description: Indicadores estadísticos integrados desde 21 de 21 fuentes públicas evaluadas del ecosistema datos-bo y repositorios hermanos para el Municipio de La Paz (020101) con etiquetado explícito de contexto departamental.
+description: Indicadores estadísticos integrados desde 20 de 21 fuentes públicas evaluadas del ecosistema datos-bo y repositorios hermanos para el Municipio de La Paz (020101) con etiquetado explícito de contexto departamental.
 resource: /datasets/federado_indicadores.csv
 tags:
 - dataset
@@ -14,7 +14,7 @@ status: draft
 sources:
 - id: csv-local
   resource: /datasets/federado_indicadores.csv
-  title: Instantánea CSV normalizada (1192 filas, UTF-8 sin BOM, LF)
+  title: Instantánea CSV normalizada (1191 filas, UTF-8 sin BOM, LF)
 - id: dp-datasets
   resource: /datasets/datapackage.yaml
   title: Data Package Frictionless v2 de datasets de La Paz Datos
@@ -23,7 +23,7 @@ sources:
   title: Contrato ODCS v3.2.0 de indicadores-federados-020101
 generated:
   by: lapaz-datos/build-odkn
-  at: '2026-12-27T03:49:49Z'
+  at: '2026-12-28T17:29:18Z'
 x-odkn:
   coverage:
     temporal:
@@ -46,13 +46,13 @@ x-odkn:
     format: csv
   - standard: odcs/3.2
     path: /datasets/indicadores-federados-020101.odcs.yaml
-    sha256: ad684be003812bac054b8f7a2f968821dcf260420511e5da49a59586d65e28bc
+    sha256: b7d6e70afebe0a6c2ac5f6f1ff9d022043587f8d9b593cf7988f4119eb58f567
   distributions:
   - path: /datasets/federado_indicadores.csv
-    sha256: 734a684ec98e06a18c9c7d5b35746aff68a3e7548b5b2a731fc6f31ed9f98192
+    sha256: 3db6a23fcd416fe4d81c1df6111642fdab11b2ccc3abbc4ad254fb07628890a7
     format: csv
     media_type: text/csv
-    byte_size: 409685
+    byte_size: 409857
   - ref: https://raw.githubusercontent.com/andres-chirinos/lapaz-datos/main/data/normalized/federado_indicadores.parquet
     format: parquet
     media_type: application/vnd.apache.parquet
@@ -107,6 +107,6 @@ El esquema físico y las reglas de frescura se declaran en `datapackage.yaml`, `
 - [Computación de Separación Municipal vs Departamental](../computations/separacion-municipal-vs-departamental.md)
 - [Índice de Variables](../variables/index.md)
 
-[^csv-local]: Archivo CSV local normalizado (`datasets/federado_indicadores.csv`, `1192` filas).
+[^csv-local]: Archivo CSV local normalizado (`datasets/federado_indicadores.csv`, `1191` filas).
 [^dp-datasets]: Descriptor Frictionless v2 (`datasets/datapackage.yaml`).
 [^contrato-odcs]: Contrato ODCS v3.2.0 con SLA de frescura (`datasets/indicadores-federados-020101.odcs.yaml`).

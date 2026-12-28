@@ -20,7 +20,7 @@ sources:
   title: Data Package Frictionless v2 de clasificaciones
 generated:
   by: lapaz-datos/build-odkn
-  at: '2026-12-27T03:49:49Z'
+  at: '2026-12-28T17:29:18Z'
 x-odkn:
   metadata:
   - standard: datapackage/2.0
@@ -33,10 +33,10 @@ x-odkn:
     format: csv
   distributions:
   - path: /classifications/fuentes-ecosistema.csv
-    sha256: c673fec552b84013198828453446dbbf4b119509f41488631cd173b816392971
+    sha256: a1137cb6f238e69377074c9b7039788a47c776a3f7cb80a72fe32b46d80325b0
     format: csv
     media_type: text/csv
-    byte_size: 7170
+    byte_size: 7168
   lineage:
   - relation: prov:wasDerivedFrom
     path: /datasets/catalogo-fuentes-ecosistema.md

@@ -20,7 +20,7 @@ sources:
   title: Data Package Frictionless v2 de correspondencias XKOS
 generated:
   by: lapaz-datos/build-odkn
-  at: '2026-12-27T03:49:49Z'
+  at: '2026-12-28T17:29:18Z'
 x-odkn:
   metadata:
   - standard: datapackage/2.0

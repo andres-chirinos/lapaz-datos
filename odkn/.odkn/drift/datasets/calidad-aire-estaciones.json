@@ -1,11 +1,11 @@
 {
-  "checked_at": "2026-12-27T03:49:49Z",
+  "checked_at": "2026-12-28T17:29:18Z",
   "concept_id": "datasets/calidad-aire-estaciones",
   "distributions": [
     {
       "observed_profile": {
         "byte_size": 545,
-        "profiled_at": "2026-12-27T03:49:49Z",
+        "profiled_at": "2026-12-28T17:29:18Z",
         "row_count": 3
       },
       "target_ref": "datasets/calidad_aire_estaciones.csv",
