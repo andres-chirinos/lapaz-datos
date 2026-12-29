@@ -254,10 +254,11 @@ function readOdknLicense() {
   return m ? m[1].trim() : 'CC-BY-4.0';
 }
 
-function writeJson(relPath, payload) {
+function writeJson(relPath, payload, { compact = false } = {}) {
   const target = path.join(OUT_DIR, relPath);
   fs.mkdirSync(path.dirname(target), { recursive: true });
-  fs.writeFileSync(target, `${JSON.stringify(payload, null, 2)}\n`, 'utf8');
+  const serialized = compact ? JSON.stringify(payload) : JSON.stringify(payload, null, 2);
+  fs.writeFileSync(target, `${serialized}\n`, 'utf8');
 }
 
 function scanObjectForLeaks(obj, label, violations = [], currentPath = '') {
@@ -447,14 +448,18 @@ function main() {
     meta.filasNacionales = sRows.filter((r) => r.nivelTipo === 'nacional').length;
   }
 
-  // Write per-category GAMLP slices (cat-1..cat-9.json)
+  // Write minified per-category GAMLP slices (cat-1..cat-9.json)
   for (let catId = 1; catId <= 9; catId += 1) {
     const rows = obsByCat.get(catId) || [];
-    writeJson(`gamlp/cat-${catId}.json`, {
-      categoriaId: catId,
-      categoriaNombre: CATEGORIA_GAMLP[catId].nombre,
-      observaciones: rows,
-    });
+    writeJson(
+      `gamlp/cat-${catId}.json`,
+      {
+        categoriaId: catId,
+        categoriaNombre: CATEGORIA_GAMLP[catId].nombre,
+        observaciones: rows,
+      },
+      { compact: true },
+    );
   }
 
   // Pre-aggregate annual summary for all 60 GAMLP series (excluding national rows on mixed series & respecting unit consistency)

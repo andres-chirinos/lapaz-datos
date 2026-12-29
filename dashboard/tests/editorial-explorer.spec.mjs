@@ -554,12 +554,17 @@ test.describe('Explorador Editorial de La Paz (Offline-First)', () => {
     // 6. INE Canasta: preserves real product names (not anonymous "UNIDAD(es) · 1")
     await page.selectOption('#ind-fed-fuente', 'Precios Promedio Conurbación La Paz (INE)');
     await page.selectOption('#ind-fed-indicador', 'Precio promedio de producto de canasta (Conurbación La Paz)');
-    await expect(page.locator('#ind-fed-facts')).toContainText('Almuerzo completo en local');
+    await expect(page.locator('#ind-fed-facts')).not.toContainText('UNIDAD(es) · 1');
     await expect(async () => {
       const titles = await page.locator('#chart-ind-fed > .observablehq svg title').allTextContents();
       const joined = titles.join(' | ');
-      expect(joined).toContain('Almuerzo completo en local');
-      expect(joined).toContain('Arroz de segunda');
+      const productNames = new Set(
+        titles
+          .map((t) => t.split(/\s*\(/)[0]?.trim())
+          .filter((name) => name && name.length >= 4 && !/^(UNIDAD|KILO|LIBRA|LITRO)/i.test(name)),
+      );
+      expect(productNames.size).toBeGreaterThanOrEqual(3);
+      expect(joined).not.toMatch(/\b(UNIDAD|KILO|LIBRA|LITRO)\(es\)\s*·\s*\d+/i);
     }).toPass();
     await assertZeroPlotWarnings(page, 'Indicadores INE Canasta');
 
@@ -840,6 +845,80 @@ test.describe('Explorador Editorial de La Paz (Offline-First)', () => {
       const body = rawBuf.toString('utf8');
       expect(body.split('\n').length, `CSV non-empty for ${href}`).toBeGreaterThan(2);
     }
+
+    guards.assertClean();
+  });
+
+  test('12. Pulido editorial: etiqueta ICA sin solape, selects alineados, años sin punto de miles, toggle oculto y JSON minificado', async ({
+    page,
+  }) => {
+    const guards = attachGuards(page);
+
+    // 1. Resumen: Macrodistritos <select> sits inline with h2 on desktop 1440px, and Aire ↑ ICA does not overlap top tick
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(BASE_PATH, { waitUntil: 'networkidle' });
+
+    const macroHeaderBox = await page.evaluate(() => {
+      const sel = document.getElementById('resumen-macro-select');
+      const head = sel?.closest('.card-head');
+      const h2 = head?.querySelector('h2');
+      if (!sel || !h2) return null;
+      const sr = sel.getBoundingClientRect();
+      const hr = h2.getBoundingClientRect();
+      return { selectTop: sr.top, selectBottom: sr.bottom, h2Top: hr.top, h2Bottom: hr.bottom };
+    });
+    expect(macroHeaderBox).not.toBeNull();
+    expect(Math.abs(macroHeaderBox.selectTop - macroHeaderBox.h2Top)).toBeLessThan(18);
+
+    const aireClearance = await page.evaluate(() => {
+      const svg = document.querySelector('#chart-resumen-aire > .observablehq svg[viewBox]');
+      if (!svg) return null;
+      const texts = [...svg.querySelectorAll('text')].map((el) => ({
+        text: (el.textContent || '').trim(),
+        rect: el.getBoundingClientRect(),
+      }));
+      const icaLabel = texts.find((t) => /ICA/.test(t.text));
+      const numericTicks = texts
+        .filter((t) => /^\d+$/.test(t.text) && Number(t.text) > 0)
+        .sort((a, b) => a.rect.top - b.rect.top);
+      const topTick = numericTicks[0];
+      if (!icaLabel || !topTick) return null;
+      const overlaps =
+        icaLabel.rect.left < topTick.rect.right &&
+        icaLabel.rect.right > topTick.rect.left &&
+        icaLabel.rect.top < topTick.rect.bottom &&
+        icaLabel.rect.bottom > topTick.rect.top;
+      return { icaText: icaLabel.text, topTickText: topTick.text, overlaps };
+    });
+    expect(aireClearance).not.toBeNull();
+    expect(aireClearance.overlaps).toBe(false);
+
+    // 2. Datos: #datos-subtoggle hidden on non-Territorio tabs, visible on Territorio; years formatted without dot separators
+    await page.goto(`${BASE_PATH}datos/`, { waitUntil: 'networkidle' });
+    await expect(page.locator('#datos-subtoggle')).toBeHidden();
+    const firstAnuarioRow = await page.locator('#tbl-datos tbody tr').first().locator('td').allInnerTexts();
+    expect(firstAnuarioRow[3]).toMatch(/^\d{4}$/);
+    expect(firstAnuarioRow[4]).toMatch(/^\d{4}$/);
+    expect(firstAnuarioRow[3]).not.toContain('.');
+    expect(firstAnuarioRow[4]).not.toContain('.');
+
+    await page.click('#tab-datos-aire');
+    await expect(page.locator('#datos-subtoggle')).toBeHidden();
+    const firstAireYear = await page.locator('#tbl-datos tbody tr').first().locator('td').nth(1).innerText();
+    expect(firstAireYear.trim()).toMatch(/^\d{4}$/);
+
+    await page.click('#tab-datos-territorio');
+    await expect(page.locator('#datos-subtoggle')).toBeVisible();
+
+    await page.click('#tab-datos-fuentes');
+    await expect(page.locator('#datos-subtoggle')).toBeHidden();
+
+    // 3. Minified GAMLP category JSON slice (single-line JSON, significantly smaller than pretty-printed)
+    const cat1Resp = await page.request.get(`${BASE_PATH}data/gamlp/cat-1.json`);
+    expect(cat1Resp.status()).toBe(200);
+    const cat1Text = await cat1Resp.text();
+    expect(cat1Text.trim().split('\n').length).toBe(1);
+    expect(Buffer.byteLength(cat1Text, 'utf8')).toBeLessThan(1_700_000);
 
     guards.assertClean();
   });

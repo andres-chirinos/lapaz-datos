@@ -563,7 +563,7 @@ async function initIndicadores() {
     return Plot.plot({
       width,
       height: Math.max(160, topBars.length * 26 + 34),
-      marginLeft: compact ? 104 : isMixedScope ? 148 : 126,
+      marginLeft: compact ? 116 : isMixedScope ? 168 : 158,
       marginRight: 44,
       marginTop: 4,
       marginBottom: 24,
@@ -573,7 +573,7 @@ async function initIndicadores() {
         type: 'band',
         domain: domainLabels,
         label: null,
-        tickFormat: (d) => truncateLabel(d, compact ? 14 : isMixedScope ? 24 : 20),
+        tickFormat: (d) => truncateLabel(d, compact ? 16 : isMixedScope ? 28 : 26),
       },
       marks,
     });

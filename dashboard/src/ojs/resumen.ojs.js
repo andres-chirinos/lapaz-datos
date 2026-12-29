@@ -244,9 +244,9 @@ async function initResumen() {
     return Plot.plot({
       width,
       height: compact ? 250 : 275,
-      marginLeft: 42,
+      marginLeft: 46,
       marginRight: 16,
-      marginTop: 12,
+      marginTop: 28,
       marginBottom: 32,
       style: PLOT_STYLE,
       x: {
