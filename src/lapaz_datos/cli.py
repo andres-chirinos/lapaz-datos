@@ -33,7 +33,7 @@ def main() -> None:
 )
 @click.option(
     "--only",
-    type=click.Choice(["all", "gamlp", "geo", "federated"], case_sensitive=False),
+    type=click.Choice(["all", "gamlp", "geo", "federated", "catalogo", "dataton"], case_sensitive=False),
     default="all",
     show_default=True,
     help="Subconjunto de extractores a ejecutar.",
@@ -45,11 +45,25 @@ def main() -> None:
     show_default=True,
     help="Directorio raíz de salida para instantáneas normalizadas.",
 )
+@click.option(
+    "--catalogo-repo",
+    type=click.Path(exists=True, file_okay=False, dir_okay=True, path_type=Path),
+    default=None,
+    help="Ruta opcional a un clon local de andres-chirinos/catalogo-lapaz.",
+)
+@click.option(
+    "--dataton-repo",
+    type=click.Path(exists=True, file_okay=False, dir_okay=True, path_type=Path),
+    default=None,
+    help="Ruta opcional a un clon local de dataton-lapaz-2026-punto-cero.",
+)
 def refresh_cmd(
     polite_delay: float,
     keep_snapshot_on_error: bool,
     only: str,
     data_dir: Path,
+    catalogo_repo: Path | None,
+    dataton_repo: Path | None,
 ) -> None:
     """Actualiza las instantáneas normalizadas, geometrías, manifiesto y reporte."""
     try:
@@ -58,6 +72,8 @@ def refresh_cmd(
             polite_delay=polite_delay,
             keep_snapshot_on_error=keep_snapshot_on_error,
             only=only.lower(),
+            catalogo_repo=catalogo_repo,
+            dataton_repo=dataton_repo,
         )
     except Exception as exc:
         click.echo(f"Error durante la actualización: {exc}", err=True)
