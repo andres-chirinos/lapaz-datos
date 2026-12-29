@@ -178,13 +178,130 @@ export const TERRITORIO_METRICS = Object.freeze([
   { id: 'oficinasJusticia', label: 'Oficinas de atención y justicia', unit: 'oficinas', decimals: 0, palette: 'navy', scope: 'ambos' },
   { id: 'desayunoEscolar2024', label: 'Estudiantes desayuno escolar (2024)', unit: 'estudiantes', decimals: 0, palette: 'navy', scope: 'macrodistritos' },
   { id: 'luminariasNuevas2024', label: 'Luminarias nuevas instaladas (2024)', unit: 'luminarias', decimals: 0, palette: 'navy', scope: 'macrodistritos' },
+  { id: 'estudiantes2024', label: 'Estudiantes inscritos (2024)', unit: 'estudiantes', decimals: 0, palette: 'navy', scope: 'ambos' },
+  { id: 'unidadesEducativas', label: 'Unidades educativas (2024)', unit: 'escuelas', decimals: 0, palette: 'navy', scope: 'ambos' },
+  { id: 'ueInternetPct', label: 'Unidades con internet (%)', unit: '%', decimals: 1, palette: 'navy', scope: 'ambos' },
+  { id: 'ueLaboratorioPct', label: 'Unidades con laboratorio (%)', unit: '%', decimals: 1, palette: 'navy', scope: 'ambos' },
 ]);
+
+export const TIPO_DESAFIO_LABELS = Object.freeze({
+  SMART: 'Inteligente',
+  ESTRUCTURAL: 'Estructural',
+  SOSTENIBLE: 'Sostenible',
+  FICHA_D5: 'Fichas de educación',
+});
+
+export const DESAFIOS_U4SSC = Object.freeze({
+  D1: {
+    id: 'D1',
+    slug: 'base-digital',
+    tituloCorto: 'Digital',
+    titulo: 'La base digital de una ciudad que funciona',
+    tipo: 'Inteligente',
+    responsable: 'SMCI, por medio de la DICI y la UITD, con la UIIEM',
+  },
+  D2: {
+    id: 'D2',
+    slug: 'servicios-urbanos',
+    tituloCorto: 'Servicios',
+    titulo: 'Servicios urbanos inteligentes para una ciudad que aprende',
+    tipo: 'Inteligente',
+    responsable: 'Otras secretarías municipales y empresas de servicios (participación planificada para 2027)',
+  },
+  D3: {
+    id: 'D3',
+    slug: 'oportunidades-bienestar',
+    tituloCorto: 'Bienestar',
+    titulo: 'La estructura profunda de una ciudad de oportunidades y bienestar',
+    tipo: 'Estructural',
+    responsable: 'Otras secretarías municipales y entidades nacionales (participación planificada para 2027)',
+  },
+  D4: {
+    id: 'D4',
+    slug: 'sostenibilidad-resiliencia',
+    tituloCorto: 'Sostenibilidad',
+    titulo: 'Sostenibilidad para una ciudad que respira, se mueve y resiste',
+    tipo: 'Sostenible',
+    responsable: 'Otras secretarías municipales, empresas de servicios y entidades nacionales (participación planificada para 2027)',
+  },
+  D5: {
+    id: 'D5',
+    slug: 'educacion-urbana',
+    tituloCorto: 'Educación',
+    titulo: 'Educación urbana para una ciudad que aprende',
+    tipo: 'Fichas de educación',
+    responsable: 'Dirección de Educación y Desarrollo Humano (DEDH), punto focal',
+  },
+});
+
+export const CAPITULOS_SIT = Object.freeze({
+  1: { id: 1, nombre: 'Aspectos generales', corta: 'Generales' },
+  2: { id: 2, nombre: 'Información general', corta: 'Información' },
+  3: { id: 3, nombre: 'Grandes cifras', corta: 'Cifras' },
+  4: { id: 4, nombre: 'Anexos', corta: 'Anexos' },
+});
+
+export const NIVELES_PREPARACION = Object.freeze([
+  { nivel: 0, nombre: 'Desconocido', revisionHumana: false },
+  { nivel: 1, nombre: 'Identificado', revisionHumana: false },
+  { nivel: 2, nombre: 'Documentado', revisionHumana: false },
+  { nivel: 3, nombre: 'Depurado', revisionHumana: false },
+  { nivel: 4, nombre: 'Conectable', revisionHumana: false },
+  { nivel: 5, nombre: 'Reutilizable', revisionHumana: false },
+  { nivel: 6, nombre: 'Accionable', revisionHumana: true },
+  { nivel: 7, nombre: 'Listo para Ciudad Inteligente', revisionHumana: true },
+]);
+
+export const ESTADO_COBERTURA_LABELS = Object.freeze({
+  con_datos: 'Con datos',
+  fuente_candidata: 'Fuente candidata',
+  brecha: 'Brecha',
+  'con-datos': 'Con datos',
+  'fuente-candidata': 'Fuente candidata',
+});
+
+export const DIMENSIONES_CALIDAD = Object.freeze([
+  { id: 'completitud', nombre: 'Completitud' },
+  { id: 'validez', nombre: 'Validez' },
+  { id: 'unicidad', nombre: 'Unicidad' },
+  { id: 'consistencia', nombre: 'Consistencia' },
+  { id: 'territorialidad', nombre: 'Territorialidad' },
+  { id: 'documentacion', nombre: 'Documentación' },
+  { id: 'trazabilidad', nombre: 'Trazabilidad' },
+  { id: 'accesibilidad', nombre: 'Accesibilidad' },
+]);
+
+export function formatTipoDesafio(raw) {
+  const key = String(raw ?? '').trim().toUpperCase();
+  return TIPO_DESAFIO_LABELS[key] || String(raw ?? '').trim() || 'General';
+}
+
+export function formatEstadoCobertura(raw) {
+  const key = String(raw ?? '').trim().toLowerCase();
+  return ESTADO_COBERTURA_LABELS[key] || 'Brecha';
+}
+
+export function toKebabEstadoCobertura(raw) {
+  const key = String(raw ?? '').trim().toLowerCase();
+  if (key === 'con_datos' || key === 'con-datos') return 'con-datos';
+  if (key === 'fuente_candidata' || key === 'fuente-candidata') return 'fuente-candidata';
+  return 'brecha';
+}
+
+export function formatNivelPreparacion(nivel) {
+  const n = Number(nivel);
+  const entry = NIVELES_PREPARACION.find((item) => item.nivel === n);
+  return entry ? entry.nombre : 'Desconocido';
+}
 
 export const COLUMN_LABELS = Object.freeze({
   codigoTabla: 'Código',
+  cdrId: 'Cuadro',
   titulo: 'Serie',
   categoriaNombre: 'Categoría',
+  capituloNombre: 'Capítulo',
   fuenteNombre: 'Fuente',
+  fuente: 'Fuente',
   nivelLabel: 'Ámbito',
   anioMin: 'Desde',
   anioMax: 'Hasta',
@@ -206,6 +323,10 @@ export const COLUMN_LABELS = Object.freeze({
   empresas: 'Empresas',
   puntosFinancieros: 'Puntos ASFI',
   precioM2Usd: 'Precio (USD/m²)',
+  unidadesEducativas: 'Unidades educativas',
+  estudiantes2024: 'Estudiantes (2024)',
+  ueInternetPct: 'Internet (%)',
+  ueLaboratorioPct: 'Laboratorio (%)',
   estacion: 'Estación',
   mesNombre: 'Mes',
   icaPromedio: 'ICA promedio',
@@ -218,6 +339,24 @@ export const COLUMN_LABELS = Object.freeze({
   cobertura: 'Cobertura',
   detalle: 'Detalle',
   enlace: 'Enlace',
+  desafioCorto: 'Desafío',
+  categoria: 'Categoría',
+  nivelAntes: 'Antes',
+  nivelActual: 'Actual',
+  fuenteResumen: 'Respaldo',
+  brecha: 'Brecha',
+  codigoSie: 'Código SIE',
+  propiedad: 'Propiedad',
+  zona: 'Zona',
+  turno: 'Turno',
+  niveles: 'Niveles',
+  totalEstudiantes: 'Estudiantes',
+  aulas: 'Aulas',
+  tieneInternet: 'Internet',
+  tieneLaboratorio: 'Laboratorio',
+  computadorasFuncionando: 'Equipos activos',
+  accesoSillaRuedas: 'Accesibilidad',
+  tieneDatos: 'Con serie',
 });
 
 export const DOWNLOAD_MANIFEST = Object.freeze([
@@ -284,5 +423,53 @@ export const DOWNLOAD_MANIFEST = Object.freeze([
     titulo: 'Catálogo de fuentes públicas',
     descripcion: 'Registro completo de las fuentes auditadas (disponibles y referencia externa).',
     tab: 'fuentes',
+  },
+  {
+    id: 'catalogo-sit-indice',
+    sourceFile: 'catalogo_sit_indice.csv',
+    downloadFile: 'catalogo-sit-indice.csv',
+    titulo: 'Catálogo unificado municipal (GAMLP)',
+    descripcion: 'Índice consolidado de cuadros estadísticos del municipio y el Anuario GAMLP.',
+    tab: 'catalogo',
+  },
+  {
+    id: 'catalogo-sit-observaciones',
+    sourceFile: 'catalogo_sit_observaciones.csv',
+    downloadFile: 'catalogo-sit-observaciones.csv',
+    titulo: 'Observaciones del catálogo municipal (GAMLP)',
+    descripcion: 'Registros históricos normalizados de los cuadros estadísticos municipales.',
+    tab: 'catalogo',
+  },
+  {
+    id: 'dataton-metas-u4ssc',
+    sourceFile: 'dataton_metas_u4ssc.csv',
+    downloadFile: 'dataton-metas-u4ssc.csv',
+    titulo: 'Matriz de metas de ciudad sostenible',
+    descripcion: 'Seguimiento de indicadores de ciudad sostenible y fichas de educación por desafío.',
+    tab: 'metas',
+  },
+  {
+    id: 'dataton-desafios-scorecard',
+    sourceFile: 'dataton_desafios_scorecard.csv',
+    downloadFile: 'dataton-desafios-scorecard.csv',
+    titulo: 'Evaluación por desafío urbano',
+    descripcion: 'Puntajes reproducibles en ocho dimensiones de calidad y nivel de preparación.',
+    tab: 'metas',
+  },
+  {
+    id: 'dataton-base-digital',
+    sourceFile: 'dataton_base_digital.csv',
+    downloadFile: 'dataton-base-digital.csv',
+    titulo: 'Base digital y conectividad',
+    descripcion: 'Series de telefonía fija, fibra óptica, kioscos, trámites digitales y Censo 2012.',
+    tab: 'indicadores',
+  },
+  {
+    id: 'dataton-educacion-urbana',
+    sourceFile: 'dataton_educacion_urbana.csv',
+    downloadFile: 'dataton-educacion-urbana.csv',
+    titulo: 'Educación urbana e infraestructura (2024)',
+    descripcion: 'Directorio municipal de unidades educativas, matrícula y equipamiento escolar.',
+    tab: 'educacion',
   },
 ]);

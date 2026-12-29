@@ -14,15 +14,23 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  CAPITULOS_SIT,
   CATEGORIA_GAMLP,
+  DESAFIOS_U4SSC,
+  DIMENSIONES_CALIDAD,
   DOWNLOAD_MANIFEST,
   MESES_ES,
+  NIVELES_PREPARACION,
   formatCategoriaValor,
   formatDimension,
   formatEstadoAnio,
+  formatEstadoCobertura,
   formatEstadoFuente,
+  formatNivelPreparacion,
   formatNivelTerritorial,
   formatPeriodo,
+  formatTipoDesafio,
+  toKebabEstadoCobertura,
 } from '../src/data/catalog.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -36,7 +44,10 @@ const OUT_DIR = path.join(DASHBOARD_DIR, 'public', 'data');
 const FORBIDDEN_JARGON_RE =
   /\b(?:ODKN|OKF|ODCS|Plane\s*0|Drift|XKOS|Crosswalk|DuckDB|SQL|Tier\s*[12]|st\/v1|ine-dpa|1:0|SHA-?256|RFC[- ]?4180|cuarentena|datapackage|tableschema|parquet|openapi|MCP|fue_reparado|esquema_taxonomico|codigo_ine_[a-z0-9_]+|dab_[a-z0-9_]+)\b/i;
 const SNAKE_CASE_RE = /\b[a-z0-9]+_[a-z0-9_]+\b/gi;
-const HREF_ONLY_KEYS = new Set(['urlFuente', 'urlExterna', 'href']);
+const HREF_ONLY_KEYS = new Set(['urlFuente', 'urlExterna', 'href', 'portalUrl']);
+const PII_KEY_RE = /(?:email|correo|telefono|celular|ci_director|director|ci_numero|cedula|nombre_contacto)/i;
+const EMAIL_VALUE_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
+const CATALOGO_SLICE_MAX_BYTES = 500_000;
 
 const RATE_UNIT_RE = /(%|porcentaje|tasa|índice|indice|promedio|µg|ug\/m|mg\/m|bs\/persona|usd\/m|hab\/|por\s+100|años)/i;
 
@@ -178,6 +189,53 @@ function toKebabEstado(raw) {
   return 'ingestado';
 }
 
+function toBoolOrNull(raw) {
+  const s = String(raw ?? '').trim().toLowerCase();
+  if (s === 'true' || s === '1' || s === 'si' || s === 'sí') return true;
+  if (s === 'false' || s === '0' || s === 'no') return false;
+  return null;
+}
+
+function normalizeSearchText(raw) {
+  return String(raw ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function toKebabChartKind(raw) {
+  const key = String(raw ?? '').trim().toLowerCase();
+  return key.replace(/_/g, '-') || 'serie-temporal';
+}
+
+function toKebabGanador(raw) {
+  const key = String(raw ?? '').trim().toLowerCase();
+  if (key === 'solo_anuario' || key === 'solo-anuario') return 'solo-anuario';
+  if (key === 'solo_sit' || key === 'solo-sit') return 'solo-sit';
+  if (key === 'anuario') return 'anuario';
+  return 'sit';
+}
+
+function inferCapituloFromCodigo(codigoTabla) {
+  const first = String(codigoTabla ?? '').trim().charAt(0);
+  if (first === '1') return 1;
+  if (first === '2') return 2;
+  if (first === '4') return 4;
+  return 3;
+}
+
+function cleanWoodFloorParquet(str) {
+  // Normaliza únicamente la acepción arquitectónica de pisos de madera (RAE: «parqué»),
+  // sin tocar menciones técnicas como «.parquet» o «archivo parquet».
+  let s = str;
+  s = s.replace(/(machimbre\/)parquet\b/gi, '$1Parqué');
+  s = s.replace(/\bparquet(\s+de\s+madera|\s+moradillo)/gi, (_, rest) => `Parqué${rest}`);
+  s = s.replace(/\b(para\s+)parquet\b/gi, '$1parqué');
+  return s;
+}
+
 function cleanCodigoTabla(raw) {
   return String(raw ?? '').trim().replace(/\.csv$/i, '');
 }
@@ -190,8 +248,84 @@ function cleanTextForPublic(raw) {
   s = s.replace(/\bdab_anr_id=\d+\b/gi, 'edición oficial');
   s = s.replace(/\banr=\d+\b/gi, 'edición');
   s = s.replace(/\bine-dpa\b/gi, 'división político-administrativa INE');
+  s = cleanWoodFloorParquet(s);
   s = s.replace(/\b([a-z0-9]+)_([a-z0-9_]+)\b/gi, (m) => m.replace(/_/g, ' '));
   return s;
+}
+
+function cleanMetaText(raw) {
+  let s = cleanTextForPublic(raw);
+  if (!s) return '';
+  s = s.replace(/\.csv\b/gi, '');
+  s = s.replace(/\bgeodatos-censo-2024\b/gi, 'Censo 2024');
+  s = s.replace(/\btramites-bo\b/gi, 'catálogo oficial de trámites');
+  s = s.replace(/\bseprec-data\b/gi, 'SEPREC');
+  s = s.replace(/\bportales-mp\b/gi, 'Ministerio Público');
+  s = s.replace(/\belecciones-bolivia\b/gi, 'OEP');
+  s = s.replace(/\bt\s+taf>15\b/gi, 'tasa de alfabetismo 15+');
+  s = s.replace(/\bt_taf>15\b/gi, 'tasa de alfabetismo 15+');
+  s = s.replace(/\bCenso 2024 \(Censo 2024\)/g, 'Censo 2024');
+  s = s.replace(/\bSEPREC \(SEPREC, (\d{4})\)/g, 'SEPREC ($1)');
+  s = s.replace(/\bMinisterio Público \(Ministerio Público, (\d{4})\)/g, 'Ministerio Público ($1)');
+  s = s.replace(/\bOEP \/ OEP:/g, 'OEP:');
+  s = s.replace(/^(Candidato SIT \d+: )(.+)$/, (_, prefix, title) => `${prefix}${cleanSeriesTitle(title)}`);
+  s = s.replace(/\s+/g, ' ').trim();
+  return s;
+}
+
+function normalizeMetaLink(rawVista, rawParam) {
+  let vista = String(rawVista ?? '').trim();
+  let param = String(rawParam ?? '').trim();
+  if (!vista) return { enlaceVista: '', enlaceParametro: '' };
+
+  // Strip .csv from serie= references so deep links match codigoTabla
+  param = param.replace(/(serie=[^&]+)\.csv\b/gi, '$1');
+
+  if (vista === 'territorio') {
+    param = param.replace(/\bmetrica=empresasSeprec\b/g, 'metrica=empresas');
+    param = param.replace(/\bmetrica=precioM2Venta\b/g, 'metrica=precioM2Usd');
+  } else if (vista === 'datos') {
+    const sitMatch = /^paquete=sit&cuadro=(\d+)$/i.exec(param);
+    if (sitMatch) {
+      return {
+        enlaceVista: 'indicadores',
+        enlaceParametro: `catalogo=sit:${sitMatch[1]}`,
+      };
+    }
+    if (/^paquete=dataton&tabla=base_digital$/i.test(param)) {
+      return {
+        enlaceVista: 'datos',
+        enlaceParametro: 'tab=indicadores',
+      };
+    }
+    param = param.replace(/_/g, '-');
+  }
+  return { enlaceVista: vista, enlaceParametro: param };
+}
+
+function assertNoPiiInGeoJson(geojson, label) {
+  const features = Array.isArray(geojson?.features) ? geojson.features : [];
+  for (let i = 0; i < features.length; i += 1) {
+    const props = features[i]?.properties || {};
+    for (const [k, v] of Object.entries(props)) {
+      if (PII_KEY_RE.test(k)) {
+        throw new Error(`[sync-data] PII key detectada en ${label} feature[${i}]: "${k}"`);
+      }
+      if (typeof v === 'string' && EMAIL_VALUE_RE.test(v)) {
+        throw new Error(`[sync-data] Posible correo electrónico en ${label} feature[${i}].${k}`);
+      }
+    }
+  }
+}
+
+function assertCleanUtf8LfCsv(filePath, label) {
+  const buf = fs.readFileSync(filePath);
+  if (buf.length >= 3 && buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf) {
+    throw new Error(`[sync-data] CSV con BOM UTF-8 no permitido: ${label}`);
+  }
+  if (buf.includes(0x0d)) {
+    throw new Error(`[sync-data] CSV con saltos CRLF no permitido: ${label}`);
+  }
 }
 
 function cleanSeriesTitle(raw) {
@@ -222,6 +356,17 @@ function cleanSeriesTitle(raw) {
       ['ica', 'ICA'],
       ['siarh', 'SIARH'],
       ['snis', 'SNIS'],
+      ['senamhi', 'SENAMHI'],
+      ['agetic', 'AGETIC'],
+      ['emaverde', 'EMAVERDE'],
+      ['sedes', 'SEDES'],
+      ['dedh', 'DEDH'],
+      ['smci', 'SMCI'],
+      ['cpv', 'CPV'],
+      ['nbi', 'NBI'],
+      ['idh', 'IDH'],
+      ['tic', 'TIC'],
+      ['u4ssc', 'U4SSC'],
       ['ong', 'ONG'],
       ['asfi', 'ASFI'],
       ['anh', 'ANH'],
@@ -285,6 +430,10 @@ function scanObjectForLeaks(obj, label, violations = [], currentPath = '') {
   }
   if (typeof obj === 'object') {
     for (const [k, v] of Object.entries(obj)) {
+      SNAKE_CASE_RE.lastIndex = 0;
+      if (SNAKE_CASE_RE.test(k) && !/^\d+$/.test(k)) {
+        violations.push(`[${label}] ${currentPath ? `${currentPath}.${k}` : k}: snake_case key "${k}"`);
+      }
       scanObjectForLeaks(v, label, violations, currentPath ? `${currentPath}.${k}` : k);
     }
   }
@@ -298,7 +447,7 @@ function main() {
   );
   const license = readOdknLicense();
 
-  // Read all 8 normalized CSVs strictly read-only
+  // Read all 14 normalized CSVs strictly read-only
   const gamlpCatalogo = readCsvFile('gamlp_catalogo.csv');
   const gamlpObs = readCsvFile('gamlp_observaciones.csv');
   const macroRows = readCsvFile('territorio_macrodistritos.csv');
@@ -307,6 +456,13 @@ function main() {
   const aireMensual = readCsvFile('calidad_aire_mensual.csv');
   const federadoRows = readCsvFile('federado_indicadores.csv');
   const fuentesRows = readCsvFile('fuentes_catalogo.csv');
+  const sitIndiceRows = readCsvFile('catalogo_sit_indice.csv');
+  const sitObsRows = readCsvFile('catalogo_sit_observaciones.csv');
+  const metasRows = readCsvFile('dataton_metas_u4ssc.csv');
+  const desafiosRows = readCsvFile('dataton_desafios_scorecard.csv');
+  const baseDigitalRows = readCsvFile('dataton_base_digital.csv');
+  const educacionRows = readCsvFile('dataton_educacion_urbana.csv');
+
   const infraGeo = JSON.parse(fs.readFileSync(path.join(GEO_SRC_DIR, 'infraestructura_lapaz.geojson'), 'utf8'));
   const infraFeatures = Array.isArray(infraGeo?.features) ? infraGeo.features : [];
   const puntosCivicosTotal = infraFeatures.length;
@@ -315,30 +471,37 @@ function main() {
   ).length;
   const puntosJusticia = puntosCivicosTotal - puntosTeleferico;
 
+  const escuelasGeo = JSON.parse(fs.readFileSync(path.join(GEO_SRC_DIR, 'unidades_educativas.geojson'), 'utf8'));
+  assertNoPiiInGeoJson(escuelasGeo, 'unidades_educativas.geojson');
+  const escuelasGeoCount = Array.isArray(escuelasGeo?.features) ? escuelasGeo.features.length : 0;
+
   // Clean and recreate ONLY dashboard/public/data/
   fs.rmSync(OUT_DIR, { recursive: true, force: true });
   fs.mkdirSync(path.join(OUT_DIR, 'geo'), { recursive: true });
   fs.mkdirSync(path.join(OUT_DIR, 'descargas'), { recursive: true });
   fs.mkdirSync(path.join(OUT_DIR, 'gamlp'), { recursive: true });
+  fs.mkdirSync(path.join(OUT_DIR, 'catalogo'), { recursive: true });
 
-  // Copy 4 offline geo files verbatim
+  // Copy 5 offline geo files verbatim
   const geoFiles = [
     'macrodistritos.topojson',
     'distritos.topojson',
     'estaciones_aire.geojson',
     'infraestructura_lapaz.geojson',
+    'unidades_educativas.geojson',
   ];
   for (const gf of geoFiles) {
     fs.copyFileSync(path.join(GEO_SRC_DIR, gf), path.join(OUT_DIR, 'geo', gf));
   }
 
-  // Copy all full CSVs verbatim to descargas/ (metadata assembled dynamically once meta.totales is computed)
+  // Copy all 14 full CSVs verbatim to descargas/ and verify UTF-8 sin BOM + LF
   const manifestByPath = new Map(manifest.files.map((f) => [path.basename(f.path), f]));
   const descargaFileStats = new Map();
   for (const item of DOWNLOAD_MANIFEST) {
     const src = path.join(NORMALIZED_DIR, item.sourceFile);
     const dst = path.join(OUT_DIR, 'descargas', item.downloadFile);
     fs.copyFileSync(src, dst);
+    assertCleanUtf8LfCsv(dst, item.downloadFile);
     descargaFileStats.set(item.id, fs.statSync(dst).size);
   }
 
@@ -538,6 +701,10 @@ function main() {
         ofertasInmobiliarias: toInt(r.ofertas_inmobiliarias),
         precioM2Usd: toNumber(r.precio_m2_venta_usd_mediana),
         estacionesAire: toInt(r.estaciones_aire),
+        unidadesEducativas: toInt(r.unidades_educativas),
+        estudiantes2024: toInt(r.estudiantes_2024),
+        ueInternetPct: toNumber(r.ue_con_internet_pct),
+        ueLaboratorioPct: toNumber(r.ue_con_laboratorio_pct),
         desayunoEscolar2024: Math.round(macroBonus.desayunoEscolar2024.get(codigo) || 0),
         luminariasNuevas2024: Math.round(macroBonus.luminariasNuevas2024.get(codigo) || 0),
         asfaltosM22024: Math.round(macroBonus.asfaltosM22024.get(codigo) || 0),
@@ -564,6 +731,10 @@ function main() {
       ofertasInmobiliarias: toInt(r.ofertas_inmobiliarias),
       precioM2Usd: toNumber(r.precio_m2_venta_usd_mediana),
       estacionesAire: toInt(r.estaciones_aire),
+      unidadesEducativas: toInt(r.unidades_educativas),
+      estudiantes2024: toInt(r.estudiantes_2024),
+      ueInternetPct: toNumber(r.ue_con_internet_pct),
+      ueLaboratorioPct: toNumber(r.ue_con_laboratorio_pct),
     }))
     .sort((a, b) => a.codigo - b.codigo);
 
@@ -726,6 +897,373 @@ function main() {
   const fuentesDepartamentales = fuentes.filter((f) => f.estadoTipo === 'contexto-departamental').length;
   const fuentesReferencia = fuentes.filter((f) => f.estadoTipo === 'solo-catalogo').length;
 
+  // Build D1–D5 Desafíos & 94 U4SSC+D5 Metas (strictly read-only from dataton_*.csv)
+  const desafioById = new Map();
+  const desafiosU4ssc = desafiosRows
+    .map((r) => {
+      const id = String(r.desafio ?? '').trim().toUpperCase();
+      const dict = DESAFIOS_U4SSC[id] || {};
+      const nivelAntes = toInt(r.nivel_antes) ?? 0;
+      const nivelActual = toInt(r.nivel_actual) ?? 0;
+      const dimensiones = DIMENSIONES_CALIDAD.map((dim) => ({
+        id: dim.id,
+        nombre: dim.nombre,
+        antes: toNumber(r[`${dim.id}_antes`]),
+        actual: toNumber(r[`${dim.id}_actual`]),
+      }));
+      const obj = {
+        id,
+        slug: cleanTextForPublic(r.slug || dict.slug || id.toLowerCase()),
+        titulo: cleanTextForPublic(r.titulo || dict.titulo || id),
+        tituloCorto: dict.tituloCorto || id,
+        tipo: formatTipoDesafio(r.tipo_indicadores || dict.tipo),
+        responsable: cleanTextForPublic(r.responsable || dict.responsable),
+        fechaLineaBase: cleanTextForPublic(r.fecha_linea_base),
+        totalIndicadores: toInt(r.total_indicadores) ?? 0,
+        conDatos: toInt(r.con_datos) ?? 0,
+        fuenteCandidata: toInt(r.fuente_candidata) ?? 0,
+        brecha: toInt(r.brecha) ?? 0,
+        nivelAntes,
+        nivelAntesNombre: cleanTextForPublic(r.nivel_antes_nombre) || formatNivelPreparacion(nivelAntes),
+        nivelActual,
+        nivelActualNombre: cleanTextForPublic(r.nivel_actual_nombre) || formatNivelPreparacion(nivelActual),
+        revisionHumanaPendiente: toBoolOrNull(r.revision_humana_pendiente) ?? true,
+        dimensiones,
+      };
+      desafioById.set(id, obj);
+      return obj;
+    })
+    .sort((a, b) => a.id.localeCompare(b.id, 'es', { numeric: true }));
+
+  const metasIndicadores = metasRows.map((r) => {
+    const desafio = String(r.desafio ?? '').trim().toUpperCase();
+    const dInfo = desafioById.get(desafio) || DESAFIOS_U4SSC[desafio] || {};
+    const estado = toKebabEstadoCobertura(r.estado_cobertura);
+    const { enlaceVista, enlaceParametro } = normalizeMetaLink(r.enlace_vista, r.enlace_parametro);
+    return {
+      id: cleanTextForPublic(r.meta_id),
+      desafio,
+      desafioTitulo: dInfo.titulo || desafio,
+      desafioCorto: dInfo.tituloCorto || desafio,
+      categoria: cleanTextForPublic(r.categoria),
+      tipo: formatTipoDesafio(r.tipo),
+      nombre: cleanTextForPublic(r.nombre),
+      estado,
+      estadoLabel: formatEstadoCobertura(r.estado_cobertura),
+      nivelAntes: toInt(r.nivel_antes) ?? 0,
+      nivelActual: toInt(r.nivel_actual) ?? 0,
+      revisionHumana: toBoolOrNull(r.revision_humana_pendiente) ?? true,
+      fuenteResumen: cleanMetaText(r.fuente_resumen),
+      brecha: cleanMetaText(r.brecha_convocatoria),
+      enlaceVista,
+      enlaceParametro,
+      disponibilidadLaPaz: cleanTextForPublic(r.disponibilidad_la_paz),
+    };
+  });
+
+  // Reverse lookup from SIT cuadro / Anuario codigoTabla to primary desafioId linked from metas
+  const desafioBySitCdr = new Map();
+  const desafioByCodigoTabla = new Map();
+  for (const m of metasIndicadores) {
+    const cdrMatch = /(?:^|&)catalogo=sit:(\d+)(?:&|$)/.exec(m.enlaceParametro);
+    if (cdrMatch && !desafioBySitCdr.has(cdrMatch[1])) {
+      desafioBySitCdr.set(cdrMatch[1], m.desafio);
+    }
+    const serieMatch = /(?:^|&)serie=([^&]+)/.exec(m.enlaceParametro);
+    if (serieMatch) {
+      const code = cleanCodigoTabla(decodeURIComponent(serieMatch[1]));
+      if (code && !desafioByCodigoTabla.has(code)) {
+        desafioByCodigoTabla.set(code, m.desafio);
+      }
+    }
+  }
+
+  const metasConDatosCount = metasIndicadores.filter((m) => m.estado === 'con-datos').length;
+  const metasCandidatasCount = metasIndicadores.filter((m) => m.estado === 'fuente-candidata').length;
+  const metasBrechasCount = metasIndicadores.filter((m) => m.estado === 'brecha').length;
+  const metasFichasD5Count = metasIndicadores.filter((m) => m.desafio === 'D5').length;
+  const metasU4sscCount = metasIndicadores.length - metasFichasD5Count;
+  const metasMaxNivel = metasIndicadores.reduce((acc, m) => Math.max(acc, m.nivelActual), 0);
+  const fechaLineaBase = desafiosU4ssc[0]?.fechaLineaBase || fechaCorte;
+
+  const metasPayload = {
+    fechaCorte,
+    fechaLineaBase,
+    kpis: [
+      {
+        id: 'evaluados',
+        label: 'Indicadores evaluados',
+        value: fmtEsInt(metasU4sscCount),
+        note: `Marco U4SSC (D1–D4) y ${fmtEsInt(metasFichasD5Count)} fichas de educación (D5)`,
+      },
+      {
+        id: 'cobertura',
+        label: 'Con datos',
+        value: fmtEsInt(metasConDatosCount),
+        note: `${fmtEsInt(metasCandidatasCount)} con fuente candidata · ${fmtEsInt(metasBrechasCount)} brechas`,
+      },
+      {
+        id: 'desafios',
+        label: 'Desafíos',
+        value: fmtEsInt(desafiosU4ssc.length),
+        note: 'Evaluación reproducible en 8 dimensiones de calidad',
+      },
+      {
+        id: 'nivel',
+        label: 'Nivel verificable',
+        value: `Máximo ${fmtEsInt(Math.min(5, Math.max(5, metasMaxNivel)))}`,
+        note: `Tope automático en 5 (actual ${fmtEsInt(metasMaxNivel)}) · niveles 6–7 revisión humana`,
+      },
+    ],
+    desafios: desafiosU4ssc,
+    niveles: NIVELES_PREPARACION,
+    indicadores: metasIndicadores,
+  };
+
+  // Build unified deduplicated Catalog Index (618 entries) + sharded catalogo/*.json slices
+  const catIdByCodigoTabla = new Map(seriesMetaList.map((s) => [s.codigoTabla, s.categoriaId]));
+  const sitMetaByCdr = new Map();
+  const sitObsByCdr = new Map();
+  const anuarioWinnerCdrs = new Set();
+
+  for (const r of sitIndiceRows) {
+    const cdrId = String(r.cdr_id ?? '').trim();
+    const ganador = toKebabGanador(r.dedup_fuente_ganadora);
+    if (cdrId) {
+      sitMetaByCdr.set(cdrId, { ganador, codigoTabla: cleanCodigoTabla(r.codigo_tabla) });
+      if (ganador === 'anuario' || ganador === 'solo-anuario') {
+        anuarioWinnerCdrs.add(cdrId);
+      }
+    }
+  }
+
+  for (const r of sitObsRows) {
+    const cdrId = String(r.cdr_id ?? '').trim();
+    if (!cdrId) continue;
+    if (anuarioWinnerCdrs.has(cdrId)) {
+      throw new Error(`[sync-data] Duplicación prohibida: cdrId=${cdrId} tiene ganador anuario pero aparece en catalogo_sit_observaciones.csv`);
+    }
+    const valor = toNumber(r.valor);
+    if (valor === null) continue;
+    const anio = toInt(r.anio);
+    const periodo = cleanTextForPublic(r.periodo);
+    const nivelTipo = toKebabNivel(r.nivel_territorial);
+    const macroCodigo = toInt(r.macrodistrito_codigo);
+    const distritoCodigo = toInt(r.distrito_codigo);
+    const unidadTerritorial = cleanTextForPublic(r.unidad_territorial_raw);
+    const dimension = r.dimension ? cleanWoodFloorParquet(formatDimension(r.dimension)) : '';
+    const categoria = r.categoria ? cleanWoodFloorParquet(formatCategoriaValor(r.categoria)) : '';
+
+    const compactObs = { anio, nivelTipo, valor };
+    if (periodo && periodo !== String(anio ?? '')) compactObs.periodo = formatPeriodo(r.periodo);
+    if (macroCodigo !== null) compactObs.macroCodigo = macroCodigo;
+    if (distritoCodigo !== null) compactObs.distritoCodigo = distritoCodigo;
+    if (unidadTerritorial) compactObs.unidadTerritorial = unidadTerritorial;
+    if (dimension && dimension !== 'Total') compactObs.dimension = dimension;
+    if (categoria && categoria !== 'Total') compactObs.categoria = categoria;
+
+    if (!sitObsByCdr.has(cdrId)) sitObsByCdr.set(cdrId, []);
+    sitObsByCdr.get(cdrId).push(compactObs);
+  }
+
+  // Shard SIT observations by chapter keeping every slice <= 500 KiB and keeping each cuadro intact
+  const sitSliceKeyByCdr = new Map();
+  const catalogoSlices = new Map(); // sliceKey -> { sliceKey, capitulo, cuadros }
+  const cdrsByChapter = new Map([[1, []], [2, []], [3, []], [4, []]]);
+
+  for (const r of sitIndiceRows) {
+    const cdrId = String(r.cdr_id ?? '').trim();
+    const ganador = toKebabGanador(r.dedup_fuente_ganadora);
+    if (!cdrId || ganador === 'anuario' || ganador === 'solo-anuario') continue;
+    if (!sitObsByCdr.has(cdrId)) continue;
+    const cap = toInt(r.capitulo) || 3;
+    const safeCap = CAPITULOS_SIT[cap] ? cap : 3;
+    cdrsByChapter.get(safeCap).push(cdrId);
+  }
+
+  for (const [cap, rawCdrs] of cdrsByChapter.entries()) {
+    const sortedCdrs = [...new Set(rawCdrs)].sort((a, b) => Number(a) - Number(b));
+    if (!sortedCdrs.length) continue;
+
+    // Pre-serialize each cuadro once to measure exact UTF-8 byte sizes
+    const serializedCuadros = sortedCdrs.map((cdrId) => {
+      const rows = sitObsByCdr.get(cdrId);
+      const bytes = Buffer.byteLength(`"${cdrId}":${JSON.stringify(rows)},`, 'utf8');
+      return { cdrId, rows, bytes };
+    });
+
+    const totalChapterBytes = serializedCuadros.reduce((acc, c) => acc + c.bytes, 64);
+    if (totalChapterBytes <= CATALOGO_SLICE_MAX_BYTES) {
+      const sliceKey = `catalogo/cap-${cap}.json`;
+      const cuadros = {};
+      for (const c of serializedCuadros) {
+        cuadros[c.cdrId] = c.rows;
+        sitSliceKeyByCdr.set(c.cdrId, sliceKey);
+      }
+      catalogoSlices.set(sliceKey, { sliceKey, capitulo: cap, cuadros });
+    } else {
+      let part = 0;
+      let bucketBytes = 64;
+      let bucketCuadros = {};
+      const flushBucket = () => {
+        if (!Object.keys(bucketCuadros).length) return;
+        const sliceKey = `catalogo/cap-${cap}-${part}.json`;
+        catalogoSlices.set(sliceKey, { sliceKey, capitulo: cap, cuadros: bucketCuadros });
+        for (const id of Object.keys(bucketCuadros)) {
+          sitSliceKeyByCdr.set(id, sliceKey);
+        }
+        part += 1;
+        bucketBytes = 64;
+        bucketCuadros = {};
+      };
+      for (const c of serializedCuadros) {
+        if (Object.keys(bucketCuadros).length > 0 && bucketBytes + c.bytes > CATALOGO_SLICE_MAX_BYTES) {
+          flushBucket();
+        }
+        bucketCuadros[c.cdrId] = c.rows;
+        bucketBytes += c.bytes;
+      }
+      flushBucket();
+    }
+  }
+
+  const catalogoIndex = sitIndiceRows.map((r) => {
+    const cdrId = String(r.cdr_id ?? '').trim();
+    const codigoTabla = cleanCodigoTabla(r.codigo_tabla);
+    const ganador = toKebabGanador(r.dedup_fuente_ganadora);
+    const isAnuarioWinner = ganador === 'anuario' || ganador === 'solo-anuario';
+    const id = isAnuarioWinner ? `anuario:${codigoTabla}` : `sit:${cdrId}`;
+    const rawCap = toInt(r.capitulo);
+    const capitulo = rawCap && CAPITULOS_SIT[rawCap] ? rawCap : inferCapituloFromCodigo(codigoTabla);
+    const capituloNombre = CAPITULOS_SIT[capitulo]?.nombre || cleanTextForPublic(r.capitulo_nombre) || 'Grandes cifras';
+    const titulo = cleanSeriesTitle(r.titulo);
+    const unidad = cleanTextForPublic(r.unidad) || 'unidades';
+    const fuente = cleanTextForPublic(r.fuente) || 'GAMLP';
+    const portalUrl = String(r.portal_url ?? '').trim();
+    const tieneDatos = toBoolOrNull(r.tiene_datos) === true;
+
+    let sliceKey = null;
+    if (tieneDatos) {
+      if (isAnuarioWinner) {
+        const catId = catIdByCodigoTabla.get(codigoTabla);
+        if (!catId || !obsByCodigo.has(codigoTabla)) {
+          throw new Error(`[sync-data] Entrada de catálogo ${id} marcada con datos pero ausente en gamlp/cat-*.json`);
+        }
+        sliceKey = `gamlp/cat-${catId}.json`;
+      } else {
+        sliceKey = sitSliceKeyByCdr.get(cdrId) || null;
+        if (!sliceKey) {
+          throw new Error(`[sync-data] Entrada de catálogo ${id} marcada con datos pero sin slice en catalogo/*.json`);
+        }
+      }
+    }
+
+    const desafioId = (cdrId && desafioBySitCdr.get(cdrId)) || (codigoTabla && desafioByCodigoTabla.get(codigoTabla)) || null;
+    const nivelTipo = toKebabNivel(r.nivel_territorial);
+    const nivelLabel = formatNivelTerritorial(r.nivel_territorial);
+    const searchText = normalizeSearchText(
+      `${titulo} ${capituloNombre} ${fuente} ${codigoTabla} ${cdrId} ${unidad} ${nivelLabel} ${desafioId || ''}`,
+    );
+
+    return {
+      id,
+      cdrId,
+      codigoTabla,
+      dabId: String(r.dab_id ?? '').trim(),
+      capitulo,
+      capituloNombre,
+      titulo,
+      unidad,
+      fuente,
+      portalUrl,
+      tieneDatos,
+      anioMin: toInt(r.anio_min),
+      anioMax: toInt(r.anio_max),
+      aniosDistintos: toInt(r.anios_distintos) ?? 0,
+      nivelTipo,
+      nivelLabel,
+      filas: toInt(r.filas) ?? 0,
+      chartKind: toKebabChartKind(r.chart_kind),
+      esTasaNoAditiva: toBoolOrNull(r.es_tasa_no_aditiva) === true,
+      ganador,
+      sliceKey,
+      desafioId,
+      searchText,
+    };
+  });
+
+  // Sort catalog index stably by chapter, then numeric cdrId / codigoTabla
+  catalogoIndex.sort(
+    (a, b) =>
+      a.capitulo - b.capitulo ||
+      (Number(a.cdrId || 999999) - Number(b.cdrId || 999999)) ||
+      a.codigoTabla.localeCompare(b.codigoTabla, 'es', { numeric: true }),
+  );
+
+  // Verify unique IDs in catalogoIndex
+  const seenCatIds = new Set();
+  for (const item of catalogoIndex) {
+    if (seenCatIds.has(item.id)) {
+      throw new Error(`[sync-data] ID duplicado en catalogo-index.json: ${item.id}`);
+    }
+    seenCatIds.add(item.id);
+  }
+
+  const catalogoConDatosCount = catalogoIndex.filter((c) => c.tieneDatos).length;
+  const catalogoSoloIndiceCount = catalogoIndex.length - catalogoConDatosCount;
+  const catalogoNuevosSitCount = catalogoIndex.filter((c) => c.ganador === 'solo-sit').length;
+
+  const capitulosSit = Object.values(CAPITULOS_SIT).map((cap) => {
+    const items = catalogoIndex.filter((c) => c.capitulo === cap.id);
+    const conDatos = items.filter((c) => c.tieneDatos).length;
+    return {
+      id: cap.id,
+      nombre: cap.nombre,
+      corta: cap.corta,
+      total: items.length,
+      conDatos,
+      soloIndice: items.length - conDatos,
+    };
+  });
+
+  // Sanitize 435 D5 Education schools (zero PII, zero snake_case)
+  const educacionTabla = educacionRows
+    .map((r) => ({
+      codigoSie: cleanTextForPublic(r.codigo_sie),
+      nombre: cleanTextForPublic(r.unidad_educativa),
+      tipoCentro: cleanTextForPublic(r.tipo_centro),
+      propiedad: cleanTextForPublic(r.propiedad),
+      macrodistritoCodigo: toInt(r.macrodistrito_codigo),
+      macrodistritoNombre: cleanTextForPublic(r.macrodistrito_nombre),
+      distritoCodigo: toInt(r.distrito_codigo),
+      zona: cleanTextForPublic(r.zona),
+      turno: cleanTextForPublic(r.turno),
+      niveles: cleanTextForPublic(r.niveles),
+      totalEstudiantes: toInt(r.total_estudiantes) ?? 0,
+      inicial: toInt(r.inicial) ?? 0,
+      primaria: toInt(r.primaria) ?? 0,
+      secundaria: toInt(r.secundaria) ?? 0,
+      aulas: toInt(r.aulas),
+      tieneInternet: toBoolOrNull(r.tiene_internet),
+      tieneLaboratorio: toBoolOrNull(r.tiene_laboratorio),
+      computadorasTotal: toInt(r.computadoras_total),
+      computadorasFuncionando: toInt(r.computadoras_funcionando),
+      accesoSillaRuedas: toBoolOrNull(r.acceso_silla_ruedas),
+      tieneAgua: toBoolOrNull(r.tiene_agua),
+      tieneElectricidad: toBoolOrNull(r.tiene_electricidad),
+      reciclaje: toBoolOrNull(r.reciclaje),
+      lat: toNumber(r.lat),
+      lon: toNumber(r.lon),
+      geoValidado: toBoolOrNull(r.geo_validado) === true,
+    }))
+    .sort((a, b) => (b.totalEstudiantes ?? 0) - (a.totalEstudiantes ?? 0) || a.nombre.localeCompare(b.nombre, 'es'));
+
+  const eduActivasMacro = macrodistritos.reduce((acc, m) => acc + (m.unidadesEducativas || 0), 0);
+  const eduEstMacro = macrodistritos.reduce((acc, m) => acc + (m.estudiantes2024 || 0), 0);
+  const eduActivasDist = distritos.reduce((acc, d) => acc + (d.unidadesEducativas || 0), 0);
+  const eduEstDist = distritos.reduce((acc, d) => acc + (d.estudiantes2024 || 0), 0);
+  const eduValidadasPoligono = educacionTabla.filter((e) => e.geoValidado).length;
+
   const meta = {
     municipio: manifest.municipio_nombre || 'Nuestra Señora de La Paz',
     codigoDpa: manifest.municipio_codigo || '020101',
@@ -745,6 +1283,10 @@ function main() {
       gamlpAnioMin,
       gamlpAnioMax,
       observacionesGamlp: gamlpObs.length,
+      catalogoCuadros: catalogoIndex.length,
+      catalogoConDatos: catalogoConDatosCount,
+      catalogoSoloIndice: catalogoSoloIndiceCount,
+      catalogoObservaciones: sitObsRows.length,
       indicadoresFederados: federados.length,
       macrodistritos: macrodistritos.length,
       distritos: distritos.length,
@@ -752,6 +1294,16 @@ function main() {
       observacionesAire: totalAireObs,
       aireAnioMin,
       aireAnioMax,
+      unidadesEducativas: eduActivasMacro,
+      estudiantes2024: eduEstMacro,
+      educacionTotalRegistros: educacionTabla.length,
+      educacionGeorreferenciada: escuelasGeoCount,
+      metasTotal: metasIndicadores.length,
+      metasEvaluados: metasU4sscCount,
+      metasConDatos: metasConDatosCount,
+      metasCandidatas: metasCandidatasCount,
+      metasBrechas: metasBrechasCount,
+      desafiosCount: desafiosU4ssc.length,
       fuentesAuditadas: fuentes.length,
       fuentesDisponibles,
       fuentesDepartamentales,
@@ -776,7 +1328,7 @@ function main() {
       descripcion: `Serie completa normalizada de las ${fmtEsInt(meta.totales.seriesGamlp)} tablas municipales (${meta.totales.gamlpAnioMin}–${meta.totales.gamlpAnioMax}).`,
     },
     'indicadores-federados': {
-      descripcion: `Indicadores de Censo ${meta.totales.anioCenso}, salud, economía, seguridad, vivienda y movilidad.`,
+      descripcion: `Indicadores de Censo ${meta.totales.anioCenso}, salud, economía, seguridad, vivienda, conectividad y educación.`,
     },
     'territorio-macrodistritos': {
       titulo: `Indicadores por macrodistrito (${fmtEsInt(meta.totales.macrodistritos)} unidades)`,
@@ -792,6 +1344,21 @@ function main() {
     },
     'catalogo-fuentes': {
       descripcion: `Registro completo de las ${fmtEsInt(meta.totales.fuentesAuditadas)} fuentes auditadas (disponibles y referencia externa).`,
+    },
+    'catalogo-sit-indice': {
+      descripcion: `Índice unificado de ${fmtEsInt(meta.totales.catalogoCuadros)} cuadros estadísticos municipales y del Anuario GAMLP.`,
+    },
+    'catalogo-sit-observaciones': {
+      descripcion: `${fmtEsInt(meta.totales.catalogoObservaciones)} observaciones normalizadas de cuadros estadísticos municipales sin duplicación.`,
+    },
+    'dataton-metas-u4ssc': {
+      descripcion: `${fmtEsInt(meta.totales.metasEvaluados)} indicadores de ciudad sostenible y ${fmtEsInt(metasFichasD5Count)} fichas de educación por desafío.`,
+    },
+    'dataton-desafios-scorecard': {
+      descripcion: `Evaluación de los ${fmtEsInt(meta.totales.desafiosCount)} desafíos urbanos en ocho dimensiones verificables.`,
+    },
+    'dataton-educacion-urbana': {
+      descripcion: `${fmtEsInt(meta.totales.educacionTotalRegistros)} unidades educativas (2024) con matrícula, infraestructura y conectividad.`,
     },
   };
   const descargas = DOWNLOAD_MANIFEST.map((item) => {
@@ -839,6 +1406,17 @@ function main() {
 
   const residuosAnual = gamlpSeriesResumen['3.01.01.02.08']?.serie || [];
   const museosAnual = gamlpSeriesResumen['3.04.03.02.07']?.serie || [];
+
+  // Featured new series from SIT catalog (temperatura ambiente promedio, cdr_id=215) & Base Digital (Ciudadanía Digital)
+  const temperaturaAnual = (sitObsByCdr.get('215') || [])
+    .filter((r) => r.anio !== null && /promedio/i.test(r.categoria || ''))
+    .map((r) => ({ anio: r.anio, valor: r.valor }))
+    .sort((a, b) => a.anio - b.anio);
+
+  const ciudadaniaAnual = baseDigitalRows
+    .filter((r) => r.serie_id === 'd1-cd-aprobaciones' && toInt(r.anio) !== null && toNumber(r.valor) !== null)
+    .map((r) => ({ anio: toInt(r.anio), valor: toNumber(r.valor) }))
+    .sort((a, b) => a.anio - b.anio);
 
   const comexExp = federados
     .filter((r) => r.indicador === 'Exportaciones del departamento de La Paz' && r.anio !== null && r.valor !== null)
@@ -906,6 +1484,38 @@ function main() {
         ambito: 'Municipal',
         puntos: museosAnual,
       },
+      ...(temperaturaAnual.length
+        ? [
+            {
+              id: 'temperatura',
+              label: 'Temperatura ambiente promedio anual (°C)',
+              fuente: 'SENAMHI · Catálogo Estadístico GAMLP',
+              unidad: '°C',
+              ambito: 'Municipal',
+              puntos: temperaturaAnual,
+            },
+          ]
+        : []),
+      ...(ciudadaniaAnual.length
+        ? [
+            {
+              id: 'ciudadaniaDigital',
+              label: 'Aprobaciones en Ciudadanía Digital (contexto nacional)',
+              fuente: 'AGETIC · Base Digital',
+              unidad: 'aprobaciones',
+              ambito: 'Contexto nacional',
+              puntos: ciudadaniaAnual,
+            },
+          ]
+        : []),
+    ],
+    macroSeries: [
+      { id: 'poblacionProyectada', label: 'Población proyectada (2025)', unit: 'hab.', decimals: 0 },
+      { id: 'empresas', label: 'Empresas formales (SEPREC)', unit: 'empresas', decimals: 0 },
+      { id: 'robos2025', label: 'Denuncias por robo (2025)', unit: 'casos', decimals: 0 },
+      { id: 'precioM2Usd', label: 'Precio mediano (USD/m²)', unit: 'USD/m²', decimals: 0 },
+      { id: 'estudiantes2024', label: 'Estudiantes inscritos (2024)', unit: 'estudiantes', decimals: 0 },
+      { id: 'ueInternetPct', label: 'Unidades educativas con internet (%)', unit: '%', decimals: 1 },
     ],
     macrodistritos: macrodistritos.map((m) => ({
       codigo: m.codigo,
@@ -917,13 +1527,39 @@ function main() {
       robos2025: m.robos2025,
       precioM2Usd: m.precioM2Usd,
       ofertasInmobiliarias: m.ofertasInmobiliarias,
+      unidadesEducativas: m.unidadesEducativas,
+      estudiantes2024: m.estudiantes2024,
+      ueInternetPct: m.ueInternetPct,
+      ueLaboratorioPct: m.ueLaboratorioPct,
     })),
+    metasResumen: desafiosU4ssc.map((d) => ({
+      id: d.id,
+      tituloCorto: d.tituloCorto,
+      titulo: d.titulo,
+      conDatos: d.conDatos,
+      fuenteCandidata: d.fuenteCandidata,
+      brecha: d.brecha,
+      total: d.totalIndicadores,
+      nivelAntes: d.nivelAntes,
+      nivelActual: d.nivelActual,
+      nivelActualNombre: d.nivelActualNombre,
+    })),
+    totalesCatalogo: {
+      totalCuadros: catalogoIndex.length,
+      conDatos: catalogoConDatosCount,
+      soloIndice: catalogoSoloIndiceCount,
+      nuevosSit: catalogoNuevosSitCount,
+      seriesAnuario: seriesMetaList.length,
+      observacionesSit: sitObsRows.length,
+      observacionesTotal: gamlpObs.length + sitObsRows.length,
+    },
     calidadAireMensual,
     censoServicios,
     contexto: {
       cobertura: {
         categoriasGamlp: meta.totales.categoriasGamlp,
         seriesGamlp: meta.totales.seriesGamlp,
+        catalogoCuadros: catalogoIndex.length,
         fuentesDisponibles,
         fuentesDepartamentales,
         fuentesReferencia,
@@ -988,6 +1624,22 @@ function main() {
     gamlpSeriesResumen,
     temasFederados,
     federados,
+    catalogoTotal: catalogoIndex.length,
+    catalogoConDatos: catalogoConDatosCount,
+    capitulosSit,
+    desafiosU4ssc: desafiosU4ssc.map((d) => ({
+      id: d.id,
+      slug: d.slug,
+      tituloCorto: d.tituloCorto,
+      titulo: d.titulo,
+      tipo: d.tipo,
+      totalIndicadores: d.totalIndicadores,
+      conDatos: d.conDatos,
+      fuenteCandidata: d.fuenteCandidata,
+      brecha: d.brecha,
+      nivelActual: d.nivelActual,
+      nivelActualNombre: d.nivelActualNombre,
+    })),
     contextoSeries: {
       comex: [
         ...comexExp.map((r) => ({ anio: r.anio, serie: 'Exportaciones', valor: r.valor })),
@@ -1003,6 +1655,8 @@ function main() {
       filasCatastrales,
       distritosCatastrales: distritosCatastralesCount,
       distritosMunicipales: distritos.length,
+      catalogoCuadros: catalogoIndex.length,
+      catalogoConDatos: catalogoConDatosCount,
     },
   };
 
@@ -1038,6 +1692,15 @@ function main() {
     distritos,
     estacionesAire,
     calidadAireMensual,
+    educacionResumen: {
+      totalRegistros: educacionTabla.length,
+      unidadesActivasMacro: eduActivasMacro,
+      estudiantesMacro: eduEstMacro,
+      unidadesActivasDistrito: eduActivasDist,
+      estudiantesDistrito: eduEstDist,
+      georreferenciadas: escuelasGeoCount,
+      validadasPoligono: eduValidadasPoligono,
+    },
     notasTerritoriales: {
       surGeodesia,
       poblacionNota: `La desagregación por macrodistrito y distrito municipal corresponde a la proyección demográfica del Anuario GAMLP ${meta.totales.gamlpAnioMax} (${fmtEsInt(meta.totales.poblacionProyectada2025)} habitantes); el total oficial del Censo ${meta.totales.anioCenso} (INE) para el municipio es de ${fmtEsInt(meta.totales.poblacionCenso2024)} habitantes.`,
@@ -1053,6 +1716,7 @@ function main() {
         nota: `En el Anuario GAMLP se preservan ${fmtEsInt(residualTotal)} registros macrodistritales con etiquetas agregadas que no corresponden a un polígono único.`,
       },
       siarhSnap,
+      educacion: `El registro educativo 2024 incluye ${fmtEsInt(educacionTabla.length)} unidades educativas (${fmtEsInt(eduActivasMacro)} activas por macrodistrito y ${fmtEsInt(eduEstMacro)} estudiantes). Se georreferencian ${fmtEsInt(escuelasGeoCount)} escuelas con coordenadas validadas en el mapa.`,
     },
   };
 
@@ -1105,16 +1769,16 @@ function main() {
 
   // Catastral table: latest year per series across all 42 Distritos Catastrales
   const catastralRows = [];
-  for (const meta of seriesMetaList.filter((s) => s.esCatastral)) {
-    const latestYear = catastralLatestMap.get(meta.codigoTabla);
-    const rows = (obsByCodigo.get(meta.codigoTabla) || []).filter(
+  for (const sMeta of seriesMetaList.filter((s) => s.esCatastral)) {
+    const latestYear = catastralLatestMap.get(sMeta.codigoTabla);
+    const rows = (obsByCodigo.get(sMeta.codigoTabla) || []).filter(
       (r) => r.anio === latestYear && r.valor !== null,
     );
     for (const r of rows) {
       catastralRows.push({
         distritoCatastral: r.unidadTerritorial || r.categoriaValor,
-        serie: meta.titulo,
-        codigoTabla: meta.codigoTabla,
+        serie: sMeta.titulo,
+        codigoTabla: sMeta.codigoTabla,
         anio: r.anio,
         valor: r.valor,
         unidad: r.unidad,
@@ -1122,6 +1786,28 @@ function main() {
     }
   }
   catastralRows.sort((a, b) => (b.anio - a.anio) || ((b.valor ?? 0) - (a.valor ?? 0)));
+
+  const catalogoTabla = [...catalogoIndex]
+    .sort((a, b) => a.capitulo - b.capitulo || (b.filas - a.filas) || a.titulo.localeCompare(b.titulo, 'es'))
+    .map((c) => ({
+      id: c.id,
+      cdrId: c.cdrId,
+      codigoTabla: c.codigoTabla,
+      capitulo: c.capitulo,
+      capituloNombre: c.capituloNombre,
+      titulo: c.titulo,
+      unidad: c.unidad,
+      fuente: c.fuente,
+      portalUrl: c.portalUrl,
+      tieneDatos: c.tieneDatos,
+      anioMin: c.anioMin,
+      anioMax: c.anioMax,
+      nivelTipo: c.nivelTipo,
+      nivelLabel: c.nivelLabel,
+      filas: c.filas,
+      ganador: c.ganador,
+      desafioId: c.desafioId,
+    }));
 
   const datos = {
     anuario: anuarioTabla,
@@ -1131,11 +1817,14 @@ function main() {
     aireEstaciones: estacionesAire,
     aireMensual: aireMensualTabla,
     catastral: catastralRows,
+    catalogo: catalogoTabla,
+    metas: metasIndicadores,
+    educacion: educacionTabla,
     fuentes,
     descargas,
   };
 
-  // Build search-index.json
+  // Build compact search-index.json (minified, includes Metas, 5 Desafíos, 94 Metas, and all 618 Catalog cuadros)
   const searchIndex = [];
   searchIndex.push(
     {
@@ -1144,33 +1833,63 @@ function main() {
       subtitulo: 'Panorama municipal de población, servicios, territorio y calidad del aire',
       ambito: 'Municipal',
       ruta: '',
-      keywords: 'resumen inicio kpi censo 2024 poblacion aire macrodistritos',
+      keywords: 'resumen inicio censo 2024 poblacion aire macrodistritos',
+    },
+    {
+      tipo: 'Vista',
+      titulo: 'Metas',
+      subtitulo: `Seguimiento de ${fmtEsInt(metasU4sscCount)} indicadores de ciudad sostenible y ${fmtEsInt(metasFichasD5Count)} fichas educativas`,
+      ambito: 'Municipal',
+      ruta: 'metas/',
+      keywords: 'metas u4ssc desafios sostenible educacion brechas',
     },
     {
       tipo: 'Vista',
       titulo: 'Indicadores',
-      subtitulo: `${fmtEsInt(meta.totales.seriesGamlp)} series del Anuario GAMLP e indicadores sectoriales de La Paz`,
+      subtitulo: `${fmtEsInt(catalogoIndex.length)} cuadros del catálogo municipal y series sectoriales de La Paz`,
       ambito: 'Municipal',
       ruta: 'indicadores/',
-      keywords: 'indicadores anuario gamlp salud educacion economia seguridad vivienda',
+      keywords: 'indicadores catalogo anuario gamlp salud educacion economia',
     },
     {
       tipo: 'Vista',
       titulo: 'Territorio',
-      subtitulo: `Mapa offline de ${fmtEsInt(meta.totales.macrodistritos)} macrodistritos, ${fmtEsInt(meta.totales.distritos)} distritos municipales y estaciones de aire`,
+      subtitulo: `Mapa offline de ${fmtEsInt(meta.totales.macrodistritos)} macrodistritos, ${fmtEsInt(meta.totales.distritos)} distritos, aire y escuelas`,
       ambito: 'Municipal',
       ruta: 'territorio/',
-      keywords: 'territorio mapa macrodistritos distritos urbano municipio teleferico estaciones aire',
+      keywords: 'territorio mapa macrodistritos distritos urbano escuelas aire',
     },
     {
       tipo: 'Vista',
       titulo: 'Datos',
-      subtitulo: `Tablas filtrables, ordenables, catálogo de ${fmtEsInt(meta.totales.fuentesAuditadas)} fuentes y descargas CSV`,
+      subtitulo: `Tablas ordenables, ${fmtEsInt(meta.totales.fuentesAuditadas)} fuentes y ${fmtEsInt(DOWNLOAD_MANIFEST.length)} descargas CSV`,
       ambito: 'Municipal',
       ruta: 'datos/',
-      keywords: 'datos tablas descargas csv fuentes catastral anuario',
+      keywords: 'datos tablas descargas csv fuentes catastral catalogo metas educacion',
     },
   );
+
+  for (const d of desafiosU4ssc) {
+    searchIndex.push({
+      tipo: 'Desafío',
+      titulo: `${d.id} · ${d.tituloCorto}`,
+      subtitulo: `${d.titulo} · ${d.conDatos}/${d.totalIndicadores} con datos`,
+      ambito: d.tipo,
+      ruta: `metas/?desafio=${d.id}`,
+      keywords: `desafio ${d.id} ${d.tituloCorto}`,
+    });
+  }
+
+  for (const m of metasIndicadores) {
+    searchIndex.push({
+      tipo: 'Meta',
+      titulo: `${m.id} · ${m.nombre}`,
+      subtitulo: `${m.desafioCorto} · ${m.estadoLabel} · ${m.categoria}`,
+      ambito: `Nivel ${m.nivelActual}`,
+      ruta: `metas/?desafio=${m.desafio}&q=${encodeURIComponent(m.id)}`,
+      keywords: m.id,
+    });
+  }
 
   for (const m of macrodistritos) {
     searchIndex.push({
@@ -1179,7 +1898,7 @@ function main() {
       subtitulo: `Macrodistrito ${m.tipo.toLowerCase()} · ${m.numDistritos} ${m.numDistritos === 1 ? 'distrito municipal' : 'distritos municipales'} · ${m.superficieHa} ha`,
       ambito: 'Macrodistrito',
       ruta: `territorio/?nivel=macrodistritos&unidad=${m.codigo}`,
-      keywords: `macrodistrito ${m.nombre} ${m.tipo} territorio`,
+      keywords: `macrodistrito ${m.tipo}`,
     });
   }
 
@@ -1190,7 +1909,7 @@ function main() {
       subtitulo: `Macrodistrito ${d.macrodistritoNombre} · Subalcaldía ${d.subalcaldia}`,
       ambito: 'Distrito municipal',
       ruta: `territorio/?nivel=distritos&unidad=${d.codigo}`,
-      keywords: `distrito ${d.nombre} ${d.macrodistritoNombre} ${d.subalcaldia} ${d.tipo}`,
+      keywords: `${d.macrodistritoNombre} ${d.subalcaldia}`,
     });
   }
 
@@ -1201,18 +1920,22 @@ function main() {
       subtitulo: `${s.fuente} · Macrodistrito ${s.macrodistritoNombre} · ${s.observaciones} lecturas ICA`,
       ambito: 'Estación de monitoreo',
       ruta: `territorio/?estacion=${encodeURIComponent(s.codigo)}`,
-      keywords: `calidad del aire ica estacion ${s.nombre} ${s.macrodistritoNombre} ${s.fuente}`,
+      keywords: `aire ica estacion`,
     });
   }
 
-  for (const s of seriesMetaList) {
+  for (const c of catalogoIndex) {
+    const isAnuario = c.ganador === 'anuario' || c.ganador === 'solo-anuario';
+    const years = c.anioMin && c.anioMax ? `${c.anioMin}–${c.anioMax}` : c.tieneDatos ? 'Con datos' : 'Índice';
     searchIndex.push({
-      tipo: 'Anuario',
-      titulo: s.titulo,
-      subtitulo: `${s.categoriaNombre} · ${s.anioMin}–${s.anioMax} · ${s.fuenteNombre}`,
-      ambito: s.nivelLabel,
-      ruta: `indicadores/?vista=anuario&categoria=${s.categoriaId}&serie=${encodeURIComponent(s.codigoTabla)}`,
-      keywords: `${s.codigoTabla} ${s.categoriaNombre} ${s.nivelLabel} ${s.esCatastral ? `catastral ${meta.totales.distritosCatastrales} distritos catastrales` : ''}`,
+      tipo: isAnuario ? 'Anuario' : 'Catálogo',
+      titulo: c.titulo,
+      subtitulo: `${c.capituloNombre} · ${years}`,
+      ambito: c.nivelLabel,
+      ruta: `indicadores/?catalogo=${encodeURIComponent(c.id)}`,
+      keywords: [c.codigoTabla, c.cdrId ? `cuadro ${c.cdrId}` : '', c.nivelTipo === 'distrito-catastral' ? 'catastral' : '']
+        .filter(Boolean)
+        .join(' '),
     });
   }
 
@@ -1228,7 +1951,7 @@ function main() {
       subtitulo: `${f.tema} · ${f.fuenteNombre}`,
       ambito: f.nivelLabel,
       ruta: `indicadores/?vista=federados&tema=${encodeURIComponent(f.tema)}`,
-      keywords: `${f.tema} ${f.fuenteNombre} ${f.nivelLabel}`,
+      keywords: f.tema,
     });
   }
 
@@ -1239,11 +1962,11 @@ function main() {
       subtitulo: `${f.tema} · ${f.estadoLabel} · ${f.cobertura}`,
       ambito: f.nivelLabel,
       ruta: 'datos/?tab=fuentes',
-      keywords: `fuente ${f.tema} ${f.estadoLabel} ${f.nombre}`,
+      keywords: f.tema,
     });
   }
 
-  // Build-time zero-jargon & zero-snake_case self-check BEFORE writing final OK
+  // Build-time zero-jargon & zero-snake_case self-check BEFORE writing final JSON outputs
   const artifactsToScan = [
     ['meta.json', meta],
     ['resumen.json', resumen],
@@ -1251,6 +1974,8 @@ function main() {
     ['territorio.json', territorio],
     ['datos.json', datos],
     ['search-index.json', searchIndex],
+    ['metas.json', metasPayload],
+    ['catalogo-index.json', catalogoIndex],
   ];
 
   const violations = [];
@@ -1259,6 +1984,9 @@ function main() {
   }
   for (let catId = 1; catId <= 9; catId += 1) {
     scanObjectForLeaks(obsByCat.get(catId) || [], `gamlp/cat-${catId}.json`, violations);
+  }
+  for (const [sliceKey, slicePayload] of catalogoSlices.entries()) {
+    scanObjectForLeaks(slicePayload, sliceKey, violations);
   }
 
   if (violations.length > 0) {
@@ -1274,12 +2002,27 @@ function main() {
   writeJson('indicadores.json', indicadores);
   writeJson('territorio.json', territorio);
   writeJson('datos.json', datos);
-  writeJson('search-index.json', searchIndex);
+  writeJson('search-index.json', searchIndex, { compact: true });
+  writeJson('metas.json', metasPayload);
+  writeJson('catalogo-index.json', catalogoIndex, { compact: true });
+  for (const [sliceKey, slicePayload] of catalogoSlices.entries()) {
+    writeJson(sliceKey, slicePayload, { compact: true });
+  }
+
+  // Final integrity assertion: every tieneDatos entry in catalogo-index.json resolves to an existing file on disk
+  for (const c of catalogoIndex) {
+    if (!c.tieneDatos) continue;
+    const target = path.join(OUT_DIR, c.sliceKey);
+    if (!fs.existsSync(target)) {
+      throw new Error(`[sync-data] Slice faltante en disco para ${c.id}: ${c.sliceKey}`);
+    }
+  }
 
   console.log(
-    `[sync-data] OK: ${seriesMetaList.length} series GAMLP, ${federados.length} indicadores federados, ` +
-      `${macrodistritos.length} macrodistritos, ${distritos.length} distritos, ${estacionesAire.length} estaciones de aire, ` +
-      `${fuentes.length} fuentes, ${searchIndex.length} entradas de búsqueda (0 filtraciones).`,
+    `[sync-data] OK: ${seriesMetaList.length} series GAMLP, ${catalogoIndex.length} cuadros catálogo ` +
+      `(${catalogoConDatosCount} con datos, ${catalogoSlices.size} slices), ${metasIndicadores.length} metas (${desafiosU4ssc.length} desafíos), ` +
+      `${educacionTabla.length} escuelas (${escuelasGeoCount} geo), ${federados.length} indicadores federados, ` +
+      `${fuentes.length} fuentes, ${DOWNLOAD_MANIFEST.length} CSVs, ${searchIndex.length} entradas de búsqueda (0 filtraciones).`,
   );
 }
 

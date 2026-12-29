@@ -5,7 +5,7 @@ import SearchDialog from '../components/SearchDialog.astro';
 interface Props {
   title: string;
   description: string;
-  activeNav: 'resumen' | 'indicadores' | 'territorio' | 'datos';
+  activeNav: 'resumen' | 'metas' | 'indicadores' | 'territorio' | 'datos';
 }
 
 const { title, description, activeNav } = Astro.props;
@@ -37,6 +37,7 @@ const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
 
         <nav class="site-nav" aria-label="Navegación principal">
           <a href={base} aria-current={activeNav === 'resumen' ? 'page' : undefined}>Resumen</a>
+          <a href={`${base}metas/`} aria-current={activeNav === 'metas' ? 'page' : undefined}>Metas</a>
           <a href={`${base}indicadores/`} aria-current={activeNav === 'indicadores' ? 'page' : undefined}>Indicadores</a>
           <a href={`${base}territorio/`} aria-current={activeNav === 'territorio' ? 'page' : undefined}>Territorio</a>
           <span class="nav-divider" aria-hidden="true"></span>
@@ -67,8 +68,8 @@ const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
 
     <footer class="site-footer">
       <div class="site-footer-inner">
-        <span>Municipio de Nuestra Señora de La Paz · Datos públicos municipales y contexto estadístico oficial</span>
-        <span>Fuentes: GAMLP, INE, SNIS, Ministerio Público, Órgano Judicial, SEPREC, ASFI y Red MoniCA · CC-BY-4.0</span>
+        <span>Municipio de Nuestra Señora de La Paz · Datos públicos municipales y metas de ciudad sostenible</span>
+        <span>Fuentes: GAMLP, INE, SNIS, SENAMHI, AGETIC, Ministerio Público, SEPREC, ASFI y Red MoniCA · CC-BY-4.0</span>
       </div>
     </footer>
 
