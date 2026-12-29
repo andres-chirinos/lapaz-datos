@@ -20,20 +20,23 @@ const fmtKb = (b: number) =>
 ---
 <EditorialLayout
   title="Datos"
-  description={`Explorador de tablas ordenables, filtro instantáneo, catálogo transparente de ${fmtInt(meta.totales.fuentesAuditadas)} fuentes y descargas CSV offline de La Paz.`}
+  description={`Explorador de tablas ordenables, catálogo unificado de ${fmtInt(meta.totales.catalogoCuadros)} cuadros municipales, metas urbanas, educación, filtro instantáneo, ${fmtInt(meta.totales.fuentesAuditadas)} fuentes y ${fmtInt(datosData.descargas.length)} descargas CSV offline de La Paz.`}
   activeNav="datos"
 >
   <PageHeader
     title="Datos"
-    subtitle={`Tablas ordenables con encabezados claros en español, filtro instantáneo, catálogo transparente de las ${fmtInt(meta.totales.fuentesAuditadas)} fuentes auditadas y descarga directa en CSV.`}
-    source="Anuario Estadístico GAMLP, registros municipales 020101 y catálogo de fuentes públicas"
+    subtitle={`Tablas ordenables con encabezados claros en español, filtro instantáneo, ${fmtInt(meta.totales.catalogoCuadros)} cuadros municipales unificados, ${fmtInt(meta.totales.metasTotal)} metas evaluadas, ${fmtInt(meta.totales.fuentesAuditadas)} fuentes auditadas y ${fmtInt(datosData.descargas.length)} descargas directas en CSV.`}
+    source="Catálogo municipal y Anuario Estadístico GAMLP, registros municipales 020101, evaluación de metas, educación urbana y fuentes públicas"
     updatedAt={`Corte ${meta.fechaCorte}`}
   />
 
   <div class="tab-bar" role="tablist" aria-label="Conjuntos de datos temáticos" id="datos-tabs">
-    <button type="button" role="tab" id="tab-datos-anuario" aria-selected="true" data-tab="anuario">Anuario</button>
+    <button type="button" role="tab" id="tab-datos-catalogo" aria-selected="true" data-tab="catalogo">Catálogo</button>
+    <button type="button" role="tab" id="tab-datos-metas" aria-selected="false" data-tab="metas" tabindex="-1">Metas</button>
+    <button type="button" role="tab" id="tab-datos-anuario" aria-selected="false" data-tab="anuario" tabindex="-1">Anuario</button>
     <button type="button" role="tab" id="tab-datos-indicadores" aria-selected="false" data-tab="indicadores" tabindex="-1">Indicadores</button>
     <button type="button" role="tab" id="tab-datos-territorio" aria-selected="false" data-tab="territorio" tabindex="-1">Territorio</button>
+    <button type="button" role="tab" id="tab-datos-educacion" aria-selected="false" data-tab="educacion" tabindex="-1">Educación</button>
     <button type="button" role="tab" id="tab-datos-aire" aria-selected="false" data-tab="aire" tabindex="-1">Aire</button>
     <button type="button" role="tab" id="tab-datos-catastral" aria-selected="false" data-tab="catastral" tabindex="-1">Catastral</button>
     <button type="button" role="tab" id="tab-datos-fuentes" aria-selected="false" data-tab="fuentes" tabindex="-1">Fuentes</button>
@@ -44,7 +47,7 @@ const fmtKb = (b: number) =>
       <div class="card-head">
         <div class="card-head-left">
           <h2>Explorador</h2>
-          <span class="scope-badge scope-badge--municipal" id="datos-tab-badge">Anuario</span>
+          <span class="scope-badge scope-badge--municipal" id="datos-tab-badge">Catálogo</span>
         </div>
         <div id="datos-subtoggle" class="btn-group" role="group" aria-label="Nivel territorial en tabla" hidden>
           <button type="button" data-sub="macrodistritos" aria-pressed="true">Macrodistritos</button>
@@ -53,7 +56,7 @@ const fmtKb = (b: number) =>
       </div>
 
       <p class="card-subtitle" id="datos-tab-subtitle">
-        Catálogo completo de las {fmtInt(meta.totales.seriesGamlp)} series oficiales del Anuario Estadístico Municipal del GAMLP.
+        Índice unificado sin duplicados de los {fmtInt(datosData.catalogo.length)} cuadros municipales del GAMLP ({fmtInt(datosData.catalogo.filter((r: any) => r.tieneDatos).length)} con serie histórica disponible y {fmtInt(datosData.catalogo.filter((r: any) => !r.tieneDatos).length)} solo en índice).
       </p>
 
       <div id="datos-catastral-note" class="editorial-callout" hidden>

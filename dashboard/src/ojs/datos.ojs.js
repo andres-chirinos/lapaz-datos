@@ -1,6 +1,6 @@
 /**
- * Vista 4 — Datos (6 pestañas de una palabra + filtro sin acentos + tabla ordenable
- * Modern Web Guidance + descargas CSV offline + catálogo transparente de 32 fuentes).
+ * Vista 4 — Datos (9 pestañas de una palabra + filtro sin acentos + tabla ordenable
+ * Modern Web Guidance + 14 descargas CSV offline + catálogo transparente de fuentes).
  */
 
 import {
@@ -14,7 +14,9 @@ import {
   normalizeText,
   renderScopeBadge,
 } from '../lib/ui.js';
-import { fetchJson, resolveDataUrl } from './runtime.js';
+import { fetchJson, getBasePath, resolveDataUrl } from './runtime.js';
+
+const ALLOWED_META_VIEWS = new Set(['indicadores', 'territorio', 'datos', 'metas']);
 
 function sanitizeExternalUrl(raw) {
   if (!raw || typeof raw !== 'string') return '';
@@ -26,7 +28,123 @@ function sanitizeExternalUrl(raw) {
   }
 }
 
+function fmtPct(v) {
+  return v !== null && v !== undefined && Number.isFinite(Number(v)) ? `${fmtDec(v, 1)} %` : 'Sin dato';
+}
+
+function fmtBool(v) {
+  if (v === true) return 'Sí';
+  if (v === false) return 'No';
+  return 'Sin dato';
+}
+
+function fmtText(raw) {
+  const s = String(raw ?? '').trim();
+  return s ? escapeHtml(s) : 'Sin dato';
+}
+
+function renderStatusBadge(estado, label) {
+  const tone =
+    estado === 'con-datos' || estado === 'fuente-candidata' || estado === 'brecha'
+      ? estado
+      : 'brecha';
+  return `<span class="scope-badge scope-badge--${tone}">${escapeHtml(label || 'Brecha')}</span>`;
+}
+
+function buildMetaLinks(row) {
+  const base = getBasePath();
+  const metaHref = `${base}metas/?desafio=${encodeURIComponent(row.desafio || '')}&q=${encodeURIComponent(row.id || '')}`;
+  const links = [`<a href="${escapeHtml(metaHref)}">Ver meta</a>`];
+
+  if (row.enlaceVista && ALLOWED_META_VIEWS.has(row.enlaceVista)) {
+    const qs = row.enlaceParametro ? `?${String(row.enlaceParametro).replace(/^\?/, '')}` : '';
+    const targetHref = `${base}${row.enlaceVista}/${qs}`;
+    const label =
+      row.enlaceVista === 'datos'
+        ? 'Ver datos'
+        : row.enlaceVista === 'territorio'
+          ? 'Ver mapa'
+          : 'Ver gráfico';
+    links.push(`<a href="${escapeHtml(targetHref)}">${label}</a>`);
+  }
+
+  return `<span style="display:inline-flex;flex-wrap:wrap;gap:6px 10px;">${links.join('')}</span>`;
+}
+
 const TAB_CONFIG = {
+  catalogo: {
+    badge: 'Catálogo',
+    subtitle: (d) => {
+      const conDatos = d.catalogo.filter((r) => r.tieneDatos).length;
+      const soloIndice = d.catalogo.length - conDatos;
+      return `Índice unificado sin duplicados de los ${fmtInt(d.catalogo.length)} cuadros municipales del GAMLP (${fmtInt(conDatos)} con serie histórica disponible y ${fmtInt(soloIndice)} solo en índice).`;
+    },
+    caption: 'Catálogo unificado de cuadros estadísticos municipales de La Paz',
+    downloads: [
+      { label: 'Descargar catálogo CSV', href: 'data/descargas/catalogo-sit-indice.csv', file: 'catalogo-sit-indice.csv' },
+      { label: 'Descargar observaciones CSV', href: 'data/descargas/catalogo-sit-observaciones.csv', file: 'catalogo-sit-observaciones.csv' },
+    ],
+    searchExtra: (r) => [r.codigoTabla, r.cdrId, r.desafioId, r.tieneDatos ? 'con datos serie' : 'solo indice'],
+    columns: [
+      { key: 'titulo', label: 'Cuadro', type: 'text' },
+      { key: 'capituloNombre', label: 'Capítulo', type: 'text' },
+      { key: 'nivelLabel', label: 'Ámbito', type: 'text', render: (r) => renderScopeBadge(r.nivelTipo, r.nivelLabel) },
+      { key: 'anioMin', label: 'Desde', type: 'number', fmt: fmtYear },
+      { key: 'anioMax', label: 'Hasta', type: 'number', fmt: fmtYear },
+      { key: 'filas', label: 'Registros', type: 'number', fmt: fmtInt },
+      { key: 'unidad', label: 'Unidad', type: 'text' },
+      { key: 'fuente', label: 'Fuente', type: 'text' },
+      {
+        key: 'id',
+        label: 'Enlace',
+        type: 'text',
+        sortable: false,
+        render: (r) => {
+          if (r.tieneDatos && r.id) {
+            const href = `${getBasePath()}indicadores/?catalogo=${encodeURIComponent(r.id)}`;
+            return `<a href="${escapeHtml(href)}">Ver gráfico</a>`;
+          }
+          const safeUrl = sanitizeExternalUrl(r.portalUrl);
+          return safeUrl
+            ? `<a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer">Referencia externa</a>`
+            : 'Solo índice';
+        },
+      },
+    ],
+  },
+  metas: {
+    badge: 'Metas',
+    subtitle: (d) => {
+      const conDatos = d.metas.filter((m) => m.estado === 'con-datos').length;
+      const candidatas = d.metas.filter((m) => m.estado === 'fuente-candidata').length;
+      const brechas = d.metas.filter((m) => m.estado === 'brecha').length;
+      return `Seguimiento de ${fmtInt(d.metas.length)} indicadores de ciudad sostenible y fichas de educación urbana: ${fmtInt(conDatos)} con datos, ${fmtInt(candidatas)} con fuente candidata y ${fmtInt(brechas)} brechas identificadas.`;
+    },
+    caption: 'Matriz de metas de ciudad sostenible y fichas de educación urbana',
+    downloads: [
+      { label: 'Matriz de metas CSV', href: 'data/descargas/dataton-metas-u4ssc.csv', file: 'dataton-metas-u4ssc.csv' },
+      { label: 'Evaluación por desafío CSV', href: 'data/descargas/dataton-desafios-scorecard.csv', file: 'dataton-desafios-scorecard.csv' },
+    ],
+    searchExtra: (r) => [r.desafio, r.desafioTitulo, r.tipo],
+    columns: [
+      { key: 'id', label: 'Código', type: 'text' },
+      { key: 'desafioCorto', label: 'Desafío', type: 'text' },
+      { key: 'categoria', label: 'Categoría', type: 'text' },
+      { key: 'nombre', label: 'Indicador', type: 'text' },
+      { key: 'estadoLabel', label: 'Estado', type: 'text', render: (r) => renderStatusBadge(r.estado, r.estadoLabel) },
+      { key: 'nivelAntes', label: 'Antes', type: 'number', fmt: fmtInt },
+      { key: 'nivelActual', label: 'Actual', type: 'number', fmt: fmtInt },
+      { key: 'fuenteResumen', label: 'Respaldo', type: 'text' },
+      { key: 'brecha', label: 'Brecha', type: 'text' },
+      {
+        key: 'enlace',
+        label: 'Enlace',
+        type: 'text',
+        sortable: false,
+        render: (r) => buildMetaLinks(r),
+      },
+    ],
+  },
   anuario: {
     badge: 'Anuario',
     subtitle: (d) =>
@@ -49,10 +167,12 @@ const TAB_CONFIG = {
   },
   indicadores: {
     badge: 'Indicadores',
-    subtitle: 'Indicadores municipales y sectoriales verificados (Censo 2024, salud, seguridad, economía, vivienda, educación y ambiente).',
+    subtitle: (d) =>
+      `${fmtInt(d.indicadores.length)} indicadores municipales y sectoriales verificados (Censo 2024, Censo 2012, base digital, salud, seguridad, economía, vivienda, educación y ambiente).`,
     caption: 'Indicadores municipales y de contexto de Nuestra Señora de La Paz',
     downloads: [
       { label: 'Descargar indicadores CSV', href: 'data/descargas/indicadores-federados.csv', file: 'indicadores-federados.csv' },
+      { label: 'Base digital CSV', href: 'data/descargas/dataton-base-digital.csv', file: 'dataton-base-digital.csv' },
     ],
     columns: [
       { key: 'indicador', label: 'Indicador', type: 'text' },
@@ -69,7 +189,7 @@ const TAB_CONFIG = {
   territorio: {
     badge: 'Territorio',
     subtitle: (d) =>
-      `Indicadores consolidados para los ${fmtInt(d.territorioMacro.length)} macrodistritos y ${fmtInt(d.territorioDist.length)} distritos municipales de La Paz.`,
+      `Indicadores consolidados para los ${fmtInt(d.territorioMacro.length)} macrodistritos y ${fmtInt(d.territorioDist.length)} distritos municipales de La Paz, incluyendo educación urbana 2024.`,
     caption: 'Indicadores consolidados por unidad territorial de La Paz',
     downloads: [
       { label: 'Macrodistritos CSV', href: 'data/descargas/territorio-macrodistritos.csv', file: 'territorio-macrodistritos.csv' },
@@ -84,6 +204,54 @@ const TAB_CONFIG = {
       { key: 'empresas', label: 'Empresas', type: 'number', fmt: fmtInt },
       { key: 'puntosFinancieros', label: 'Puntos ASFI', type: 'number', fmt: fmtInt },
       { key: 'precioM2Usd', label: 'Precio (USD/m²)', type: 'number', fmt: fmtInt },
+      { key: 'unidadesEducativas', label: 'Unidades educativas', type: 'number', fmt: fmtInt },
+      { key: 'estudiantes2024', label: 'Estudiantes (2024)', type: 'number', fmt: fmtInt },
+      { key: 'ueInternetPct', label: 'Internet escolar (%)', type: 'number', fmt: fmtPct },
+      { key: 'ueLaboratorioPct', label: 'Laboratorios (%)', type: 'number', fmt: fmtPct },
+    ],
+  },
+  educacion: {
+    badge: 'Educación',
+    subtitle: (d) =>
+      `Directorio municipal de ${fmtInt(d.educacion.length)} registros de unidades educativas (2024), matrícula, turnos e infraestructura escolar básica.`,
+    caption: 'Directorio de unidades educativas e infraestructura escolar de La Paz (2024)',
+    downloads: [
+      { label: 'Descargar educación CSV', href: 'data/descargas/dataton-educacion-urbana.csv', file: 'dataton-educacion-urbana.csv' },
+    ],
+    columns: [
+      { key: 'codigoSie', label: 'Código SIE', type: 'text' },
+      { key: 'nombre', label: 'Unidad educativa', type: 'text' },
+      { key: 'tipoCentro', label: 'Tipo', type: 'text' },
+      { key: 'propiedad', label: 'Propiedad', type: 'text' },
+      { key: 'macrodistritoNombre', label: 'Macrodistrito', type: 'text' },
+      { key: 'distritoCodigo', label: 'Distrito', type: 'number', fmt: fmtInt },
+      { key: 'zona', label: 'Zona', type: 'text' },
+      { key: 'turno', label: 'Turno', type: 'text' },
+      { key: 'niveles', label: 'Niveles', type: 'text' },
+      { key: 'totalEstudiantes', label: 'Estudiantes', type: 'number', fmt: fmtInt },
+      { key: 'aulas', label: 'Aulas', type: 'number', fmt: fmtInt },
+      {
+        key: 'tieneInternet',
+        label: 'Internet',
+        type: 'text',
+        sortValue: (r) => fmtBool(r.tieneInternet),
+        render: (r) => escapeHtml(fmtBool(r.tieneInternet)),
+      },
+      {
+        key: 'tieneLaboratorio',
+        label: 'Laboratorio',
+        type: 'text',
+        sortValue: (r) => fmtBool(r.tieneLaboratorio),
+        render: (r) => escapeHtml(fmtBool(r.tieneLaboratorio)),
+      },
+      { key: 'computadorasFuncionando', label: 'Equipos activos', type: 'number', fmt: fmtInt },
+      {
+        key: 'accesoSillaRuedas',
+        label: 'Accesibilidad',
+        type: 'text',
+        sortValue: (r) => fmtBool(r.accesoSillaRuedas),
+        render: (r) => escapeHtml(fmtBool(r.accesoSillaRuedas)),
+      },
     ],
   },
   aire: {
@@ -183,15 +351,18 @@ async function initDatos() {
   const downloadsEl = document.getElementById('datos-active-downloads');
   const sortStatus = document.getElementById('datos-sort-status');
 
-  let activeTab = 'anuario';
+  let activeTab = 'catalogo';
   let activeTerrSub = 'macrodistritos';
 
   const getRowsForTab = () => {
+    if (activeTab === 'catalogo') return data.catalogo;
+    if (activeTab === 'metas') return data.metas;
     if (activeTab === 'anuario') return data.anuario;
     if (activeTab === 'indicadores') return data.indicadores;
     if (activeTab === 'territorio') {
       return activeTerrSub === 'macrodistritos' ? data.territorioMacro : data.territorioDist;
     }
+    if (activeTab === 'educacion') return data.educacion;
     if (activeTab === 'aire') return data.aireMensual;
     if (activeTab === 'catastral') return data.catastral;
     if (activeTab === 'fuentes') return data.fuentes;
@@ -217,7 +388,7 @@ async function initDatos() {
   };
 
   const renderTab = () => {
-    const cfg = TAB_CONFIG[activeTab] || TAB_CONFIG.anuario;
+    const cfg = TAB_CONFIG[activeTab] || TAB_CONFIG.catalogo;
     const rows = getRowsForTab();
 
     if (badgeEl) badgeEl.textContent = cfg.badge;
@@ -225,6 +396,7 @@ async function initDatos() {
     if (captionEl) captionEl.textContent = typeof cfg.caption === 'function' ? cfg.caption(data) : cfg.caption;
     if (catastralNote) catastralNote.hidden = activeTab !== 'catastral';
     if (subToggle) subToggle.hidden = activeTab !== 'territorio';
+    if (sortStatus) sortStatus.textContent = '';
 
     if (downloadsEl) {
       downloadsEl.innerHTML = cfg.downloads
@@ -253,28 +425,31 @@ async function initDatos() {
 
     tableEl.tBodies[0].innerHTML = rows
       .map((r) => {
-        const searchParts = [];
+        const searchParts = typeof cfg.searchExtra === 'function' ? [...cfg.searchExtra(r)] : [];
         const tds = cfg.columns
           .map((c) => {
             const raw = r[c.key];
+            const sortRaw = typeof c.sortValue === 'function' ? c.sortValue(r) : raw;
             const isNum = c.type === 'number';
-            const dataVal = raw === null || raw === undefined ? '' : String(raw);
+            const dataVal = sortRaw === null || sortRaw === undefined ? '' : String(sortRaw);
             let cellHtml;
             if (typeof c.render === 'function') {
               cellHtml = c.render(r);
             } else if (isNum) {
               cellHtml = c.fmt ? c.fmt(raw) : fmtInt(raw);
             } else {
-              cellHtml = escapeHtml(raw ?? 'Sin dato');
+              cellHtml = fmtText(raw);
             }
-            if (c.key !== 'urlExterna') {
-              searchParts.push(String(raw ?? ''));
+            if (c.key !== 'urlExterna' && c.key !== 'enlace' && c.key !== 'id') {
+              searchParts.push(String(sortRaw ?? ''));
               if (c.key === 'mes' && r.mesNombre) searchParts.push(r.mesNombre);
+            } else if (activeTab === 'metas' && c.key === 'id') {
+              searchParts.push(String(r.id ?? ''));
             }
             return `<td class="${isNum ? 'num' : ''}" data-value="${escapeHtml(dataVal)}">${cellHtml}</td>`;
           })
           .join('');
-        const searchKey = normalizeText(searchParts.join(' '));
+        const searchKey = normalizeText(searchParts.filter(Boolean).join(' '));
         return `<tr data-search="${escapeHtml(searchKey)}">${tds}</tr>`;
       })
       .join('');
@@ -284,7 +459,7 @@ async function initDatos() {
   };
 
   const tabCtrl = initTabBar(tabList, (tab) => {
-    activeTab = tab.dataset.tab || 'anuario';
+    activeTab = tab.dataset.tab || 'catalogo';
     if (filterInput) filterInput.value = '';
     renderTab();
   });
