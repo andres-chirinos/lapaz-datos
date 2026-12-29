@@ -391,18 +391,18 @@ test.describe('Explorador Editorial de La Paz (Offline-First)', () => {
       if (dId === 'D2') {
         const d2Nulls = byDesafio.get('D2').dimensiones.filter((x) => x.actual === null).length;
         expect(d2Nulls).toBeGreaterThan(0);
-        const cardNoMedible = await page
-          .locator('#metas-scorecard-grid .scorecard-item-value', { hasText: 'No medible' })
-          .count();
-        expect(cardNoMedible).toBe(d2Nulls);
-        const svgNoMedible = await page
-          .locator('#chart-metas-calidad svg text', { hasText: 'No medible' })
-          .count();
-        expect(svgNoMedible).toBeGreaterThanOrEqual(d2Nulls);
+        await expect(
+          page.locator('#metas-scorecard-grid .scorecard-item-value', { hasText: 'No medible' }),
+        ).toHaveCount(d2Nulls);
+        await expect(async () => {
+          const svgNoMedible = await page
+            .locator('#chart-metas-calidad svg text', { hasText: 'No medible' })
+            .count();
+          expect(svgNoMedible).toBeGreaterThanOrEqual(d2Nulls);
+        }).toPass();
       }
       if (dId === 'D5') {
-        const d5CardText = await page.locator('#metas-scorecard-grid').innerText();
-        expect(d5CardText).toMatch(/[−+-]\d+,\d+ pp/);
+        await expect(page.locator('#metas-scorecard-grid')).toContainText(/[−+-]\d+,\d+ pp/);
       }
     }
 
