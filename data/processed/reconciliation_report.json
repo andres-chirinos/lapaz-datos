@@ -1,13 +1,8 @@
 {
-  "generated_at": "2026-12-28T17:29:18Z",
+  "generated_at": "2026-12-29T12:49:24Z",
   "municipio_codigo": "020101",
   "municipio_nombre": "Nuestra Señora de La Paz",
-  "preserved_from_snapshot": [
-    {
-      "component": "federated:asfidigital",
-      "error": "Client error '404 Not Found' for url 'https://raw.githubusercontent.com/andres-chirinos/asfidigital.asfi.gob.bo/main/data/puntosAtencion_busqueda_completo.csv'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/404"
-    }
-  ],
+  "preserved_from_snapshot": [],
   "gamlp": {
     "editions_discovered": {
       "2": 60,
@@ -407,6 +402,172 @@
         ],
         "raw_dept02_rows": 598393
       }
+    }
+  },
+  "catalogo_sit": {
+    "sit_index_total": 615,
+    "bundle_nodes_found": 573,
+    "knowledge_datasets_with_dab_id": 60,
+    "indice_rows_total": 618,
+    "observaciones_rows_total": 66671,
+    "crosswalk_pairs_total": 57,
+    "dedup_winner_counts": {
+      "anuario": 17,
+      "sit": 40,
+      "solo_anuario": 3,
+      "solo_sit": 558
+    },
+    "capitulo_counts": {
+      "1": 4,
+      "2": 61,
+      "3": 526,
+      "4": 24
+    },
+    "multi_list_tables": 17,
+    "year_in_dim_tables": 82,
+    "directory_tables": 50,
+    "issues_counter": {
+      "dimension_lista_normalizada": 5,
+      "etiqueta_anio_en_dimension": 82,
+      "meses_apilados_sin_anio": 3,
+      "multilista_omitida": 17,
+      "no_numerico_omitido": 8,
+      "sin_bundle_en_catalogo": 42,
+      "subtotales_filtrados": 22,
+      "tabla_directorio_sin_serie_numerica": 50
+    }
+  },
+  "dataton": {
+    "desafios": {
+      "D1": {
+        "titulo": "La base digital de una ciudad que funciona",
+        "total_indicadores": 8,
+        "con_datos": 3,
+        "fuente_candidata": 3,
+        "brecha": 2,
+        "nivel_antes": 1,
+        "nivel_actual": 3,
+        "nivel_actual_nombre": "Depurado",
+        "revision_humana_pendiente": true
+      },
+      "D2": {
+        "titulo": "Servicios urbanos inteligentes para una ciudad que aprende",
+        "total_indicadores": 12,
+        "con_datos": 1,
+        "fuente_candidata": 1,
+        "brecha": 10,
+        "nivel_antes": 1,
+        "nivel_actual": 1,
+        "nivel_actual_nombre": "Identificado",
+        "revision_humana_pendiente": true
+      },
+      "D3": {
+        "titulo": "La estructura profunda de una ciudad de oportunidades y bienestar",
+        "total_indicadores": 32,
+        "con_datos": 11,
+        "fuente_candidata": 5,
+        "brecha": 16,
+        "nivel_antes": 1,
+        "nivel_actual": 1,
+        "nivel_actual_nombre": "Identificado",
+        "revision_humana_pendiente": true
+      },
+      "D4": {
+        "titulo": "Sostenibilidad para una ciudad que respira, se mueve y resiste",
+        "total_indicadores": 39,
+        "con_datos": 7,
+        "fuente_candidata": 5,
+        "brecha": 27,
+        "nivel_antes": 1,
+        "nivel_actual": 1,
+        "nivel_actual_nombre": "Identificado",
+        "revision_humana_pendiente": true
+      },
+      "D5": {
+        "titulo": "Educación urbana para una ciudad que aprende",
+        "total_indicadores": 3,
+        "con_datos": 3,
+        "fuente_candidata": 0,
+        "brecha": 0,
+        "nivel_antes": 1,
+        "nivel_actual": 2,
+        "nivel_actual_nombre": "Documentado",
+        "revision_humana_pendiente": true
+      }
+    },
+    "metas_summary": {
+      "total": 94,
+      "con_datos": 25,
+      "fuente_candidata": 14,
+      "brecha": 55,
+      "max_nivel_actual": 4
+    },
+    "readiness_max_nivel": 4,
+    "all_readiness_levels_le_5": true,
+    "d5_geocoding": {
+      "educacion_total_rows": 435,
+      "coords_parsed": 204,
+      "coords_rejected": 1,
+      "geo_validado_count": 203,
+      "macro_dist_reconciled": 18,
+      "closed_or_limit_rows": 5,
+      "schools_geojson_features": 204,
+      "active_ue_by_macro": 430,
+      "active_estudiantes_by_macro": 147658,
+      "active_ue_by_distrito": 429,
+      "active_estudiantes_by_distrito": 147430
+    },
+    "pii_check": {
+      "total_hits": 0,
+      "by_table": {
+        "dataton_base_digital": 0,
+        "dataton_educacion_urbana": 0,
+        "dataton_metas_u4ssc": 0,
+        "dataton_desafios_scorecard": 0
+      },
+      "scrubbed_in_d5": 0
+    },
+    "stats": {
+      "telefonia_fija_rows": 210,
+      "fo_localidades_total": 218,
+      "fo_la_paz_depto": 71,
+      "fo_municipio_020101": 0,
+      "fo_ocr_fixes": 37,
+      "kioscos_total": 200,
+      "kioscos_la_paz_depto": 35,
+      "kioscos_municipio_020101": 0,
+      "kioscos_ocr_fixes": 23,
+      "ciudadania_digital_operadores_total": 342,
+      "cpv2012_020101_rows": 32,
+      "base_digital_total_rows": 374,
+      "infra_raw_rows": 427,
+      "rel_raw_nonblank_rows": 211,
+      "infra_sie_merged_disjoint": 1,
+      "infra_sie_dedup_exact": 0,
+      "infra_sie_overlap_skipped": 0,
+      "infra_without_sie": 15,
+      "rel_sie_dedup": 0,
+      "rel_without_sie": 0,
+      "rel_orphan_rows_skipped": 6,
+      "joined_both": 196,
+      "only_infra": 230,
+      "only_rel": 9,
+      "coords_parsed": 204,
+      "coords_rejected": 1,
+      "geo_validado_count": 203,
+      "macro_dist_reconciled": 18,
+      "closed_or_limit_rows": 5,
+      "pii_scrubbed": 0,
+      "pii_hallazgos": 0,
+      "educacion_total_rows": 435,
+      "metas_total": 94,
+      "metas_con_datos": 25,
+      "metas_fuente_candidata": 14,
+      "metas_brecha": 55,
+      "desafios_total": 5,
+      "schools_geojson_features": 204,
+      "federated_rows_total": 102,
+      "spatial_index_loaded": true
     }
   }
 }
