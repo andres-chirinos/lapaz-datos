@@ -373,9 +373,9 @@ main {
 .card-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 8px 12px;
   border-bottom: 1px solid var(--border);
   padding-bottom: 10px;
 }
@@ -383,8 +383,8 @@ main {
 .card-head-left {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 10px;
+  align-items: center;
+  gap: 8px;
   min-width: 0;
 }
 
@@ -484,6 +484,11 @@ main {
 
 .control-field--compact {
   flex: 0 1 220px;
+}
+
+.card-head .control-field--compact {
+  flex: 1 1 175px;
+  max-inline-size: 280px;
 }
 
 .control-field label {

@@ -161,9 +161,9 @@ async function initTerritorio() {
       return Plot.plot({
         width,
         height: compact ? 240 : 270,
-        marginLeft: 44,
+        marginLeft: 46,
         marginRight: 18,
-        marginTop: 12,
+        marginTop: 28,
         marginBottom: 32,
         style: PLOT_STYLE,
         x: { type: 'utc', label: null, ticks: compact ? 5 : 9 },
