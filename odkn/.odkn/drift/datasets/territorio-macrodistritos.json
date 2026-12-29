@@ -1,15 +1,15 @@
 {
-  "checked_at": "2026-12-28T17:29:18Z",
+  "checked_at": "2026-12-29T12:49:24Z",
   "concept_id": "datasets/territorio-macrodistritos",
   "distributions": [
     {
       "observed_profile": {
-        "byte_size": 918,
-        "profiled_at": "2026-12-28T17:29:18Z",
+        "byte_size": 1157,
+        "profiled_at": "2026-12-29T12:49:24Z",
         "row_count": 9
       },
       "target_ref": "datasets/territorio_macrodistritos.csv",
-      "target_sha256": "f9791289ebe57b2b522a988689e529d4f5b35e9ed8e9dcecfd78a256c4ba8f13"
+      "target_sha256": "e9960fbd8f270f0c588d5216f7080e9aa1be4bc5d470de68955fa535f492b271"
     }
   ],
   "evidence_class": "observed_attestation",

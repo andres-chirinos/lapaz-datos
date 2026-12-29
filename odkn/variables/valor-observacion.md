@@ -20,7 +20,7 @@ sources:
   title: Regla de Normalización GAMLP
 generated:
   by: lapaz-datos/build-odkn
-  at: '2026-12-28T17:29:18Z'
+  at: '2026-12-29T12:49:24Z'
 x-odkn:
   relations:
   - predicate: dct:spatial

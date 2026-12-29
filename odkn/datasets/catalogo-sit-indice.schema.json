@@ -1,0 +1,192 @@
+{
+  "$schema": "https://specs.frictionlessdata.io/schemas/table-schema.json",
+  "missingValues": [
+    ""
+  ],
+  "fields": [
+    {
+      "name": "cdr_id",
+      "type": "string",
+      "description": "Identificador numérico del cuadro en el Portal Estadístico SIT GAMLP (vacío solo en registros solo_anuario).",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "codigo_tabla",
+      "type": "string",
+      "description": "Código jerárquico del cuadro en el Anuario Estadístico GAMLP cuando existe correspondencia.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "dab_id",
+      "type": "string",
+      "description": "Identificador dab_id en el catálogo del Anuario Estadístico GAMLP vinculado al cuadro SIT.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "capitulo",
+      "type": "integer",
+      "description": "Número de capítulo (1 a 4) en la taxonomía editorial del Portal Estadístico SIT GAMLP.",
+      "constraints": {
+        "required": false,
+        "minimum": 1,
+        "maximum": 4
+      }
+    },
+    {
+      "name": "capitulo_nombre",
+      "type": "string",
+      "description": "Nombre oficial del capítulo SIT (Aspectos Generales, Información General, Grandes Cifras o Anexos).",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "cdr_orden",
+      "type": "integer",
+      "description": "Posición ordinal editorial del cuadro dentro del índice del Portal Estadístico SIT.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "titulo",
+      "type": "string",
+      "description": "Título normalizado del cuadro estadístico municipal.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "unidad",
+      "type": "string",
+      "description": "Unidad de medida extraída del descriptor datapackage.yaml del bundle de origen.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "fuente",
+      "type": "string",
+      "description": "Institución o dependencia productora declarada en el índice SIT o en el Anuario.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "portal_url",
+      "type": "string",
+      "description": "Enlace público al cuadro en el Portal Estadístico SIT del GAMLP.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "bundle",
+      "type": "string",
+      "description": "Nombre del bundle hermano dentro de catalogo-lapaz que almacena los datos del cuadro.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "tiene_datos",
+      "type": "boolean",
+      "description": "Indica si el cuadro expone observaciones numéricas estructuradas ingestables (false en directorios o sin bundle).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "anio_min",
+      "type": "integer",
+      "description": "Primer año calendario observado o proyectado en la serie del cuadro.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "anio_max",
+      "type": "integer",
+      "description": "Último año calendario observado o proyectado en la serie del cuadro.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "anios_distintos",
+      "type": "integer",
+      "description": "Cantidad de años distintos cubiertos por el cuadro.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "nivel_territorial",
+      "type": "string",
+      "description": "Nivel territorial predominante de las observaciones del cuadro.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "filas",
+      "type": "integer",
+      "description": "Cantidad de filas de observaciones normalizadas emitidas para el cuadro.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "chart_kind",
+      "type": "string",
+      "description": "Tipo de visualización sugerida según la estructura dimensional del cuadro.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "es_tasa_no_aditiva",
+      "type": "boolean",
+      "description": "Indica si la medida es intensiva/tasa y no debe agregarse por suma simple.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "dedup_fuente_ganadora",
+      "type": "string",
+      "description": "Fuente seleccionada tras deduplicación SIT vs Anuario (sit, anuario, solo_sit o solo_anuario).",
+      "constraints": {
+        "required": true,
+        "enum": [
+          "sit",
+          "anuario",
+          "solo_sit",
+          "solo_anuario"
+        ]
+      }
+    },
+    {
+      "name": "dedup_motivo",
+      "type": "string",
+      "description": "Explicación auditable de la regla que decidió la fuente ganadora.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "notas_calidad",
+      "type": "string",
+      "description": "Etiquetas explícitas de anomalías de origen detectadas (etiqueta_anio_en_dimension, multilista_omitida, etc.).",
+      "constraints": {
+        "required": false
+      }
+    }
+  ]
+}

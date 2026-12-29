@@ -26,3 +26,13 @@ resources:
   format: csv
   mediatype: text/csv
   schema: fuentes-ecosistema.schema.json
+- name: desafios-u4ssc
+  path: desafios-u4ssc.csv
+  format: csv
+  mediatype: text/csv
+  schema: desafios-u4ssc.schema.json
+- name: capitulos-sit
+  path: capitulos-sit.csv
+  format: csv
+  mediatype: text/csv
+  schema: capitulos-sit.schema.json

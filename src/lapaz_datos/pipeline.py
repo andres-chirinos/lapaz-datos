@@ -25,6 +25,28 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from lapaz_datos import MUNICIPIO_CODIGO, MUNICIPIO_NOMBRE
+from lapaz_datos.catalogo_sit import (
+    CATALOGO_SIT_CROSSWALK_COLUMNS,
+    CATALOGO_SIT_CROSSWALK_SCHEMA,
+    CATALOGO_SIT_INDICE_COLUMNS,
+    CATALOGO_SIT_INDICE_SCHEMA,
+    CATALOGO_SIT_OBS_COLUMNS,
+    CATALOGO_SIT_OBS_SCHEMA,
+    extract_catalogo_sit,
+)
+from lapaz_datos.dataton import (
+    DATATON_BASE_DIGITAL_COLUMNS,
+    DATATON_BASE_DIGITAL_SCHEMA,
+    DATATON_DESAFIOS_COLUMNS,
+    DATATON_DESAFIOS_SCHEMA,
+    DATATON_EDUCACION_COLUMNS,
+    DATATON_EDUCACION_SCHEMA,
+    DATATON_METAS_COLUMNS,
+    DATATON_METAS_SCHEMA,
+    DATATON_REPO_URL,
+    _scan_pii_hits,
+    extract_dataton,
+)
 from lapaz_datos.federated import (
     CATALOG_ONLY_SOURCES,
     FEDERADO_COLUMNS,
@@ -49,6 +71,13 @@ from lapaz_datos.geo import (
     extract_territorial_geometries,
 )
 
+EDUCATION_TERRITORIAL_COLUMNS: tuple[str, ...] = (
+    "unidades_educativas",
+    "estudiantes_2024",
+    "ue_con_internet_pct",
+    "ue_con_laboratorio_pct",
+)
+
 TERRITORIO_MACRO_COLUMNS = [
     "macrodistrito_codigo",
     "macrodistrito_nombre",
@@ -66,6 +95,10 @@ TERRITORIO_MACRO_COLUMNS = [
     "ofertas_inmobiliarias",
     "precio_m2_venta_usd_mediana",
     "estaciones_aire",
+    "unidades_educativas",
+    "estudiantes_2024",
+    "ue_con_internet_pct",
+    "ue_con_laboratorio_pct",
 ]
 
 TERRITORIO_DISTRITO_COLUMNS = [
@@ -86,11 +119,62 @@ TERRITORIO_DISTRITO_COLUMNS = [
     "ofertas_inmobiliarias",
     "precio_m2_venta_usd_mediana",
     "estaciones_aire",
+    "unidades_educativas",
+    "estudiantes_2024",
+    "ue_con_internet_pct",
+    "ue_con_laboratorio_pct",
 ]
+
+_LEGACY_TERRITORIO_MACRO_COLUMNS = TERRITORIO_MACRO_COLUMNS[:-4]
+_LEGACY_TERRITORIO_DISTRITO_COLUMNS = TERRITORIO_DISTRITO_COLUMNS[:-4]
+
+CORE_DATASET_IDS: frozenset[str] = frozenset(
+    {
+        "calidad_aire_estaciones",
+        "calidad_aire_mensual",
+        "federado_indicadores",
+        "fuentes_catalogo",
+        "gamlp_catalogo",
+        "gamlp_observaciones",
+        "territorio_distritos",
+        "territorio_macrodistritos",
+    }
+)
+CATALOGO_DATASET_IDS: tuple[str, ...] = (
+    "catalogo_sit_crosswalk",
+    "catalogo_sit_indice",
+    "catalogo_sit_observaciones",
+)
+DATATON_DATASET_IDS: tuple[str, ...] = (
+    "dataton_base_digital",
+    "dataton_desafios_scorecard",
+    "dataton_educacion_urbana",
+    "dataton_metas_u4ssc",
+)
+CORE_SOURCE_IDS: frozenset[str] = frozenset(
+    {"gamlp-anuario", "geodatos-vectores", "hackathon-lapaz-aire"}
+)
+CATALOGO_SOURCE_IDS: frozenset[str] = frozenset({"catalogo-lapaz"})
+DATATON_SOURCE_IDS: tuple[str, ...] = (
+    "dataton-lapaz-2026-punto-cero",
+    "dataton-d1-base-digital",
+    "dataton-d3-cpv2012",
+    "dataton-d5-educacion",
+)
+DATATON_FEDERATED_SOURCE_IDS: frozenset[str] = frozenset(
+    {"dataton-d1-base-digital", "dataton-d3-cpv2012", "dataton-d5-educacion"}
+)
 
 DATASET_SPECS: list[tuple[str, list[str], str, str]] = [
     ("calidad_aire_estaciones", ESTACIONES_AIRE_COLUMNS, "estacion", "ambiente"),
     ("calidad_aire_mensual", AIRE_MENSUAL_COLUMNS, "estacion", "ambiente"),
+    ("catalogo_sit_crosswalk", CATALOGO_SIT_CROSSWALK_COLUMNS, "catalogo", "catalogo"),
+    ("catalogo_sit_indice", CATALOGO_SIT_INDICE_COLUMNS, "municipal", "catalogo"),
+    ("catalogo_sit_observaciones", CATALOGO_SIT_OBS_COLUMNS, "municipal", "multisectorial"),
+    ("dataton_base_digital", DATATON_BASE_DIGITAL_COLUMNS, "municipal", "digital"),
+    ("dataton_desafios_scorecard", DATATON_DESAFIOS_COLUMNS, "municipal", "metas"),
+    ("dataton_educacion_urbana", DATATON_EDUCACION_COLUMNS, "municipal", "educacion"),
+    ("dataton_metas_u4ssc", DATATON_METAS_COLUMNS, "municipal", "metas"),
     ("federado_indicadores", FEDERADO_COLUMNS, "municipal", "federado"),
     ("fuentes_catalogo", FUENTES_CATALOGO_COLUMNS, "catalogo", "catalogo"),
     ("gamlp_catalogo", CATALOGO_COLUMNS, "municipal", "catalogo"),
@@ -130,6 +214,13 @@ DATASET_SCHEMAS: dict[str, pa.Schema] = {
             ("categoria_ica", pa.string()),
         ]
     ),
+    "catalogo_sit_crosswalk": CATALOGO_SIT_CROSSWALK_SCHEMA,
+    "catalogo_sit_indice": CATALOGO_SIT_INDICE_SCHEMA,
+    "catalogo_sit_observaciones": CATALOGO_SIT_OBS_SCHEMA,
+    "dataton_base_digital": DATATON_BASE_DIGITAL_SCHEMA,
+    "dataton_desafios_scorecard": DATATON_DESAFIOS_SCHEMA,
+    "dataton_educacion_urbana": DATATON_EDUCACION_SCHEMA,
+    "dataton_metas_u4ssc": DATATON_METAS_SCHEMA,
     "federado_indicadores": pa.schema(
         [
             ("fuente_id", pa.string()),
@@ -223,6 +314,10 @@ DATASET_SCHEMAS: dict[str, pa.Schema] = {
             ("ofertas_inmobiliarias", pa.int64()),
             ("precio_m2_venta_usd_mediana", pa.float64()),
             ("estaciones_aire", pa.int64()),
+            ("unidades_educativas", pa.int64()),
+            ("estudiantes_2024", pa.int64()),
+            ("ue_con_internet_pct", pa.float64()),
+            ("ue_con_laboratorio_pct", pa.float64()),
         ]
     ),
     "territorio_macrodistritos": pa.schema(
@@ -243,6 +338,10 @@ DATASET_SCHEMAS: dict[str, pa.Schema] = {
             ("ofertas_inmobiliarias", pa.int64()),
             ("precio_m2_venta_usd_mediana", pa.float64()),
             ("estaciones_aire", pa.int64()),
+            ("unidades_educativas", pa.int64()),
+            ("estudiantes_2024", pa.int64()),
+            ("ue_con_internet_pct", pa.float64()),
+            ("ue_con_laboratorio_pct", pa.float64()),
         ]
     ),
 }
@@ -284,6 +383,25 @@ def _coerce_float(val: Any) -> float | None:
         return None
     parsed = float(s)
     return parsed if math.isfinite(parsed) else None
+
+
+def _coerce_bool(val: Any) -> bool | None:
+    if val is None:
+        return None
+    if isinstance(val, bool):
+        return val
+    if isinstance(val, (int, float)):
+        if val in (0, 1):
+            return bool(val)
+        raise ValueError(f"Expected boolean, got numeric {val!r}")
+    s = str(val).strip().lower()
+    if not s:
+        return None
+    if s in {"true", "1", "yes", "si", "sí"}:
+        return True
+    if s in {"false", "0", "no"}:
+        return False
+    raise ValueError(f"Expected boolean string, got {val!r}")
 
 
 _SAFE_NEGATIVE_NUM_RE = re.compile(
@@ -360,7 +478,8 @@ def write_csv_and_parquet(
                             else:
                                 out_row.append(str(val))
                     elif pa.types.is_boolean(ft):
-                        out_row.append("" if val is None else str(bool(val)))
+                        coerced_b = _coerce_bool(val)
+                        out_row.append("" if coerced_b is None else str(coerced_b))
                     else:
                         out_row.append("" if val is None else _sanitize_csv_text(str(val)))
                 else:
@@ -387,7 +506,7 @@ def write_csv_and_parquet(
                 pa_cols[col] = pa.array([_coerce_float(row.get(col)) for row in rows], type=pa.float64())
             elif pa.types.is_boolean(ft):
                 pa_cols[col] = pa.array(
-                    [bool(row.get(col)) if row.get(col) is not None else None for row in rows],
+                    [_coerce_bool(row.get(col)) for row in rows],
                     type=pa.bool_(),
                 )
             else:
@@ -509,6 +628,9 @@ def _build_territorio_tables(
     air_quality_fresh: bool = True,
     civic_points_fresh: bool = True,
     fresh_federated_sources: set[str] | None = None,
+    edu_fresh: bool = False,
+    edu_macro_agg: dict[str, dict[str, Any]] | None = None,
+    edu_dist_agg: dict[str, dict[str, Any]] | None = None,
     prior_macro_by_code: dict[str, dict[str, Any]] | None = None,
     prior_dist_by_code: dict[str, dict[str, Any]] | None = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
@@ -520,6 +642,8 @@ def _build_territorio_tables(
     )
     prior_macros = prior_macro_by_code or {}
     prior_dists = prior_dist_by_code or {}
+    edu_macros = edu_macro_agg or {}
+    edu_dists = edu_dist_agg or {}
 
     aire_by_macro: dict[str, int] = defaultdict(int)
     aire_by_dist: dict[str, int] = defaultdict(int)
@@ -551,10 +675,21 @@ def _build_territorio_tables(
             return _coerce_float(ov.get(col))
         return _prior_float(prior_row, col)
 
+    def _edu_int(col: str, ev: dict[str, Any], prior_row: dict[str, Any] | None) -> int:
+        if edu_fresh:
+            return int(ev.get(col, 0))
+        return _prior_int(prior_row, col, 0)
+
+    def _edu_float(col: str, ev: dict[str, Any], prior_row: dict[str, Any] | None) -> float | None:
+        if edu_fresh:
+            return _coerce_float(ev.get(col))
+        return _prior_float(prior_row, col)
+
     macro_rows: list[dict[str, Any]] = []
     for m in macros:
         cm = str(m.cod_macro)
         ov = spatial_overlays.macro.get(cm, {})
+        ev = edu_macros.get(cm, {})
         prior_row = prior_macros.get(cm)
 
         if gamlp_fresh:
@@ -604,6 +739,10 @@ def _build_territorio_tables(
                     "inmobiliaria-bo", "precio_m2_venta_usd_mediana", ov, prior_row
                 ),
                 "estaciones_aire": est_aire,
+                "unidades_educativas": _edu_int("unidades_educativas", ev, prior_row),
+                "estudiantes_2024": _edu_int("estudiantes_2024", ev, prior_row),
+                "ue_con_internet_pct": _edu_float("ue_con_internet_pct", ev, prior_row),
+                "ue_con_laboratorio_pct": _edu_float("ue_con_laboratorio_pct", ev, prior_row),
             }
         )
 
@@ -611,6 +750,7 @@ def _build_territorio_tables(
     for d in distritos:
         cd = str(d.cod_distrito)
         ov = spatial_overlays.distrito.get(cd, {})
+        ev = edu_dists.get(cd, {})
         prior_row = prior_dists.get(cd)
 
         if gamlp_fresh:
@@ -661,18 +801,239 @@ def _build_territorio_tables(
                     "inmobiliaria-bo", "precio_m2_venta_usd_mediana", ov, prior_row
                 ),
                 "estaciones_aire": est_aire,
+                "unidades_educativas": _edu_int("unidades_educativas", ev, prior_row),
+                "estudiantes_2024": _edu_int("estudiantes_2024", ev, prior_row),
+                "ue_con_internet_pct": _edu_float("ue_con_internet_pct", ev, prior_row),
+                "ue_con_laboratorio_pct": _edu_float("ue_con_laboratorio_pct", ev, prior_row),
             }
         )
 
     return macro_rows, dist_rows
 
 
-def _validate_staged_outputs(staging_dir: Path) -> None:
+def _enrich_territorio_with_education(
+    prior_rows: list[dict[str, Any]],
+    code_col: str,
+    edu_agg: dict[str, dict[str, Any]],
+) -> list[dict[str, Any]]:
+    enriched: list[dict[str, Any]] = []
+    for row in prior_rows:
+        out = dict(row)
+        code = str(row.get(code_col) or "").strip()
+        ev = edu_agg.get(code, {})
+        out["unidades_educativas"] = int(ev.get("unidades_educativas", 0))
+        out["estudiantes_2024"] = int(ev.get("estudiantes_2024", 0))
+        out["ue_con_internet_pct"] = _coerce_float(ev.get("ue_con_internet_pct"))
+        out["ue_con_laboratorio_pct"] = _coerce_float(ev.get("ue_con_laboratorio_pct"))
+        enriched.append(out)
+    return enriched
+
+
+def _is_dataton_fed_row(row: dict[str, Any]) -> bool:
+    fid = str(row.get("fuente_id") or "").strip()
+    return fid in DATATON_FEDERATED_SOURCE_IDS or fid.startswith("dataton-")
+
+
+def _federado_sort_key(row: dict[str, Any]) -> tuple[Any, ...]:
+    val = row.get("valor")
+    return (
+        str(row["fuente_id"]),
+        str(row["tema"]),
+        str(row["indicador"]),
+        int(row["anio"]),
+        str(row["periodo"]),
+        str(row["nivel_territorial"]),
+        str(row["macrodistrito_codigo"]),
+        str(row["distrito_codigo"]),
+        str(row["desagregacion"]),
+        str(row["unidad"]),
+        str(row["repositorio"]),
+        str(row["url_fuente"]),
+        float(val) if val not in (None, "") else float("-inf"),
+    )
+
+
+def _year_range_label(rows: list[dict[str, Any]], default: str) -> str:
+    years = [int(r["anio"]) for r in rows if r.get("anio") not in (None, "") and str(r["anio"]).isdigit()]
+    if not years:
+        return default
+    mn, mx = min(years), max(years)
+    return str(mn) if mn == mx else f"{mn}-{mx}"
+
+
+def _build_catalogo_source_entry(sit_obs_rows: list[dict[str, Any]]) -> dict[str, Any]:
+    return {
+        "fuente_id": "catalogo-lapaz",
+        "nombre": "Catálogo SIT — Portal Estadístico Municipal GAMLP",
+        "repositorio": "andres-chirinos/catalogo-lapaz",
+        "tema": "Multisectorial",
+        "estado": "ingestado",
+        "nivel_territorial": "municipal",
+        "registros_lapaz": len(sit_obs_rows),
+        "cobertura_temporal": _year_range_label(sit_obs_rows, "2000-2025"),
+        "motivo_catalogo": "",
+        "url_externa": "https://github.com/andres-chirinos/catalogo-lapaz",
+    }
+
+
+def _build_dataton_source_entries(
+    base_digital_rows: list[dict[str, Any]],
+    educacion_rows: list[dict[str, Any]],
+    metas_rows: list[dict[str, Any]],
+    desafios_rows: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    d1_rows = [r for r in base_digital_rows if str(r.get("fuente_catalogo_id") or "") != "F012"]
+    d3_rows = [r for r in base_digital_rows if str(r.get("fuente_catalogo_id") or "") == "F012"]
+    return [
+        {
+            "fuente_id": "dataton-lapaz-2026-punto-cero",
+            "nombre": "Datatón Urbano Punto Cero — Seguimiento de Metas U4SSC",
+            "repositorio": "Primero-Los-Datos-de-La-Paz/dataton-lapaz-2026-punto-cero",
+            "tema": "Multisectorial",
+            "estado": "ingestado",
+            "nivel_territorial": "municipal",
+            "registros_lapaz": len(metas_rows) + len(desafios_rows),
+            "cobertura_temporal": "2024-2026",
+            "motivo_catalogo": "",
+            "url_externa": DATATON_REPO_URL,
+        },
+        {
+            "fuente_id": "dataton-d1-base-digital",
+            "nombre": "Datatón Punto Cero — Conectividad y Base Digital",
+            "repositorio": "Primero-Los-Datos-de-La-Paz/dataton-lapaz-2026-punto-cero",
+            "tema": "Conectividad",
+            "estado": "contexto_departamental",
+            "nivel_territorial": "nacional",
+            "registros_lapaz": len(d1_rows),
+            "cobertura_temporal": _year_range_label(d1_rows, "1996-2021"),
+            "motivo_catalogo": "Series nacionales y departamentales de contexto sin desagregación municipal 020101",
+            "url_externa": DATATON_REPO_URL,
+        },
+        {
+            "fuente_id": "dataton-d3-cpv2012",
+            "nombre": "Datatón Punto Cero — Indicadores Censales 2012 La Paz",
+            "repositorio": "Primero-Los-Datos-de-La-Paz/dataton-lapaz-2026-punto-cero",
+            "tema": "Educación",
+            "estado": "ingestado",
+            "nivel_territorial": "municipal",
+            "registros_lapaz": len(d3_rows),
+            "cobertura_temporal": _year_range_label(d3_rows, "2001-2012"),
+            "motivo_catalogo": "",
+            "url_externa": DATATON_REPO_URL,
+        },
+        {
+            "fuente_id": "dataton-d5-educacion",
+            "nombre": "Datatón Punto Cero — Educación Urbana (BD EDU DAT)",
+            "repositorio": "Primero-Los-Datos-de-La-Paz/dataton-lapaz-2026-punto-cero",
+            "tema": "Educación",
+            "estado": "ingestado",
+            "nivel_territorial": "municipal",
+            "registros_lapaz": len(educacion_rows),
+            "cobertura_temporal": "2024",
+            "motivo_catalogo": "",
+            "url_externa": DATATON_REPO_URL,
+        },
+    ]
+
+
+def _build_dataton_reconciliation(dataton_res: Any) -> dict[str, Any]:
+    desafios_summary: dict[str, Any] = {}
+    max_desafio_nivel = 0
+    for d in dataton_res.desafios_rows:
+        nivel_act = int(d["nivel_actual"])
+        max_desafio_nivel = max(max_desafio_nivel, nivel_act)
+        desafios_summary[str(d["desafio"])] = {
+            "titulo": d["titulo"],
+            "total_indicadores": int(d["total_indicadores"]),
+            "con_datos": int(d["con_datos"]),
+            "fuente_candidata": int(d["fuente_candidata"]),
+            "brecha": int(d["brecha"]),
+            "nivel_antes": int(d["nivel_antes"]),
+            "nivel_actual": nivel_act,
+            "nivel_actual_nombre": d["nivel_actual_nombre"],
+            "revision_humana_pendiente": bool(d["revision_humana_pendiente"]),
+        }
+    metas_max_nivel = max((int(m["nivel_actual"]) for m in dataton_res.metas_rows), default=0)
+    max_nivel_all = max(max_desafio_nivel, metas_max_nivel)
+    if max_nivel_all > 5:
+        raise ValueError(f"Automated Datatón readiness exceeded cap 5: {max_nivel_all}")
+
+    pii_by_table = {
+        "dataton_base_digital": _scan_pii_hits(
+            dataton_res.base_digital_rows, columns=DATATON_BASE_DIGITAL_COLUMNS
+        ),
+        "dataton_educacion_urbana": _scan_pii_hits(
+            dataton_res.educacion_rows, columns=DATATON_EDUCACION_COLUMNS
+        ),
+        "dataton_metas_u4ssc": _scan_pii_hits(
+            dataton_res.metas_rows, columns=DATATON_METAS_COLUMNS
+        ),
+        "dataton_desafios_scorecard": _scan_pii_hits(
+            dataton_res.desafios_rows, columns=DATATON_DESAFIOS_COLUMNS
+        ),
+    }
+    pii_total = sum(pii_by_table.values())
+    if pii_total != 0:
+        raise ValueError(f"PII leak detected in Datatón output tables: {pii_by_table}")
+
+    active_macro_ue = sum(int(v["unidades_educativas"]) for v in dataton_res.macro_aggregates.values())
+    active_macro_est = sum(int(v["estudiantes_2024"]) for v in dataton_res.macro_aggregates.values())
+    active_dist_ue = sum(int(v["unidades_educativas"]) for v in dataton_res.distrito_aggregates.values())
+    active_dist_est = sum(int(v["estudiantes_2024"]) for v in dataton_res.distrito_aggregates.values())
+    return {
+        "desafios": desafios_summary,
+        "metas_summary": {
+            "total": len(dataton_res.metas_rows),
+            "con_datos": dataton_res.stats.get("metas_con_datos", 0),
+            "fuente_candidata": dataton_res.stats.get("metas_fuente_candidata", 0),
+            "brecha": dataton_res.stats.get("metas_brecha", 0),
+            "max_nivel_actual": metas_max_nivel,
+        },
+        "readiness_max_nivel": max_nivel_all,
+        "all_readiness_levels_le_5": max_nivel_all <= 5,
+        "d5_geocoding": {
+            "educacion_total_rows": dataton_res.stats.get(
+                "educacion_total_rows", len(dataton_res.educacion_rows)
+            ),
+            "coords_parsed": dataton_res.stats.get("coords_parsed", 0),
+            "coords_rejected": dataton_res.stats.get("coords_rejected", 0),
+            "geo_validado_count": dataton_res.stats.get("geo_validado_count", 0),
+            "macro_dist_reconciled": dataton_res.stats.get("macro_dist_reconciled", 0),
+            "closed_or_limit_rows": dataton_res.stats.get("closed_or_limit_rows", 0),
+            "schools_geojson_features": len(dataton_res.schools_geojson.get("features", [])),
+            "active_ue_by_macro": active_macro_ue,
+            "active_estudiantes_by_macro": active_macro_est,
+            "active_ue_by_distrito": active_dist_ue,
+            "active_estudiantes_by_distrito": active_dist_est,
+        },
+        "pii_check": {
+            "total_hits": pii_total,
+            "by_table": pii_by_table,
+            "scrubbed_in_d5": dataton_res.stats.get("pii_scrubbed", 0),
+        },
+        "stats": dataton_res.stats,
+    }
+
+
+def _validate_staged_outputs(
+    staging_dir: Path,
+    *,
+    required_datasets: list[tuple[str, list[str], str, str]] | None = None,
+    required_geo_files: tuple[str, ...] | None = None,
+    allow_legacy_territorio_cols: bool = False,
+) -> None:
     """Enforce strict quality gates before promoting staged files into `data/`."""
     norm_dir = staging_dir / "normalized"
     geo_dir = staging_dir / "geo"
+    specs = DATASET_SPECS if required_datasets is None else required_datasets
+    geo_required = GEO_FILES if required_geo_files is None else required_geo_files
 
-    for ds_id, expected_cols, _, _ in DATASET_SPECS:
+    legacy_cols_by_id = {
+        "territorio_macrodistritos": _LEGACY_TERRITORIO_MACRO_COLUMNS,
+        "territorio_distritos": _LEGACY_TERRITORIO_DISTRITO_COLUMNS,
+    }
+
+    for ds_id, expected_cols, _, _ in specs:
         csv_file = norm_dir / f"{ds_id}.csv"
         pq_file = norm_dir / f"{ds_id}.parquet"
         if not csv_file.exists() or not pq_file.exists():
@@ -685,7 +1046,12 @@ def _validate_staged_outputs(staging_dir: Path) -> None:
         text = raw.decode("utf-8")
         reader = csv.reader(text.splitlines())
         header = next(reader, None)
-        if header != expected_cols:
+        is_legacy_ok = (
+            allow_legacy_territorio_cols
+            and ds_id in legacy_cols_by_id
+            and header == legacy_cols_by_id[ds_id]
+        )
+        if header != expected_cols and not is_legacy_ok:
             raise ValueError(f"Column mismatch in {ds_id}: expected {expected_cols}, got {header}")
         csv_rows = sum(1 for _ in reader)
         if csv_rows == 0:
@@ -693,11 +1059,15 @@ def _validate_staged_outputs(staging_dir: Path) -> None:
         pq_table = pq.read_table(pq_file)
         if csv_rows != pq_table.num_rows:
             raise ValueError(f"CSV/Parquet row mismatch in {ds_id}: csv={csv_rows}, parquet={pq_table.num_rows}")
-        expected_schema = DATASET_SCHEMAS.get(ds_id)
-        if expected_schema is not None and not pq_table.schema.equals(expected_schema):
-            raise ValueError(
-                f"Parquet schema mismatch in {ds_id}: expected {expected_schema}, got {pq_table.schema}"
-            )
+        if is_legacy_ok:
+            if pq_table.column_names != header:
+                raise ValueError(f"Parquet column mismatch in legacy {ds_id}: {pq_table.column_names}")
+        else:
+            expected_schema = DATASET_SCHEMAS.get(ds_id)
+            if expected_schema is not None and not pq_table.schema.equals(expected_schema):
+                raise ValueError(
+                    f"Parquet schema mismatch in {ds_id}: expected {expected_schema}, got {pq_table.schema}"
+                )
 
     macro_topo = json.loads((geo_dir / "macrodistritos.topojson").read_text(encoding="utf-8"))
     if len(macro_topo["objects"]["macrodistritos"]["geometries"]) != 9:
@@ -706,11 +1076,18 @@ def _validate_staged_outputs(staging_dir: Path) -> None:
     if len(dist_topo["objects"]["distritos"]["geometries"]) != 23:
         raise ValueError("distritos.topojson must contain exactly 23 geometries")
 
-    for geojson_name in ("estaciones_aire.geojson", "infraestructura_lapaz.geojson"):
+    for geojson_name in ("estaciones_aire.geojson", "infraestructura_lapaz.geojson", "unidades_educativas.geojson"):
+        if geojson_name not in geo_required:
+            continue
         gj_path = geo_dir / geojson_name
         if not gj_path.is_file():
             raise ValueError(f"Missing staged GeoJSON {geojson_name}")
-        gj = json.loads(gj_path.read_text(encoding="utf-8"))
+        raw_gj = gj_path.read_bytes()
+        if raw_gj.startswith(b"\xef\xbb\xbf"):
+            raise ValueError(f"BOM detected in staged GeoJSON {geojson_name}")
+        if b"\r" in raw_gj:
+            raise ValueError(f"CR line endings detected in staged GeoJSON {geojson_name}")
+        gj = json.loads(raw_gj.decode("utf-8"))
         if not isinstance(gj, dict) or gj.get("type") != "FeatureCollection":
             raise ValueError(f"{geojson_name} must be a GeoJSON FeatureCollection")
         features = gj.get("features")
@@ -726,6 +1103,8 @@ def _rebuild_manifest(data_dir: Path, generated_at: str) -> dict[str, Any]:
     for ds_id, _, scope, theme in sorted(DATASET_SPECS, key=lambda x: x[0]):
         csv_file = norm_dir / f"{ds_id}.csv"
         pq_file = norm_dir / f"{ds_id}.parquet"
+        if not (csv_file.is_file() and pq_file.is_file()):
+            continue
         raw = csv_file.read_bytes()
         sha256 = hashlib.sha256(raw).hexdigest()
         with csv_file.open("r", encoding="utf-8", newline="") as fh:
@@ -773,11 +1152,19 @@ def _copy_existing_geo(data_dir: Path, staging_dir: Path, filename: str) -> bool
     return True
 
 
+CORE_GEO_FILES: tuple[str, ...] = (
+    "macrodistritos.topojson",
+    "distritos.topojson",
+    "estaciones_aire.geojson",
+    "infraestructura_lapaz.geojson",
+)
+
 GEO_FILES: tuple[str, ...] = (
     "macrodistritos.topojson",
     "distritos.topojson",
     "estaciones_aire.geojson",
     "infraestructura_lapaz.geojson",
+    "unidades_educativas.geojson",
 )
 
 
@@ -803,20 +1190,41 @@ def _load_prior_manifest(data_dir: Path) -> dict[str, Any]:
         return {}
 
 
-def _snapshot_hashes(base_dir: Path) -> tuple[dict[str, str], dict[str, str]] | None:
+def _snapshot_hashes(
+    base_dir: Path,
+    *,
+    dataset_ids: list[str] | None = None,
+    geo_files: tuple[str, ...] | None = None,
+) -> tuple[dict[str, str], dict[str, str]] | None:
+    ds_list = [ds_id for ds_id, _, _, _ in DATASET_SPECS] if dataset_ids is None else dataset_ids
+    g_list = GEO_FILES if geo_files is None else geo_files
     csv_hashes: dict[str, str] = {}
-    for ds_id, _, _, _ in DATASET_SPECS:
+    for ds_id in ds_list:
         p = base_dir / "normalized" / f"{ds_id}.csv"
         if not p.is_file():
             return None
         csv_hashes[ds_id] = hashlib.sha256(p.read_bytes()).hexdigest()
     geo_hashes: dict[str, str] = {}
-    for geo_name in GEO_FILES:
+    for geo_name in g_list:
         p = base_dir / "geo" / geo_name
         if not p.is_file():
             return None
         geo_hashes[geo_name] = hashlib.sha256(p.read_bytes()).hexdigest()
     return csv_hashes, geo_hashes
+
+
+def _existing_dataset_ids(data_dir: Path) -> set[str]:
+    norm_dir = data_dir / "normalized"
+    return {
+        ds_id
+        for ds_id, _, _, _ in DATASET_SPECS
+        if (norm_dir / f"{ds_id}.csv").is_file() and (norm_dir / f"{ds_id}.parquet").is_file()
+    }
+
+
+def _existing_geo_files(data_dir: Path) -> set[str]:
+    geo_dir = data_dir / "geo"
+    return {name for name in GEO_FILES if (geo_dir / name).is_file()}
 
 
 def run_refresh(
@@ -825,6 +1233,8 @@ def run_refresh(
     polite_delay: float = 0.4,
     keep_snapshot_on_error: bool = False,
     only: str = "all",
+    catalogo_repo: Path | None = None,
+    dataton_repo: Path | None = None,
 ) -> dict[str, Any]:
     """Execute the end-to-end ETL refresh with atomic staging and optional snapshot carry-forward."""
     data_dir = Path(data_dir)
@@ -834,16 +1244,20 @@ def run_refresh(
     staging_dir.mkdir(parents=True, exist_ok=True)
 
     prior_manifest = _load_prior_manifest(data_dir)
+    prior_existing_ds = _existing_dataset_ids(data_dir)
+    prior_existing_geo = _existing_geo_files(data_dir)
     prior_hashes = _snapshot_hashes(data_dir)
     prior_reconciliation = _load_prior_reconciliation(data_dir)
+    prior_macro_rows = _read_csv_rows(data_dir / "normalized" / "territorio_macrodistritos.csv")
+    prior_dist_rows = _read_csv_rows(data_dir / "normalized" / "territorio_distritos.csv")
     prior_macro_by_code = {
         str(r["macrodistrito_codigo"]): r
-        for r in _read_csv_rows(data_dir / "normalized" / "territorio_macrodistritos.csv")
+        for r in prior_macro_rows
         if r.get("macrodistrito_codigo")
     }
     prior_dist_by_code = {
         str(r["distrito_codigo"]): r
-        for r in _read_csv_rows(data_dir / "normalized" / "territorio_distritos.csv")
+        for r in prior_dist_rows
         if r.get("distrito_codigo")
     }
 
@@ -858,11 +1272,15 @@ def run_refresh(
         "air_quality": copy.deepcopy(prior_reconciliation.get("air_quality", {})),
         "civic_points": copy.deepcopy(prior_reconciliation.get("civic_points", {})),
         "federated": copy.deepcopy(prior_reconciliation.get("federated", {})),
+        "catalogo_sit": copy.deepcopy(prior_reconciliation.get("catalogo_sit", {})),
+        "dataton": copy.deepcopy(prior_reconciliation.get("dataton", {})),
     }
 
     run_gamlp = only in {"all", "gamlp"}
     run_geo = only in {"all", "geo"}
     run_federated = only in {"all", "federated"}
+    run_catalogo = only in {"all", "catalogo"}
+    run_dataton = only in {"all", "dataton"}
 
     try:
         # 1. GAMLP 60-series
@@ -1028,22 +1446,20 @@ def run_refresh(
             r["fuente_id"]: r for r in _read_csv_rows(data_dir / "normalized" / "fuentes_catalogo.csv")
         }
         catalog_only_ids = {s["fuente_id"] for s in CATALOG_ONLY_SOURCES}
+        managed_non_fed_ids = CORE_SOURCE_IDS | CATALOGO_SOURCE_IDS | set(DATATON_SOURCE_IDS) | catalog_only_ids
 
         def _prior_fed_catalog_entries() -> list[dict[str, Any]]:
-            return [
-                r
-                for fid, r in prior_catalogo.items()
-                if fid not in {"gamlp-anuario", "geodatos-vectores", "hackathon-lapaz-aire"}
-                and fid not in catalog_only_ids
-            ]
+            return [r for fid, r in prior_catalogo.items() if fid not in managed_non_fed_ids]
 
+        fed_rows_staged: list[dict[str, Any]] = list(prior_federado)
+        federated_fresh = False
         if run_federated and spatial_index is not None:
             try:
                 fed_rows, fed_cat_entries, spatial_overlays, source_status, fed_errors = extract_all_federated(
                     spatial_index,
                     polite_delay=polite_delay,
                     keep_snapshot_on_error=keep_snapshot_on_error,
-                    prior_federado_rows=prior_federado,
+                    prior_federado_rows=[r for r in prior_federado if not _is_dataton_fed_row(r)],
                     prior_catalog_by_id=prior_catalogo,
                 )
                 fresh_federated_sources = {
@@ -1065,6 +1481,16 @@ def run_refresh(
                     for v in source_status.values()
                     if isinstance(v, dict)
                 )
+                # Preserve prior Datatón federated rows when Datatón is not refreshed in this run
+                if not run_dataton:
+                    prior_dataton_fed = [r for r in prior_federado if _is_dataton_fed_row(r)]
+                    if prior_dataton_fed:
+                        fed_rows = sorted(
+                            [r for r in fed_rows if not _is_dataton_fed_row(r)] + prior_dataton_fed,
+                            key=_federado_sort_key,
+                        )
+                fed_rows_staged = fed_rows
+                federated_fresh = True
                 reconciliation["federated"] = {
                     "sources_attempted": len(source_status),
                     "indicator_rows_emitted": len(fed_rows),
@@ -1093,6 +1519,190 @@ def run_refresh(
                     {"component": "federated", "reason": "geo_vectors_unavailable"}
                 )
 
+        # 3b. Catálogo SIT (`andres-chirinos/catalogo-lapaz`, 615 cuadros)
+        catalogo_fresh = False
+        catalogo_present = False
+        catalogo_sit_indice_rows: list[dict[str, Any]] = []
+        catalogo_source_entries: list[dict[str, Any]] = []
+
+        if run_catalogo:
+            try:
+                sit_ctx_dir = staging_dir if run_gamlp else data_dir
+                cat_res = extract_catalogo_sit(catalogo_repo=catalogo_repo, data_dir=sit_ctx_dir)
+                catalogo_sit_indice_rows = cat_res.indice_rows
+                reconciliation["catalogo_sit"] = cat_res.stats
+                write_csv_and_parquet(
+                    cat_res.indice_rows,
+                    CATALOGO_SIT_INDICE_COLUMNS,
+                    staging_dir / "normalized" / "catalogo_sit_indice.csv",
+                    staging_dir / "normalized" / "catalogo_sit_indice.parquet",
+                )
+                write_csv_and_parquet(
+                    cat_res.observaciones_rows,
+                    CATALOGO_SIT_OBS_COLUMNS,
+                    staging_dir / "normalized" / "catalogo_sit_observaciones.csv",
+                    staging_dir / "normalized" / "catalogo_sit_observaciones.parquet",
+                )
+                write_csv_and_parquet(
+                    cat_res.crosswalk_rows,
+                    CATALOGO_SIT_CROSSWALK_COLUMNS,
+                    staging_dir / "normalized" / "catalogo_sit_crosswalk.csv",
+                    staging_dir / "normalized" / "catalogo_sit_crosswalk.parquet",
+                )
+                catalogo_source_entries = [_build_catalogo_source_entry(cat_res.observaciones_rows)]
+                catalogo_fresh = True
+                catalogo_present = True
+            except Exception as exc:
+                if keep_snapshot_on_error and all(
+                    _copy_existing_pair(data_dir, staging_dir, ds_id) for ds_id in CATALOGO_DATASET_IDS
+                ):
+                    catalogo_sit_indice_rows = _read_csv_rows(
+                        data_dir / "normalized" / "catalogo_sit_indice.csv"
+                    )
+                    if "catalogo-lapaz" in prior_catalogo:
+                        catalogo_source_entries = [prior_catalogo["catalogo-lapaz"]]
+                    else:
+                        catalogo_source_entries = [
+                            _build_catalogo_source_entry(
+                                _read_csv_rows(data_dir / "normalized" / "catalogo_sit_observaciones.csv")
+                            )
+                        ]
+                    catalogo_present = True
+                    reconciliation["preserved_from_snapshot"].append(
+                        {"component": "catalogo_sit", "error": str(exc)}
+                    )
+                else:
+                    raise
+        elif all(ds_id in prior_existing_ds for ds_id in CATALOGO_DATASET_IDS):
+            for ds_id in CATALOGO_DATASET_IDS:
+                _copy_existing_pair(data_dir, staging_dir, ds_id)
+            catalogo_sit_indice_rows = _read_csv_rows(
+                data_dir / "normalized" / "catalogo_sit_indice.csv"
+            )
+            if "catalogo-lapaz" in prior_catalogo:
+                catalogo_source_entries = [prior_catalogo["catalogo-lapaz"]]
+            catalogo_present = True
+
+        # 3c. Datatón Urbano Punto Cero 2026 (D1-D5, 94 metas U4SSC, escuela GeoJSON)
+        dataton_fresh = False
+        dataton_present = False
+        edu_macro_agg: dict[str, dict[str, Any]] = {}
+        edu_dist_agg: dict[str, dict[str, Any]] = {}
+        dataton_source_entries: list[dict[str, Any]] = []
+
+        if run_dataton:
+            try:
+                if run_gamlp or run_geo or run_federated or run_catalogo:
+                    if (data_dir / "manifest.json").is_file():
+                        shutil.copy2(data_dir / "manifest.json", staging_dir / "manifest.json")
+                    dataton_ctx_dir = staging_dir
+                else:
+                    dataton_ctx_dir = data_dir
+
+                dataton_res = extract_dataton(
+                    dataton_repo=dataton_repo,
+                    data_dir=dataton_ctx_dir,
+                    catalogo_sit_indice_rows=catalogo_sit_indice_rows or None,
+                    spatial_index=spatial_index,
+                )
+                reconciliation["dataton"] = _build_dataton_reconciliation(dataton_res)
+
+                write_csv_and_parquet(
+                    dataton_res.base_digital_rows,
+                    DATATON_BASE_DIGITAL_COLUMNS,
+                    staging_dir / "normalized" / "dataton_base_digital.csv",
+                    staging_dir / "normalized" / "dataton_base_digital.parquet",
+                )
+                write_csv_and_parquet(
+                    dataton_res.educacion_rows,
+                    DATATON_EDUCACION_COLUMNS,
+                    staging_dir / "normalized" / "dataton_educacion_urbana.csv",
+                    staging_dir / "normalized" / "dataton_educacion_urbana.parquet",
+                )
+                write_csv_and_parquet(
+                    dataton_res.metas_rows,
+                    DATATON_METAS_COLUMNS,
+                    staging_dir / "normalized" / "dataton_metas_u4ssc.csv",
+                    staging_dir / "normalized" / "dataton_metas_u4ssc.parquet",
+                )
+                write_csv_and_parquet(
+                    dataton_res.desafios_rows,
+                    DATATON_DESAFIOS_COLUMNS,
+                    staging_dir / "normalized" / "dataton_desafios_scorecard.csv",
+                    staging_dir / "normalized" / "dataton_desafios_scorecard.parquet",
+                )
+                _write_text_lf(
+                    staging_dir / "geo" / "unidades_educativas.geojson",
+                    json.dumps(dataton_res.schools_geojson, separators=(",", ":"), ensure_ascii=False),
+                )
+
+                # Idempotently merge Datatón rows into federado_indicadores (strip prior dataton-* first)
+                merged_fed = [r for r in fed_rows_staged if not _is_dataton_fed_row(r)]
+                merged_fed.extend(dataton_res.federated_rows)
+                merged_fed.sort(key=_federado_sort_key)
+                write_csv_and_parquet(
+                    merged_fed,
+                    FEDERADO_COLUMNS,
+                    staging_dir / "normalized" / "federado_indicadores.csv",
+                    staging_dir / "normalized" / "federado_indicadores.parquet",
+                )
+                if federated_fresh and isinstance(reconciliation.get("federated"), dict):
+                    reconciliation["federated"]["indicator_rows_emitted"] = len(merged_fed)
+
+                edu_macro_agg = dataton_res.macro_aggregates
+                edu_dist_agg = dataton_res.distrito_aggregates
+                dataton_source_entries = _build_dataton_source_entries(
+                    dataton_res.base_digital_rows,
+                    dataton_res.educacion_rows,
+                    dataton_res.metas_rows,
+                    dataton_res.desafios_rows,
+                )
+                dataton_fresh = True
+                dataton_present = True
+            except Exception as exc:
+                if (
+                    keep_snapshot_on_error
+                    and all(_copy_existing_pair(data_dir, staging_dir, ds_id) for ds_id in DATATON_DATASET_IDS)
+                    and _copy_existing_geo(data_dir, staging_dir, "unidades_educativas.geojson")
+                ):
+                    if federated_fresh:
+                        prior_dataton_fed = [r for r in prior_federado if _is_dataton_fed_row(r)]
+                        if prior_dataton_fed:
+                            restored_fed = sorted(
+                                [r for r in fed_rows_staged if not _is_dataton_fed_row(r)] + prior_dataton_fed,
+                                key=_federado_sort_key,
+                            )
+                            write_csv_and_parquet(
+                                restored_fed,
+                                FEDERADO_COLUMNS,
+                                staging_dir / "normalized" / "federado_indicadores.csv",
+                                staging_dir / "normalized" / "federado_indicadores.parquet",
+                            )
+                            if isinstance(reconciliation.get("federated"), dict):
+                                reconciliation["federated"]["indicator_rows_emitted"] = len(restored_fed)
+                    dataton_source_entries = [
+                        prior_catalogo[fid]
+                        for fid in DATATON_SOURCE_IDS
+                        if fid in prior_catalogo
+                    ]
+                    dataton_present = True
+                    reconciliation["preserved_from_snapshot"].append({"component": "dataton", "error": str(exc)})
+                else:
+                    raise
+        elif (
+            all(ds_id in prior_existing_ds for ds_id in DATATON_DATASET_IDS)
+            and "unidades_educativas.geojson" in prior_existing_geo
+        ):
+            for ds_id in DATATON_DATASET_IDS:
+                _copy_existing_pair(data_dir, staging_dir, ds_id)
+            _copy_existing_geo(data_dir, staging_dir, "unidades_educativas.geojson")
+            dataton_source_entries = [
+                prior_catalogo[fid]
+                for fid in DATATON_SOURCE_IDS
+                if fid in prior_catalogo
+            ]
+            dataton_present = True
+
         # 4. Territorial summary tables (Macrodistritos & Distritos)
         if not geo_preserved and macros and distritos:
             macro_rows, dist_rows = _build_territorio_tables(
@@ -1109,6 +1719,9 @@ def run_refresh(
                 air_quality_fresh=air_quality_fresh,
                 civic_points_fresh=civic_points_fresh,
                 fresh_federated_sources=fresh_federated_sources,
+                edu_fresh=dataton_fresh,
+                edu_macro_agg=edu_macro_agg,
+                edu_dist_agg=edu_dist_agg,
                 prior_macro_by_code=prior_macro_by_code,
                 prior_dist_by_code=prior_dist_by_code,
             )
@@ -1124,8 +1737,27 @@ def run_refresh(
                 staging_dir / "normalized" / "territorio_distritos.csv",
                 staging_dir / "normalized" / "territorio_distritos.parquet",
             )
+        elif dataton_fresh and prior_macro_rows and prior_dist_rows:
+            macro_rows = _enrich_territorio_with_education(
+                prior_macro_rows, "macrodistrito_codigo", edu_macro_agg
+            )
+            dist_rows = _enrich_territorio_with_education(
+                prior_dist_rows, "distrito_codigo", edu_dist_agg
+            )
+            write_csv_and_parquet(
+                macro_rows,
+                TERRITORIO_MACRO_COLUMNS,
+                staging_dir / "normalized" / "territorio_macrodistritos.csv",
+                staging_dir / "normalized" / "territorio_macrodistritos.parquet",
+            )
+            write_csv_and_parquet(
+                dist_rows,
+                TERRITORIO_DISTRITO_COLUMNS,
+                staging_dir / "normalized" / "territorio_distritos.csv",
+                staging_dir / "normalized" / "territorio_distritos.parquet",
+            )
 
-        # 5. Master 32-source catalog (`fuentes_catalogo.csv`)
+        # 5. Master transparent source catalog (`fuentes_catalogo.csv`)
         gamlp_years = [int(r["anio"]) for r in gamlp_obs if str(r.get("anio", "")).isdigit()]
         gamlp_cov = f"{min(gamlp_years)}-{max(gamlp_years)}" if gamlp_years else "1992-2025"
         air_obs_total = sum(int(float(st.get("observaciones", 0))) for st in estaciones_aire)
@@ -1172,7 +1804,13 @@ def run_refresh(
             },
         ]
 
-        fuentes_all = core_sources + fed_cat_entries + list(CATALOG_ONLY_SOURCES)
+        fuentes_all = (
+            core_sources
+            + fed_cat_entries
+            + catalogo_source_entries
+            + dataton_source_entries
+            + list(CATALOG_ONLY_SOURCES)
+        )
         write_csv_and_parquet(
             fuentes_all,
             FUENTES_CATALOGO_COLUMNS,
@@ -1181,10 +1819,28 @@ def run_refresh(
         )
 
         # 6. Pre-promotion validation gate
-        _validate_staged_outputs(staging_dir)
+        required_ds_ids = set(CORE_DATASET_IDS)
+        if catalogo_present:
+            required_ds_ids.update(CATALOGO_DATASET_IDS)
+        if dataton_present:
+            required_ds_ids.update(DATATON_DATASET_IDS)
+        required_specs = [spec for spec in DATASET_SPECS if spec[0] in required_ds_ids]
+        required_geo = GEO_FILES if dataton_present else CORE_GEO_FILES
+        allow_legacy_terr = geo_preserved and not dataton_present
 
-        # Preserve prior generated_at if all 8 normalized CSVs + all 4 geo files are byte-identical
-        staged_hashes = _snapshot_hashes(staging_dir)
+        _validate_staged_outputs(
+            staging_dir,
+            required_datasets=required_specs,
+            required_geo_files=required_geo,
+            allow_legacy_territorio_cols=allow_legacy_terr,
+        )
+
+        # Preserve prior generated_at if all active normalized CSVs + geo files are byte-identical
+        staged_hashes = _snapshot_hashes(
+            staging_dir,
+            dataset_ids=[spec[0] for spec in required_specs],
+            geo_files=required_geo,
+        )
         prior_ts = prior_manifest.get("generated_at")
         if (
             prior_hashes is not None
@@ -1200,6 +1856,8 @@ def run_refresh(
         for sub in ("normalized", "geo"):
             src_sub = staging_dir / sub
             dst_sub = data_dir / sub
+            if not src_sub.exists():
+                continue
             dst_sub.mkdir(parents=True, exist_ok=True)
             for staged_file in sorted(src_sub.iterdir()):
                 os.replace(staged_file, dst_sub / staged_file.name)

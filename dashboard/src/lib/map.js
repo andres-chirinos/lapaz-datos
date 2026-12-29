@@ -45,11 +45,13 @@ export function renderTerritorioMap(container, legendContainer, options) {
     distRows,
     stationsGeo,
     infraGeo,
+    schoolsGeo = null,
     level,
     zoom,
     metricSpec,
     showAir,
     showInfra,
+    showSchools = false,
     selectedUnitId,
     selectedStationId,
     onSelectUnit,
@@ -197,6 +199,29 @@ export function renderTerritorioMap(container, legendContainer, options) {
     }
   }
 
+  // Capa opcional de unidades educativas (estrictamente pointer-events="none")
+  if (showSchools && schoolsGeo?.features?.length) {
+    const schoolsG = rootG.append('g').attr('class', 'map-schools-layer').attr('pointer-events', 'none');
+    const schoolRadius = zoom === 'municipio' ? 2.1 : 2.8;
+    for (const sch of schoolsGeo.features) {
+      const coords = sch.geometry?.coordinates;
+      if (!coords) continue;
+      const projected = projection(coords);
+      if (!projected || !Number.isFinite(projected[0]) || !Number.isFinite(projected[1])) continue;
+      const [px, py] = projected;
+      schoolsG
+        .append('circle')
+        .attr('class', 'map-school-point')
+        .attr('cx', px.toFixed(1))
+        .attr('cy', py.toFixed(1))
+        .attr('r', schoolRadius)
+        .attr('fill', '#5A626A')
+        .attr('fill-opacity', 0.78)
+        .attr('stroke', '#FFFFFF')
+        .attr('stroke-width', 0.75);
+    }
+  }
+
   // Capa opcional de infraestructura cívica (29 puntos: 19 Teleférico + 10 Justicia)
   if (showInfra && infraGeo?.features?.length) {
     const infraG = rootG.append('g').attr('class', 'map-infra-layer').attr('pointer-events', 'none');
@@ -329,12 +354,17 @@ export function renderTerritorioMap(container, legendContainer, options) {
       : '';
     const airCount = stationsGeo?.features?.length ?? 0;
     const infraCount = infraGeo?.features?.length ?? 0;
+    const schoolsCount = schoolsGeo?.features?.length ?? 0;
     const airLegend = showAir
       ? `<span class="legend-swatch"><span class="legend-box" style="background:#C27D2C;border-radius:99px"></span> Estaciones de aire (${fmtInt(airCount)})</span>`
       : '';
     const infraLegend = showInfra
       ? `<span class="legend-swatch"><span class="legend-box" style="background:#1D4E6E;transform:rotate(45deg);width:9px;height:9px"></span> Teleférico y justicia (${fmtInt(infraCount)})</span>`
       : '';
+    const schoolsLegend =
+      showSchools && schoolsCount > 0
+        ? `<span class="legend-swatch"><span class="legend-box" style="background:#5A626A;border-radius:99px;width:9px;height:9px"></span> Unidades educativas (${fmtInt(schoolsCount)})</span>`
+        : '';
 
     legendContainer.innerHTML = `
       <span class="legend-swatches">
@@ -344,7 +374,7 @@ export function renderTerritorioMap(container, legendContainer, options) {
         <span>${maxStr} ${metricSpec.unit}</span>
         ${missingHtml}
       </span>
-      <span class="legend-swatches">${airLegend}${infraLegend}</span>
+      <span class="legend-swatches">${airLegend}${infraLegend}${schoolsLegend}</span>
     `;
   }
 }

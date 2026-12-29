@@ -1,0 +1,21 @@
+{
+  "checked_at": "2026-12-29T12:49:24Z",
+  "concept_id": "datasets/dataton-desafios-scorecard",
+  "distributions": [
+    {
+      "observed_profile": {
+        "byte_size": 1920,
+        "observed_temporal": {
+          "end": "2026-10-26",
+          "start": "2026-10-26"
+        },
+        "profiled_at": "2026-12-29T12:49:24Z",
+        "row_count": 5
+      },
+      "target_ref": "datasets/dataton_desafios_scorecard.csv",
+      "target_sha256": "c2b8f45d01cb3cbfe636a4cccbffc3b842a7f3ded37e1e993d0a03e28452f28d"
+    }
+  ],
+  "evidence_class": "observed_attestation",
+  "status": "ok"
+}

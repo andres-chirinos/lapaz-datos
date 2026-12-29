@@ -1,0 +1,262 @@
+{
+  "$schema": "https://specs.frictionlessdata.io/schemas/table-schema.json",
+  "missingValues": [
+    ""
+  ],
+  "fields": [
+    {
+      "name": "desafio",
+      "type": "string",
+      "description": "Código canónico del desafío del Datatón Urbano Punto Cero (D1 a D5).",
+      "constraints": {
+        "required": true,
+        "unique": true
+      }
+    },
+    {
+      "name": "slug",
+      "type": "string",
+      "description": "Identificador URL estable del desafío.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "titulo",
+      "type": "string",
+      "description": "Título oficial en español del desafío.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "tipo_indicadores",
+      "type": "string",
+      "description": "Clasificación del conjunto de indicadores del desafío.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "total_indicadores",
+      "type": "integer",
+      "description": "Número total de metas o fichas asociadas al desafío.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "con_datos",
+      "type": "integer",
+      "description": "Cantidad de metas con datos normalizados efectivamente integrados en este paquete.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "fuente_candidata",
+      "type": "integer",
+      "description": "Cantidad de metas con fuente candidata identificada (incluyendo cruces con Catálogo SIT).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "brecha",
+      "type": "integer",
+      "description": "Cantidad de metas sin datos ni fuente candidata automatizada verificada.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "nivel_antes",
+      "type": "integer",
+      "description": "Nivel de preparación inicial del desafío (escala 0 a 7).",
+      "constraints": {
+        "required": true,
+        "minimum": 0,
+        "maximum": 7
+      }
+    },
+    {
+      "name": "nivel_antes_nombre",
+      "type": "string",
+      "description": "Etiqueta nominal del nivel de preparación inicial.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "nivel_actual",
+      "type": "integer",
+      "description": "Nivel actual de preparación calculado automáticamente (tope estricto 0 a 5).",
+      "constraints": {
+        "required": true,
+        "minimum": 0,
+        "maximum": 7
+      }
+    },
+    {
+      "name": "nivel_actual_nombre",
+      "type": "string",
+      "description": "Etiqueta nominal del nivel actual (Identificado, Documentado, Depurado, etc.).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "revision_humana_pendiente",
+      "type": "boolean",
+      "description": "Indica que el avance hacia niveles 6 o 7 requiere revisión humana institucional.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "responsable",
+      "type": "string",
+      "description": "Dependencia municipal responsable según los anexos del Datatón.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "fecha_linea_base",
+      "type": "date",
+      "description": "Fecha ISO (YYYY-MM-DD) de corte de la línea base del desafío.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "completitud_antes",
+      "type": "number",
+      "description": "Proporción de completitud en línea base (0 a 1).",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "completitud_actual",
+      "type": "number",
+      "description": "Proporción de completitud tras normalización (0 a 1).",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "validez_antes",
+      "type": "number",
+      "description": "Proporción de validez en línea base (0 a 1).",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "validez_actual",
+      "type": "number",
+      "description": "Proporción de validez tras normalización (0 a 1).",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "unicidad_antes",
+      "type": "number",
+      "description": "Proporción de unicidad en línea base (0 a 1).",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "unicidad_actual",
+      "type": "number",
+      "description": "Proporción de unicidad tras normalización (0 a 1).",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "consistencia_antes",
+      "type": "number",
+      "description": "Proporción de consistencia en línea base (0 a 1).",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "consistencia_actual",
+      "type": "number",
+      "description": "Proporción de consistencia tras normalización (0 a 1).",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "territorialidad_antes",
+      "type": "number",
+      "description": "Proporción de territorialidad municipal en línea base (0 a 1).",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "territorialidad_actual",
+      "type": "number",
+      "description": "Proporción de territorialidad municipal tras normalización (0 a 1).",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "documentacion_antes",
+      "type": "number",
+      "description": "Proporción de documentación estructurada en línea base (0 a 1).",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "documentacion_actual",
+      "type": "number",
+      "description": "Proporción de documentación estructurada actual (0 a 1).",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "trazabilidad_antes",
+      "type": "number",
+      "description": "Proporción de trazabilidad documental en línea base (0 a 1).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "trazabilidad_actual",
+      "type": "number",
+      "description": "Proporción de trazabilidad documental actual (0 a 1).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "accesibilidad_antes",
+      "type": "number",
+      "description": "Proporción de accesibilidad abierta en línea base (0 a 1).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "accesibilidad_actual",
+      "type": "number",
+      "description": "Proporción de accesibilidad abierta actual (0 a 1).",
+      "constraints": {
+        "required": true
+      }
+    }
+  ],
+  "primaryKey": "desafio"
+}

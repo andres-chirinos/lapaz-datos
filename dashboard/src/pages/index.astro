@@ -10,7 +10,18 @@ const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
 
 const resumenPath = path.resolve(process.cwd(), 'public', 'data', 'resumen.json');
 const resumenData = JSON.parse(fs.readFileSync(resumenPath, 'utf8'));
-const { kpis, meta, contexto, evolucionSeries } = resumenData;
+const {
+  kpis,
+  meta,
+  contexto,
+  evolucionSeries,
+  macroSeries,
+  metasTablero,
+  metasResumen,
+  aireUltimoResumen,
+  seguridadResumen,
+  totalesCatalogo,
+} = resumenData;
 const defaultEvo = evolucionSeries?.[0];
 const defaultEvoMin = defaultEvo?.puntos?.[0]?.anio;
 const defaultEvoMax = defaultEvo?.puntos?.at(-1)?.anio;
@@ -22,22 +33,105 @@ const fmtEs = (n: number | null | undefined, digits = 0) => {
     maximumFractionDigits: digits,
   }).format(Number(n));
 };
+
+interface MetaTableroItem {
+  etiqueta: string;
+  valor: string;
+  alerta?: boolean;
+}
+
+interface MetaTableroCard {
+  id: string;
+  tituloCorto: string;
+  titularValor: string;
+  titularEtiqueta: string;
+  titularEstado?: string;
+  metricas: MetaTableroItem[];
+  conDatos: number;
+  total: number;
+}
+
+const totalMetas = (metasResumen || []).reduce((acc: number, m: { total?: number }) => acc + (m.total || 0), 0);
+const totalConDatos = (metasResumen || []).reduce((acc: number, m: { conDatos?: number }) => acc + (m.conDatos || 0), 0);
+const tableroCards: MetaTableroCard[] = metasTablero || [];
 ---
 <EditorialLayout
   title="Resumen"
-  description="Panorama municipal de Nuestra Señora de La Paz: población, servicios, territorio, calidad del aire y contexto económico."
+  description="Métricas prioritarias de Nuestra Señora de La Paz para ciudadanos y autoridades, organizadas según las 5 metas urbanas (D1–D5)."
   activeNav="resumen"
 >
   <PageHeader
     title="Resumen"
-    subtitle="Panorama municipal de población, servicios básicos, territorio, calidad del aire y actividad económica con registros públicos verificables."
-    source="Anuario Estadístico Municipal (GAMLP), Censo 2024 (INE), SNIS, Red MoniCA, SEPREC y ASFI"
+    subtitle="Métricas prioritarias de La Paz para ciudadanos y autoridades, organizadas según las 5 metas municipales (D1–D5) con registros públicos verificables."
+    source="Catálogo GAMLP, Censo 2024 (INE), SENAMHI, SNIS, Red MoniCA, SEPREC, OBSCD, Ministerio Público y AGETIC"
     updatedAt={`Corte ${meta.fechaCorte}`}
   />
 
   <KpiStrip items={kpis} />
 
   <div class="editorial-grid" id="resumen-root">
+    <!-- 1. Tablero ciudadano y de gestión basado en las 5 metas (D1–D5) -->
+    <section class="editorial-card span-12">
+      <div class="card-head">
+        <div class="card-head-left">
+          <h2>Metas</h2>
+          <span class="scope-badge scope-badge--municipal">{fmtEs(totalConDatos)} de {fmtEs(totalMetas)} con datos</span>
+        </div>
+        <div class="metas-head-actions">
+          <div class="control-field control-field--compact">
+            <label for="resumen-metas-filter" class="sr-only">Filtrar indicadores por meta</label>
+            <select id="resumen-metas-filter" aria-label="Filtrar indicadores ciudadanos por meta">
+              <option value="todas">Todas las metas (D1–D5)</option>
+              {tableroCards.map((m) => (
+                <option value={m.id}>{m.id} · {m.tituloCorto}</option>
+              ))}
+            </select>
+          </div>
+          <a class="editorial-btn" href={`${base}metas/`}>Ver metas</a>
+        </div>
+      </div>
+      <p class="card-subtitle">
+        Resultados verificados para ciudadanos y autoridades en cada desafío de La Paz, destacando coberturas consolidadas y brechas prioritarias de gestión.
+      </p>
+
+      <div class="metas-citizen-grid" aria-label="Métricas prioritarias por meta">
+        {tableroCards.map((m) => (
+          <a
+            class="meta-citizen-card"
+            href={`${base}metas/?desafio=${encodeURIComponent(m.id)}`}
+            data-desafio={m.id}
+          >
+            <div class="meta-citizen-head">
+              <h3>{m.tituloCorto}</h3>
+              <span class="meta-citizen-code">{m.id}</span>
+            </div>
+            <p class={`meta-citizen-headline${m.titularEstado === 'alerta' ? ' is-alert' : ''}`}>
+              {m.titularValor}
+            </p>
+            <p class="meta-citizen-sub">{m.titularEtiqueta}</p>
+            <dl class="meta-citizen-list">
+              {(m.metricas || []).map((item) => (
+                <div class="meta-citizen-row">
+                  <dt>{item.etiqueta}</dt>
+                  <dd class={item.alerta ? 'is-alert' : ''}>{item.valor}</dd>
+                </div>
+              ))}
+            </dl>
+          </a>
+        ))}
+      </div>
+
+      <p class="card-subtitle metas-chart-caption" id="resumen-metas-caption">
+        Indicadores ciudadanos en escala 0–100 % ordenados de mayor brecha a mayor cobertura (líneas de referencia: 50 % y 80 %).
+      </p>
+      <div class="chart-host" id="chart-resumen-metas"></div>
+      <div class="card-footer">
+        <span>Fuente: Censo {meta.totales.anioCenso} (INE), BD EDU DAT (DEDH 2024) y Catálogo de Trámites GAMLP</span>
+        <span>{fmtEs(totalConDatos)} de {fmtEs(totalMetas)} metas con datos locales verificados</span>
+      </div>
+    </section>
+
+    <!-- 2. Evolución histórica por meta (7 cols) -->
     <section class="editorial-card span-7">
       <div class="card-head">
         <div class="card-head-left">
@@ -46,23 +140,24 @@ const fmtEs = (n: number | null | undefined, digits = 0) => {
         </div>
         <div class="control-field control-field--compact">
           <label for="resumen-evo-select" class="sr-only">Serie histórica</label>
-          <select id="resumen-evo-select" aria-label="Seleccionar serie histórica municipal">
-            <option value="residuos">Residuos sólidos recolectados (GAMLP)</option>
-            <option value="snis">Consultas externas en salud (SNIS)</option>
-            <option value="museos">Visitas a museos municipales (GAMLP)</option>
+          <select id="resumen-evo-select" aria-label="Seleccionar serie histórica">
+            {(evolucionSeries || []).map((s: { id: string; label: string }) => (
+              <option value={s.id}>{s.label}</option>
+            ))}
           </select>
         </div>
       </div>
       <p class="card-subtitle" id="resumen-evo-subtitle">
-        Residuos sólidos recolectados en el municipio ({defaultEvoMin}–{defaultEvoMax}, toneladas por año).
+        {defaultEvo?.label || 'Serie histórica'} ({defaultEvoMin}–{defaultEvoMax}).
       </p>
       <div class="chart-host" id="chart-resumen-evolucion"></div>
       <div class="card-footer">
-        <span id="resumen-evo-source">Fuente: Anuario Estadístico Municipal GAMLP</span>
+        <span id="resumen-evo-source">Fuente: {defaultEvo?.fuente || 'Anuario Estadístico Municipal GAMLP'}</span>
         <span id="resumen-evo-latest">Último dato disponible</span>
       </div>
     </section>
 
+    <!-- 3. Desigualdad por macrodistrito (5 cols) -->
     <section class="editorial-card span-5">
       <div class="card-head">
         <div class="card-head-left">
@@ -72,63 +167,72 @@ const fmtEs = (n: number | null | undefined, digits = 0) => {
         <div class="control-field control-field--compact">
           <label for="resumen-macro-select" class="sr-only">Indicador por macrodistrito</label>
           <select id="resumen-macro-select" aria-label="Seleccionar indicador por macrodistrito">
-            <option value="poblacionProyectada">Población proyectada (2025)</option>
-            <option value="empresas">Empresas formales (SEPREC)</option>
-            <option value="robos2025">Denuncias por robo (2025)</option>
-            <option value="precioM2Usd">Precio mediano (USD/m²)</option>
+            {(macroSeries || []).map((m: { id: string; label: string }) => (
+              <option value={m.id}>{m.label}</option>
+            ))}
           </select>
         </div>
       </div>
       <p class="card-subtitle" id="resumen-macro-subtitle">
-        Distribución comparada en los {fmtEs(meta.totales.macrodistritos)} macrodistritos del municipio.
+        Brechas territoriales comparadas en los {fmtEs(meta.totales.macrodistritos)} macrodistritos del municipio.
       </p>
       <div class="chart-host" id="chart-resumen-macro"></div>
       <div class="card-footer">
-        <span id="resumen-macro-source">Fuente: Anuario GAMLP {meta.totales.gamlpAnioMax}, SEPREC, Ministerio Público e Inmobiliaria</span>
+        <span id="resumen-macro-source">Fuente: SEPREC, Ministerio Público, Educación, Inmobiliaria y Anuario GAMLP</span>
         <a href={`${base}territorio/`}>Ver mapa</a>
       </div>
     </section>
 
+    <!-- 4. Calidad del aire — Meta D4 (6 cols) -->
     <section class="editorial-card span-6">
       <div class="card-head">
         <div class="card-head-left">
           <h2>Aire</h2>
-          <span class="scope-badge scope-badge--estacion">Estación</span>
+          <span class="scope-badge scope-badge--estacion">Meta D4 · Estación</span>
         </div>
       </div>
       <p class="card-subtitle">
-        Índice de Calidad del Aire (ICA) mensual en las {fmtEs(meta.totales.estacionesAire)} estaciones verificadas de La Paz ({meta.totales.aireAnioMin}–{meta.totales.aireAnioMax}). Líneas punteadas: Buena (50) y Regular (100).
+        Índice de Calidad del Aire (ICA) mensual en las {fmtEs(meta.totales.estacionesAire)} estaciones verificadas ({meta.totales.aireAnioMin}–{meta.totales.aireAnioMax}). Líneas punteadas: Buena (50) y Regular (100).
       </p>
       <div class="chart-host" id="chart-resumen-aire"></div>
       <div class="card-footer">
         <span>Fuente: Red MoniCA (GAMLP) y SIARH (MMAyA)</span>
-        <span>{fmtEs(meta.totales.observacionesAire)} lecturas verificadas</span>
+        <span>
+          {aireUltimoResumen?.icaPromedio !== null && aireUltimoResumen?.icaPromedio !== undefined
+            ? `Último mes (${aireUltimoResumen.periodo}): ICA ${fmtEs(aireUltimoResumen.icaPromedio, 1)} · ${aireUltimoResumen.calidad}`
+            : `${fmtEs(meta.totales.observacionesAire)} lecturas verificadas`}
+        </span>
       </div>
     </section>
 
+    <!-- 5. Seguridad ciudadana — Meta D3 (6 cols) -->
     <section class="editorial-card span-6">
       <div class="card-head">
         <div class="card-head-left">
-          <h2>Censo</h2>
-          <span class="scope-badge scope-badge--municipal">Municipal</span>
+          <h2>Seguridad</h2>
+          <span class="scope-badge scope-badge--municipal">Meta D3 · Municipal</span>
         </div>
       </div>
       <p class="card-subtitle">
-        Cobertura de servicios básicos, educación, vivienda y conectividad en hogares del municipio (% según Censo 2024).
+        Denuncias anuales en el municipio de La Paz por tipo de delito (2019–{seguridadResumen?.anioUltimo ?? 2025}).
       </p>
-      <div class="chart-host" id="chart-resumen-censo"></div>
+      <div class="chart-host" id="chart-resumen-seguridad"></div>
       <div class="card-footer">
-        <span>Fuente: Censo de Población y Vivienda 2024 (INE)</span>
-        <a href={`${base}indicadores/`}>Explorar indicadores</a>
+        <span>Fuente: Observatorio Boliviano de Seguridad Ciudadana (OBSCD)</span>
+        <a href={`${base}territorio/`}>Ver robos en mapa</a>
       </div>
     </section>
 
+    <!-- 6. Contexto territorial y cobertura institucional (12 cols) -->
     <section class="editorial-card span-12">
       <div class="card-head">
         <div class="card-head-left">
           <h2>Contexto</h2>
         </div>
-        <a class="editorial-btn" href={`${base}datos/`}>Abrir tablas y descargas</a>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+          <a class="editorial-btn" href={`${base}indicadores/`}>Explorar catálogo</a>
+          <a class="editorial-btn" href={`${base}datos/`}>Abrir tablas y descargas</a>
+        </div>
       </div>
       <p class="card-subtitle">
         Separación transparente entre el núcleo municipal de Nuestra Señora de La Paz y los indicadores de referencia departamental o nacional.
@@ -140,9 +244,9 @@ const fmtEs = (n: number | null | undefined, digits = 0) => {
             <span class="scope-badge scope-badge--municipal">Municipal</span>
           </div>
           <ul class="context-list">
-            <li><strong>{contexto.cobertura.seriesGamlp} series</strong> del Anuario Municipal GAMLP en {contexto.cobertura.categoriasGamlp} categorías.</li>
-            <li><strong>{contexto.cobertura.fuentesDisponibles} fuentes</strong> con datos locales verificados y descarga directa.</li>
-            <li><strong>{contexto.cobertura.fuentesReferencia} fuentes</strong> catalogadas con enlace externo (sin datos inventados).</li>
+            <li><strong>{fmtEs(meta.totales.poblacionCenso2024)} habitantes</strong> en {fmtEs(meta.totales.viviendasCenso2024)} viviendas y <strong>{fmtEs(meta.totales.superficieHa)} ha</strong> ({fmtEs(meta.totales.macrodistritos)} macrodistritos · {fmtEs(meta.totales.distritos)} distritos).</li>
+            <li><strong>{fmtEs(totalesCatalogo?.totalCuadros ?? contexto.cobertura.catalogoCuadros)} cuadros</strong> en el catálogo municipal unificado ({fmtEs(totalesCatalogo?.conDatos)} con datos · {fmtEs(totalesCatalogo?.observacionesTotal)} registros).</li>
+            <li><strong>{contexto.cobertura.fuentesDisponibles} fuentes</strong> locales verificadas y <strong>{contexto.cobertura.fuentesReferencia} referencias</strong> externas.</li>
           </ul>
         </article>
 

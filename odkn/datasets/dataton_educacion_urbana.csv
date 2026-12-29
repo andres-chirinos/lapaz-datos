@@ -1,0 +1,436 @@
+codigo_sie,unidad_educativa,tipo_centro,propiedad,macrodistrito_codigo,macrodistrito_nombre,distrito_codigo,zona,turno,niveles,total_estudiantes,inicial,primaria,secundaria,aulas,tiene_internet,tiene_laboratorio,computadoras_total,computadoras_funcionando,acceso_silla_ruedas,tiene_agua,tiene_electricidad,reciclaje,lat,lon,geo_validado
+80730019,BOLIVIA IV,U.E.,GAMLP,1,Cotahuma,3,SOPOCACHI,Mañana,Secundaria,444,0,0,444,18,,True,20,4,False,True,True,False,-16.5111,-68.131097,True
+80730020,CRISTO REY FE Y ALEGRÍA,U.E.,GAMLP,1,Cotahuma,3,San Luis,Mañana,Primaria,642,0,642,0,23,False,True,30,5,False,True,True,False,-16.513678,-68.134786,True
+80730022,SAN LUIS,U.E.,,1,Cotahuma,3,,,,408,0,0,408,,,,,,,,,,,,False
+80730023,CRISTO REY 1,U.E.,PRIVADO,1,Cotahuma,3,Alto Sopocachi San Luis,Mañana,Inicial,179,179,0,0,7,False,True,7,6,False,True,True,False,-16.514314,-68.135319,True
+80730046,REPÚBLICA ORIENTAL DEL URUGUAY,U.E.,,1,Cotahuma,3,,,,85,0,0,85,,,,,,,,,,,,False
+80730047,URUGUAY,U.E.,GAMLP,1,Cotahuma,3,,,,321,0,0,321,,,False,,,False,True,True,False,-16.507875,-68.13105,True
+80730050,NAZARIO PARDO VALLE,U.E.,GAMLP,1,Cotahuma,3,INMACULADA CONCEPCION,Mañana,Inicial,87,87,0,0,6,,False,,,False,True,True,False,-16.515961,-68.124897,True
+80730459,AMERICANO,U.E.,PRIVADO,1,Cotahuma,3,,,,1049,0,0,1049,,,,,,,,,,,,False
+80730462,REPÚBLICA DEL PERÚ,U.E.,,1,Cotahuma,3,Sopocachi,Tarde,"Primaria, Secundaria",228,0,125,103,,False,True,30,22,,True,True,False,-16.506817,-68.128744,True
+80730463,REPÚBLICA DE COLOMBIA,U.E.,,1,Cotahuma,3,Sopocachi,Tarde,"Primaria, Secundaria",367,0,139,228,,False,True,20,4,False,True,True,False,-16.5086,-68.126664,True
+80730464,REPÚBLICA DEL ECUADOR,U.E.,GAMLP,1,Cotahuma,3,,,,563,0,272,291,,,,,,,,,,,,False
+80730466,MACARIO PINILLA,U.E.,GAMLP,1,Cotahuma,3,Sopocachi,Mañana,Inicial,398,398,0,0,,,False,,,False,True,True,False,-16.506703,-68.128994,True
+80730467,JUANCITO PINTO,U.E.,,1,Cotahuma,3,SOPOCACHI,Tarde,Inicial,203,203,0,0,7,True,True,5,3,False,,,,-16.506733,-68.129036,True
+80730468,AGUSTIN ASPIAZU,U.E.,GAMLP,1,Cotahuma,3,Sopocachi,Mañana,"Primaria, Secundaria",1072,0,516,556,,False,True,10,0,,True,True,False,-16.507814,-68.129447,True
+80730469,CLAUDIO SANJINÉS,U.E.,,1,Cotahuma,3,Sopocachi,Tarde,"Primaria, Secundaria",624,0,238,386,25,,False,,,,,,,-16.507678,-68.129403,True
+80730501,BEATA PLACIDA N° 1,U.E.,PRIVADO,1,Cotahuma,3,,,,60,60,0,0,,,,,,,,,,,,False
+80730587,MAX PAREDES 1,U.E.,GAMLP,1,Cotahuma,3,,,,253,0,253,0,,,,,,,,,,,,False
+80730588,MAX PAREDES Nro. 2,CEA,,1,Cotahuma,3,,,,193,0,0,0,,,,,,,,,,,,False
+80730630,BOLIVIA II,U.E.,,1,Cotahuma,3,,,,81,0,25,56,,,,,,,,,,,,False
+80730003,JOSÉ SANTOS VARGAS I,U.E.,GAMLP,1,Cotahuma,4,Alto incallojeta,Mañana,"Inicial, Primaria",381,67,314,0,15,True,True,15,10,False,True,True,True,-16.532617,-68.141806,True
+80730004,RAUL SALMÓN DE LA BARRA,U.E.,GAMLP,1,Cotahuma,4,Las Lomas,Mañana,"Inicial, Primaria",245,50,195,0,15,,False,,,False,True,True,False,-16.522811,-68.139931,True
+80730005,SAN JOSE I,U.E.,GAMLP,1,Cotahuma,4,BAJO LLOJETA,Mañana,"Inicial, Primaria",260,56,204,0,12,False,True,14,,False,True,True,False,-16.526964,-68.127883,True
+80730024,IGNACIO CALDERÓN FE Y ALEGRÍA I-III,,,1,Cotahuma,4,Bello Horizonte Alto; Alto San Pedro,Mañana,"Inicial, Primaria",658,134,524,,,True,True,10,10,True,True,True,False,-16.510967,-68.14145,True
+80730027,PUERTO RICO,U.E.,GAMLP,1,Cotahuma,4,,,,409,0,0,409,,,,,,,,,,,,False
+80730028,HUMBERTO VASQUEZ MACHICADO,U.E.,,1,Cotahuma,4,,,,55,0,0,55,,,,,,,,,,,,False
+80730029,JOSE CARRASCO TORRICO,U.E.,,1,Cotahuma,4,Tembladerani,Tarde,Secundaria,136,0,0,136,,False,True,20,10,False,True,True,False,-16.512594,-68.139875,True
+80730030,45477,U.E.,,1,Cotahuma,4,,,,311,57,254,0,,,,,,,,,,,,False
+80730031,CARLOS MEDINACELLI,U.E.,GAMLP,1,Cotahuma,4,Tembladerani,Mañana,Primaria,547,0,547,0,,,False,,,False,True,True,False,-16.512383,-68.140692,True
+80730042,LUIS ESPINAL CAMPS N° 2,U.E.,,1,Cotahuma,4,,,,475,0,0,475,,,,,,,,,,,,False
+80730043,LUIS ESPINAL CAMPS N° 1,U.E.,GAMLP,1,Cotahuma,4,Pasankery,Mañana,"Inicial, Primaria",686,121,565,0,29,,True,32,26,False,True,True,False,-16.522908,-68.14525,True
+80730251,CARLOS MONTENEGRO,U.E.,,1,Cotahuma,4,,,,48,0,48,0,,,,,,,,,,,,False
+80730571,FATIMA,CEA,,1,Cotahuma,4,,,,303,0,0,0,,,,,,,,,,,,False
+80730673,SAN MIGUEL DE ALPACOMA,U.E.,GAMLP,1,Cotahuma,4,Alpacoma,Mañana,"Inicial, Primaria, Secundaria",296,37,149,110,14,,False,,,,True,True,False,-16.538611,-68.136114,True
+80730683,ALTO PASANKERI SUR,U.E.,GAMLP,1,Cotahuma,4,Alto pasankeri sur,"Mañana, Tarde",Inicial,90,17,73,0,7,False,True,26,19,False,True,True,True,-16.526153,-68.145381,True
+80730686,MARCELO QUIROGA SANTA CRUZ,U.E.,GAMLP,1,Cotahuma,4,,,,109,27,82,0,,,,,,,,,,,,False
+80730688,LAS NIEVES,U.E.,GAMLP,1,Cotahuma,4,Las Nieves,Mañana,Inicial,215,215,0,0,,,False,,,False,True,True,False,-16.511869,-68.143183,True
+80730704,HUGO CHAVEZ FRIAS,U.E.,GAMLP,1,Cotahuma,4,Llojeta,Mañana,"Inicial, Primaria, Secundaria",555,86,228,241,30,False,True,15,14,,True,True,False,-16.534072,-68.133647,True
+80730756,BOLIVIANO JAPONES,U.E.,GAMLP,1,Cotahuma,4,BAJO LLOJETA,Mañana,"Inicial, Primaria",300,59,241,0,14,,True,15,13,False,True,True,True,-16.526606,-68.123561,True
+80730835,SAN JOSE II,U.E.,GAMLP,1,Cotahuma,4,Bajo llojeta,Mañana,Secundaria,298,0,0,298,12,False,True,8,7,False,True,True,False,-16.526383,-68.127164,True
+80730879,JOSÉ SANTOS VARGAS II,U.E.,,1,Cotahuma,4,,,,220,0,0,220,,,,,,,,,,,,False
+,PASANKERI,CEA,,1,Cotahuma,4,,,,248,0,0,0,,,,,,,,,,,,False
+40730020,FARO MURILLO,U.E.,GAMLP,1,Cotahuma,5,FARO MURILLO,Mañana,"Inicial, Primaria",484,105,379,0,22,,False,,,False,True,True,False,-16.511394,-68.15335,True
+40730021,JORGE CABRERA ACUÑA,U.E.,,1,Cotahuma,5,,,,172,0,0,172,,,,,,,,,,,,False
+80730007,REPÚBLICA ÁRABE DE EGIPTO,U.E.,,1,Cotahuma,5,Villa san juan,Mañana,"Inicial, Primaria",284,58,226,0,8,,True,8,0,False,True,True,False,-16.514672,-68.146636,True
+80730032,REPÚBLICA DE COSTA RICA,U.E.,,1,Cotahuma,5,,,,144,12,94,38,,,,,,,,,,,,False
+80730033,REPÚBLICA DE CANADA,U.E.,GAMLP,1,Cotahuma,5,VILLA NUEVA POTOSI,Mañana,"Inicial, Primaria",335,54,281,0,18,,False,,,False,True,True,False,-16.506592,-68.143394,True
+80730036,DANIEL SANCHEZ BUSTAMANTE I,U.E.,,1,Cotahuma,5,ZONA VILLA NUEVA POTOSI,Tarde,Secundaria,166,0,0,166,15,,True,6,6,False,True,True,False,-16.503478,-68.147175,True
+80730037,DANIEL SANCHEZ BUSTAMANTE II,U.E.,GAMLP,1,Cotahuma,5,Villa Nuevo Potosí,Mañana,Secundaria,622,0,0,622,,False,True,132,30,False,True,True,False,-16.503478,-68.147175,True
+80730040,BRIG. MY. REMBERTO TAPIA,U.E.,GAMLP,1,Cotahuma,5,,,,700,107,593,0,,,,,,,,,,,,False
+80730041,FRANZ TAMAYO,U.E.,,1,Cotahuma,5,VILLA NUEVA POTOSI,Tarde,"Inicial, Primaria",328,57,271,0,21,,False,,,True,True,True,False,-16.503992,-68.146528,True
+80730044,REPÚBLICA DOMINICANA,U.E.,,1,Cotahuma,5,Bajo tacagua,Tarde,"Inicial, Primaria",171,36,135,0,,False,True,6,6,False,True,True,False,-16.511403,-68.143639,True
+80730045,REPÚBLICA DEL JAPÓN,U.E.,GAMLP,1,Cotahuma,5,,,,416,0,416,0,,,,,,,,,,,,False
+80730053,SANTA ANA I,U.E.,PRIVADO,1,Cotahuma,5,,,,105,105,0,0,,,,,,,,,,,,False
+8073007,ALTO TEMBLADERANI,U.E.,GAMLP,1,Cotahuma,5,,,,102,20,82,0,,,,,,,,,,,,False
+80730399,DAMIÁN DE VEUSTER,U.E.,PRIVADO,1,Cotahuma,5,,,,172,0,0,172,,,,,,,,,,,,False
+80730546,JAIME ZENOBIO ESCALANTE,U.E.,GAMLP,1,Cotahuma,5,ALTO TACAGUA CENTRAL,Mañana,"Inicial, Primaria",245,47,198,0,14,,False,,,,True,True,False,-16.511392,-68.1482,True
+80730598,DANIEL SANCHEZ BUSTAMANTE IV,CEA,,1,Cotahuma,5,,,,409,0,0,0,,,,,,,,,,,,False
+80730628,"SAGRADOS CORAZONES ""B""",CEA,,1,Cotahuma,5,,,,380,0,0,0,,,,,,,,,,,,False
+80730733,DANIEL SANCHEZ BUSTAMANTE V,CEA,,1,Cotahuma,5,,,,123,0,0,0,,,,,,,,,,,,False
+80730762,ARTEMIO CAMARGO,U.E.,GAMLP,1,Cotahuma,5,ZONA ALTO TACAGUA,Mañana,Secundaria,99,0,0,99,6,True,True,14,3,False,True,True,True,-16.513728,-68.149458,True
+80730816,JESUS DE NAZARETH,CEA,,1,Cotahuma,5,,,,148,0,0,0,,,,,,,,,,,,False
+80730002,GEORGE WASHINGTON,U.E.,,1,Cotahuma,6,,,,136,0,0,136,,,,,,,,,,,,False
+80730008,45439,U.E.,,1,Cotahuma,6,,,,117,117,0,0,,,,,,,,,,,,False
+80730009,SIMONA MANZANEDA,U.E.,GAMLP,1,Cotahuma,6,San Pedro,Mañana,Inicial,245,245,0,0,,,False,,,True,True,True,False,-16.503822,-68.133061,True
+80730010,SIMÓN BOLIVAR N° 2,U.E.,,1,Cotahuma,6,,,,184,0,0,184,,,,,,,,,,,,False
+80730012,SIMÓN BOLIVAR N° 1,U.E.,GAMLP,1,Cotahuma,6,Bajo San pedro,Mañana,Secundaria,859,0,0,859,,False,True,70,60,False,True,True,False,-16.505147,-68.132933,True
+80730013,GRAN BRETAÑA,U.E.,,1,Cotahuma,6,San Pedro,Tarde,"Inicial, Primaria",112,22,90,0,,False,True,15,0,False,True,True,False,-16.502872,-68.135633,True
+80730014,REPÚBLICA DE CUBA,U.E.,GAMLP,1,Cotahuma,6,,,,459,0,459,0,,,,,,,,,,,,False
+8073002426,IGNACIO CALDERÓN FE Y ALEGRÍA I-III,U.E.,GAMLP,1,Cotahuma,6,,,,702,152,550,0,,,,,,,,,,,,False
+80730025,IGNACIO CALDERÓN FE Y ALEGRÍA II,U.E.,,1,Cotahuma,6,,,,785,0,0,785,,,,,,,,,,,,False
+80730597,PUERTO DE MEJILLONES,CEA,,1,Cotahuma,6,,,,236,0,0,0,,,,,,,,,,,,False
+80730604,HNA. QUINTINA PEREZ,CEA,,1,Cotahuma,6,,,,135,0,0,0,,,,,,,,,,,,False
+80730649,ILLIMANI,CEA,GAMLP,1,Cotahuma,6,Alto San Pedro,"Tarde, Noche",CEA,149,0,0,0,6,,True,6,3,False,True,True,False,-16.508072,-68.142325,True
+80730693,"MCAL. ANTONIO JOSE DE SUCRE ""B""",CEA,PRIVADO,1,Cotahuma,6,,,,728,0,0,0,,,,,,,,,,,,False
+80730698,ALCIDES ARGUEDAS,U.E.,GAMLP,1,Cotahuma,6,Alto san Pedro,Mañana,Primaria,245,0,245,0,,,True,19,,False,True,True,True,-16.502636,-68.141389,True
+80730066,CARLOS BRAVO,U.E.,,2,Max Paredes,7,,,,117,0,14,103,,,,,,,,,,,,False
+80730067,EDUARDO ABAROA III,U.E.,GAMLP,2,Max Paredes,7,14 de septiembre,Mañana,"Primaria, Secundaria",478,0,165,313,20,,True,24,10,False,,,,-16.496675,-68.144558,True
+80730069,LIBERTAD 1,U.E.,,2,Max Paredes,7,OBISPO INDABURO,Tarde,"Inicial, Primaria, Secundaria",213,32,92,89,14,,False,,,False,True,True,False,-16.500606,-68.149489,True
+80730070,LADISLAO CABRERA,U.E.,GAMLP,2,Max Paredes,7,,,,336,66,270,0,,,,,,,,,,,,False
+80730080,ALFONSO PARDO UZEDA,U.E.,,2,Max Paredes,7,,,,282,29,137,116,,,,,,,,,,,,False
+80730081,SAGRADO CORAZÓN DE JESÚS,U.E.,GAMLP,2,Max Paredes,7,ALTO CHIJINI,Mañana,"Inicial, Primaria, Secundaria",522,62,252,208,28,,False,,,False,True,True,False,-16.506997,-68.153092,True
+80730105,ESTADO DE ISRAEL,U.E.,,2,Max Paredes,7,LOS ANDES,Tarde,"Inicial, Primaria",150,35,115,0,12,True,True,20,20,False,True,True,False,-16.499408,-68.149781,True
+80730106,GRAL. JOSÉ MANUEL PANDO,U.E.,GAMLP,2,Max Paredes,7,,,,266,0,266,0,,,,,,,,,,,,False
+80730107,NICÉFORO ROJAS,U.E.,,2,Max Paredes,7,,,,166,0,19,147,,,,,,,,,,,,False
+80730108,JUAN PEDRO SMETSERS FE Y ALEGRÍA,U.E.,PRIVADO,2,Max Paredes,7,,,,296,296,0,0,,,,,,,,,,,,False
+80730506,VICTOR MUÑOZ REYES,U.E.,,2,Max Paredes,7,,,,142,40,102,0,,,,,,,,,,,,False
+80730560,VICTOR MUÑOZ REYES,,,2,Max Paredes,7,14 de septiembre,Tarde,"Inicial, Primaria",120,35,85,,8,False,True,15,4,,True,True,True,-16.496617,-68.144569,True
+80730640,SANTA RITA DE FE Y ALEGRIA,CEA,,2,Max Paredes,7,,,,468,0,0,0,,,,,,,,,,,,False
+80730072,GIL TAPIA RADA,U.E.,GAMLP,2,Max Paredes,8,Entre ríos,Mañana,"Primaria, Secundaria",735,156,579,0,48,,False,,,False,,,,-16.498092,-68.151092,True
+80730073,HOLANDA,U.E.,,2,Max Paredes,8,CEMENTERIO,Tarde,"Primaria, Secundaria",581,0,167,414,36,False,True,101,21,True,True,True,False,-16.498092,-68.151092,True
+80730074,HOLANDA 1,U.E.,GAMLP,2,Max Paredes,8,,,,1212,0,506,706,,,,,,,,,,,,False
+80730076,FAUSTINO SUAREZ,U.E.,,2,Max Paredes,8,,,,75,0,19,56,,,,,,,,,,,,False
+80730077,CNL. MAX TOLEDO,U.E.,,2,Max Paredes,8,,,,308,53,149,106,,,,,,,,,,,,False
+80730078,MERCEDES FIENGO DE AYALA,U.E.,GAMLP,2,Max Paredes,8,Max Paredes,Mañana,"Inicial, Primaria",369,28,341,0,20,,False,,,False,True,True,False,-16.494314,-68.169789,False
+80730125,CORINA GALLARDO,U.E.,GAMLP,2,Max Paredes,8,VILLA VICTORIA,Mañana,Inicial,189,189,0,0,7,,False,,,,True,True,False,-16.492589,-68.151022,True
+80730126,VILLA VICTORIA,U.E.,,2,Max Paredes,8,,,,89,89,0,0,,,,,,,,,,,,False
+80730127,BAUTISTA SAAVEDRA MALLEA,U.E.,,2,Max Paredes,8,VILLA VICTORIA,Tarde,Primaria,252,0,252,0,15,False,True,13,13,True,True,True,False,-16.489978,-68.152714,True
+80730129,MANUEL BERNAL MARIACA,U.E.,GAMLP,2,Max Paredes,8,,,,521,0,521,0,,,,,,,,,,,,False
+80730131,FRANZ TAMAYO N° 1,U.E.,,2,Max Paredes,8,,,,61,0,0,61,,,,,,,,,,,,False
+80730132,FRANZ TAMAYO N° 2,U.E.,,2,Max Paredes,8,VILLA VICTORIA,Tarde,Secundaria,145,0,0,145,11,,False,,,False,True,True,False,-16.490433,-68.152319,True
+80730133,FRANZ TAMAYO N° 3,U.E.,GAMLP,2,Max Paredes,8,Villa Victoria,Mañana,Secundaria,670,0,0,670,24,,True,20,20,False,,,,-16.490433,-68.152319,True
+80730599,HOLANDA NOCHE,CEA,,2,Max Paredes,8,,,,605,0,0,0,,,,,,,,,,,,False
+80730635,SANTA MARIA MAZZARELLO II,CEA,,2,Max Paredes,8,,,,388,0,0,0,,,,,,,,,,,,False
+80730062,ARMANDO CORTEZ VILLANUEVA,U.E.,GAMLP,2,Max Paredes,9,,,,222,36,186,0,,,,,,,,,,,,False
+80730064,CLUB DE LEONES N° 1,U.E.,GAMLP,2,Max Paredes,9,EL TEJAR,Mañana,"Inicial, Primaria",434,87,347,0,17,False,True,16,14,True,True,True,False,-16.494439,-68.159494,True
+80730065,CLUB DE LEONES N° 2,U.E.,,2,Max Paredes,9,El tejar,Tarde,"Inicial, Primaria",137,34,103,0,9,False,True,20,10,False,True,True,False,-16.494439,-68.159494,True
+80730079,SAN MARTIN DE PORRES,U.E.,GAMLP,2,Max Paredes,9,Max Paredes,Mañana,Inicial,77,77,0,0,4,,False,,,False,True,True,False,-16.500981,-68.156381,True
+80730100,COPACABANA FE Y ALEGRÍA,U.E.,GAMLP,2,Max Paredes,9,La Portada,Mañana,Primaria,540,0,540,0,18,,True,16,10,True,True,True,False,-16.489336,-68.164669,True
+80730101,CAROLA IÑIGUEZ,U.E.,,2,Max Paredes,9,La Portada,Tarde,Inicial,134,134,0,0,6,,False,,,False,True,True,False,-16.489253,-68.164031,True
+80730102,SANTO TOMAS FE Y ALEGRIA p,U.E.,,2,Max Paredes,9,,,,449,0,449,0,,,,,,,,,,,,False
+80730103,ESTANISLAO PASCUAL,U.E.,GAMLP,2,Max Paredes,9,,,,166,166,0,0,,,,,,,,,,,,False
+80730104,SANTO TOMAS FE Y ALEGRÍA S,U.E.,,2,Max Paredes,9,La Portada,Tarde,Secundaria,532,0,0,532,22,True,True,100,36,False,True,True,False,-16.488547,-68.164322,True
+80730109,HERIBERTO GUILLEN PINTO,U.E.,,2,Max Paredes,9,,,,76,0,49,27,,,,,,,,,,,,False
+80730110,LUIS URÍA DE LA OLIVA,U.E.,GAMLP,2,Max Paredes,9,MUNAYPATA,Mañana,Primaria,312,0,312,0,,False,True,25,25,,True,True,False,-16.487219,-68.156078,True
+80730112,CARLOS CARRASCO AVILA,U.E.,GAMLP,2,Max Paredes,9,MUNAYPATA,Mañana,Inicial,125,125,0,0,7,,False,,,,True,True,True,-16.487186,-68.155653,True
+80730113,45437,U.E.,GAMLP,2,Max Paredes,9,MUNAYPATA,Mañana,Secundaria,302,0,0,302,21,False,True,94,78,True,True,True,False,-16.487542,-68.156061,True
+80730114,"MARIEN GARTEN ""A""",U.E.,PRIVADO,2,Max Paredes,9,,,,910,0,910,0,,,,,,,,,,,,False
+80730116,"MARIEN GARTEN ""C""",U.E.,,2,Max Paredes,9,,,,917,0,0,917,,,,,,,,,,,,False
+80730117,JARDÍN DE MARÍA E.P.D.B,U.E.,,2,Max Paredes,9,,,,240,240,0,0,,,,,,,,,,,,False
+80730140,REPÚBLICA DE ITALIA,U.E.,,2,Max Paredes,9,ALTO MARISCAL SANTA CRUZ,Tarde,Secundaria,190,0,0,190,14,False,True,,10,False,True,True,False,-16.494033,-68.161253,True
+80730634,CETAL TARDE,CEA,,2,Max Paredes,9,,,,869,0,0,0,,,,,,,,,,,,False
+80730672,FILADELFIA,U.E.,GAMLP,2,Max Paredes,9,Huacataqui,Mañana,"Inicial, Primaria, Secundaria",312,49,155,108,14,False,True,41,16,False,True,True,False,-16.499472,-68.162703,True
+80730692,ANTOFAGASTA NORUEGO N° 1,U.E.,GAMLP,2,Max Paredes,9,Pasajes,Mañana,"Inicial, Primaria",348,77,271,0,18,False,True,10,10,True,True,True,False,-16.495478,-68.166803,True
+80730804,ANTOFAGASTA NORUEGO N° 2,U.E.,,2,Max Paredes,9,,,,245,0,0,245,,,,,,,,,,,,False
+80730817,LORETO CETAL NOCHE,CEA,,2,Max Paredes,9,,,,1140,0,0,0,,,,,,,,,,,,False
+80730818,LORETO CETAL MAÑANA,CEA,PRIVADO,2,Max Paredes,9,,,,700,0,0,0,,,,,,,,,,,,False
+80730071,FERROVIARIO,U.E.,,2,Max Paredes,10,Ciudadela Ferroviaria,Tarde,Secundaria,456,0,0,456,23,,True,20,20,False,True,True,False,-16.457778,-68.150397,True
+80730118,ELOY ALVAREZ PLATA TARDE,U.E.,,2,Max Paredes,10,,,,164,0,0,164,,,,,,,,,,,,False
+80730119,FABRIL 18 DE MAYO II,U.E.,ALQUILER,2,Max Paredes,10,PURA PURA,Mañana,Secundaria,280,0,0,280,15,,False,,,,True,True,True,-16.492311,-68.146153,True
+80730120,ELOY ALVAREZ PLATA,U.E.,GAMLP,2,Max Paredes,10,PURA PURA,Mañana,Primaria,290,0,290,0,15,,False,,,False,True,True,True,-16.483917,-68.148139,True
+80730121,LUCIO VELASCO FLORES,U.E.,GAMLP,2,Max Paredes,10,Pantisirca,Mañana,"Inicial, Primaria, Secundaria",372,42,196,134,24,False,True,49,22,False,True,True,False,-16.460767,-68.157608,True
+80730122,SAN JAVIER DE FE Y ALEGRÍA,U.E.,,2,Max Paredes,10,,,,101,0,0,101,,,,,,,,,,,,False
+80730123,CORAZON DE JESÚS FE Y ALEGRÍA,U.E.,PRIVADO,2,Max Paredes,10,,,,278,51,227,0,,,,,,,,,,,,False
+80730567,20 DE OCTUBRE 1,U.E.,GAMLP,2,Max Paredes,10,Alto pura pura,Mañana,"Inicial, Primaria, Secundaria",512,56,214,242,27,False,True,62,17,False,True,True,False,-16.460956,-68.160797,True
+80730728,FABRIL 18 DE MAYO III,CEA,,2,Max Paredes,10,,,,123,0,0,0,,,,,,,,,,,,False
+80730755,CIUDADELA FERROVIARIA,CEA,,2,Max Paredes,10,,,,242,0,0,0,,,,,,,,,,,,False
+,JOSÉ ALCIDES ÁLVAREZ APARICIO,CEE,,2,Max Paredes,10,,,,92,0,0,0,,,,,,,,,,,,False
+40730210,SIETE LAGUNAS,U.E.,GAMLP,3,Periférica,11,,,,65,23,42,0,,,,,,,,,,,,False
+80730048,JOHN FITZGERALD KENNEDY,U.E.,GAMLP,3,Periférica,11,,,,469,86,383,0,,,,,,,,,,,,False
+80730153,"REPÚBLICA DE FRANCIA ""B""",U.E.,,3,Periférica,11,Achachicala,Tarde,Secundaria,331,0,0,331,,,False,,,False,True,True,True,-16.491333,-68.135294,True
+80730156,DAVID PINILLA,U.E.,,3,Periférica,11,Achachicala,Tarde,Secundaria,287,0,0,287,16,False,True,58,31,False,True,True,False,-16.4769,-68.151556,True
+80730158,GUILLERMO MONJE ORTIZ,U.E.,GAMLP,3,Periférica,11,ACHACHICALA,Mañana,Primaria,487,0,487,0,17,False,True,30,20,False,True,True,True,,,False
+80730167,EDUARDO IDIAQUEZ,U.E.,,3,Periférica,11,,,,191,0,191,0,,,,,,,,,,,,False
+80730169,REPÚBLICA FEDERATIVA DEL BRASIL,U.E.,GAMLP,3,Periférica,11,Kallampaya,Mañana,Primaria,689,0,689,0,,False,True,12,8,,True,True,False,-16.490058,-68.141444,True
+80730171,LIA CHOPITEA DE RODRÍGUEZ,U.E.,,3,Periférica,11,Centro o chapampa,Tarde,Inicial,140,140,0,0,,,False,,,,True,True,False,-16.490264,-68.140922,True
+80730172,OSCAR ALFARO,U.E.,GAMLP,3,Periférica,11,Challapampa,Mañana,Inicial,351,351,0,0,,,False,,,,True,True,False,-16.490058,-68.141444,True
+80730173,1° DE MAYO,U.E.,,3,Periférica,11,,,,354,0,132,222,,,,,,,,,,,,False
+80730186,"ESPAÑA ""A""",U.E.,GAMLP,3,Periférica,11,CALLAMPAYA,Mañana,Primaria,476,0,476,0,18,,False,,,False,True,True,False,-16.489981,-68.140803,True
+80730188,MODESTA SANJINÉS,U.E.,,3,Periférica,11,NORTE,Tarde,"Inicial, Primaria",120,19,101,0,7,,True,27,7,False,True,True,True,-16.488175,-68.138642,True
+80730189,REPÚBLICA DE GUATEMALA,U.E.,GAMLP,3,Periférica,11,,,,348,44,304,0,,,,,,,,,,,,False
+80730191,GENARO GAMARRA,U.E.,GAMLP,3,Periférica,11,Zona Norte,Mañana,"Inicial, Primaria",157,30,127,0,,False,True,24,20,False,True,True,False,-16.491461,-68.134731,True
+80730192,ELISA DE BALLIVIÁN,U.E.,,3,Periférica,11,Zona Norte,Tarde,"Primaria, Secundaria",697,0,341,356,,,False,,,True,True,True,False,-16.494189,-68.131447,True
+80730193,NATALIA PALACIOS,U.E.,GAMLP,3,Periférica,11,Agua de la Vida,Mañana,"Primaria, Secundaria",702,0,327,375,24,,False,,,False,True,True,False,-16.494189,-68.131447,True
+80730194,"ANTONIO DIAZ VILLAMIL ""A""",U.E.,GAMLP,3,Periférica,11,Norte,Mañana,Secundaria,546,0,0,546,,False,True,110,32,False,True,True,False,-16.491122,-68.134319,True
+80730199,"LUIS ALBERTO PABÓN ""A""",U.E.,,3,Periférica,11,,,,71,0,0,71,,,,,,,,,,,,False
+80730200,"LUIS ALBERTO PABÓN ""B""",U.E.,GAMLP,3,Periférica,11,Norte,Mañana,Secundaria,231,0,0,231,,,False,,,False,True,True,False,-16.491142,-68.133756,True
+80730203,FLORA PEREZ DE SAAVEDRA,U.E.,GAMLP,3,Periférica,11,Bajo Vino Tinto,Mañana,Inicial,205,205,0,0,,,False,,,False,True,True,False,-16.466819,-68.144689,True
+80730205,NUESTRA SEÑORA DE LA PAZ II,U.E.,GAMLP,3,Periférica,11,,,,409,0,0,409,,,,,,,,,,,,False
+80730222,REPÚBLICA DE CHINA,U.E.,GAMLP,3,Periférica,11,Villa Pabon,Mañana,"Inicial, Primaria",170,44,126,0,9,,False,,,False,True,True,False,-16.494558,-68.127828,True
+80730223,ABRAHAM LINCOLN,U.E.,GAMLP,3,Periférica,11,ZONA VINO TINTO,Mañana,"Inicial, Primaria",274,50,224,0,15,,False,,,False,True,True,True,-16.478008,-68.146808,True
+80730224,RICARDO JAIMES FREYRE,U.E.,,3,Periférica,11,,,,115,0,0,115,,,,,,,,,,,,False
+80730226,JAQUELINE KENNEDY,U.E.,,3,Periférica,11,VINO TINTO,Tarde,"Inicial, Primaria, Secundaria",217,23,96,98,21,False,True,26,18,False,True,True,True,-16.482978,-68.140506,True
+80730227,NICOLÁS FERNÁNDEZ NARANJO,U.E.,GAMLP,3,Periférica,11,,,,441,73,368,0,,,,,,,,,,,,False
+80730366,"SERGIO SUAREZ FIGUEROA ""A""",U.E.,GAMLP,3,Periférica,11,,,,412,31,381,0,,,,,,,,,,,,False
+80730512,"REPÚBLICA DE FRANCIA ""A""",U.E.,GAMLP,3,Periférica,11,ACHACHICALA,Mañana,Secundaria,545,0,0,545,20,,False,,,False,True,True,False,-16.484822,-68.144722,True
+80730543,"MARIA INMACULADA ""A""",U.E.,PRIVADO,3,Periférica,11,,,,375,0,0,375,,,,,,,,,,,,False
+8073056,"LITORAL ""A""",U.E.,,3,Periférica,11,,,,129,17,112,0,,,,,,,,,,,,False
+8073058,LUIS ERNST E.P.D.B.,U.E.,GAMLP,3,Periférica,11,,,,383,0,186,197,,,,,,,,,,,,False
+80730605,FRANCIA,CEA,,3,Periférica,11,,,,357,0,0,0,,,,,,,,,,,,False
+80730606,"LITORAL ""B""",U.E.,,3,Periférica,11,ACHACHICALA,Mañana,Inicial,152,152,0,0,8,,False,,,False,True,True,True,-16.473228,-68.150544,True
+80730610,"LUIS ALBERTO PABON ""C""",CEA,,3,Periférica,11,,,,117,0,0,0,,,,,,,,,,,,False
+80730611,NUESTRA SEÑORA DE LA PAZ III,CEA,,3,Periférica,11,,,,290,0,0,0,,,,,,,,,,,,False
+80730636,NIÑOS LA PAZ,U.E.,GAMLP,3,Periférica,11,Norte,Mañana,Inicial,68,68,0,0,5,,False,,,False,True,True,False,-16.489389,-68.137431,True
+80730641,BOLIVIANO ALEMAN,CEA,,3,Periférica,11,,,,348,0,0,0,,,,,,,,,,,,False
+80730657,MOVIL NRO. 13,CEA,,3,Periférica,11,,,,57,0,0,0,,,,,,,,,,,,False
+80730736,10 DE JUNIO,U.E.,GAMLP,3,Periférica,11,Limanipata,Mañana,"Inicial, Primaria, Secundaria",469,66,198,205,14,,True,,,False,True,True,False,-16.441908,-68.144225,True
+80730751,ROTARACT SAN PEDRO,U.E.,GAMLP,3,Periférica,11,,,,59,7,52,0,,,,,,,,,,,,False
+80730758,LUIS ERNST E.P.D.B.,,,3,Periférica,11,Achachicala,Mañana,"Primaria, Secundaria",374,0,179,195,25,True,True,30,13,True,True,True,False,-16.466719,-68.151681,True
+80730824,"SERGIO SUAREZ FIGUEROA ""B""",U.E.,,3,Periférica,11,PEROFERICA,Tarde,Secundaria,176,0,0,176,10,,False,,,False,True,True,False,-16.487003,-68.132131,True
+80730940,"ESPAÑA ""B""",U.E.,,3,Periférica,11,CALLAMPAYA,Mañana,Secundaria,385,0,0,385,12,,False,,,False,True,True,False,-16.490239,-68.140917,True
+,COLORADOS DE BOLIVIA,CEA,,3,Periférica,11,,,,242,0,0,0,,,,,,,,,,,,False
+80730176,ADOLFO COSTA DU RELS,U.E.,,3,Periférica,12,27 DE MAYO,Tarde,Secundaria,383,0,0,383,15,,False,,,False,True,True,False,-16.482903,-68.129758,True
+80730178,JUAN MANUEL BAREA,U.E.,GAMLP,3,Periférica,12,,,,501,58,443,0,,,,,,,,,,,,False
+80730179,"ALFREDO VARGAS ""A""",U.E.,,3,Periférica,12,,,,347,67,280,0,,,,,,,,,,,,False
+80730180,"ALFREDO VARGAS ""B""",U.E.,GAMLP,3,Periférica,12,Alto miraflores,Mañana,Secundacia,460,0,0,460,,True,True,20,20,False,,,,-16.483153,-68.124781,True
+80730207,CNL. ROGELIO AYALA MOREIRA,U.E.,GAMLP,3,Periférica,12,CHAPUMA,Mañana,"Inicial, Primaria",616,132,484,0,27,,False,,,False,True,True,False,-16.476014,-68.125136,True
+80730209,"IRENE NAVA DE CASTILLO ""A""",U.E.,,3,Periférica,12,,,,669,0,0,669,,,,,,,,,,,,False
+80730210,"IRENE NAVA DE CASTILLO ""B""",U.E.,PRIVADO,3,Periférica,12,,,,825,88,737,0,,,,,,,,,,,,False
+80730211,ISAAC MALDONADO REQUE,U.E.,,3,Periférica,12,,,,386,0,0,386,,,,,,,,,,,,False
+80730228,JUAN LECHIN OQUENDO,U.E.,GAMLP,3,Periférica,12,Alto santiago de lacaya,Mañana,"Inicial, Primaria, Secundaria",344,46,167,131,16,,False,,,False,True,True,False,-16.468781,-68.132083,True
+80730609,VILLA DE LA CRUZ,CEA,,3,Periférica,12,,,,230,0,0,0,,,,,,,,,,,,False
+80730633,AYACUCHO,CEA,,3,Periférica,12,,,,290,0,0,0,,,,,,,,,,,,False
+80730654,SAN CALIXTO FE Y ALEGRIA,CEA,PRIVADO,3,Periférica,12,,,,477,0,0,0,,,,,,,,,,,,False
+80730659,"BICENTENARIO ""A""",CEA,,3,Periférica,12,,,,537,0,0,0,,,,,,,,,,,,False
+80730788,BICENTENARIO LA PAZ,U.E.,GAMLP,3,Periférica,12,San Juan Lazareto,Mañana,"Inicial, Primaria, Secundaria",451,60,209,182,16,True,True,40,25,False,True,True,False,-16.488303,-68.127686,True
+80730791,LAS DELICIAS PROF. JAIME ESCALANTE,U.E.,GAMLP,3,Periférica,12,Alto las delicias,Mañana,"Inicial, Primaria, Secundaria",345,47,163,135,16,False,True,50,14,False,True,True,False,-16.472444,-68.125378,True
+80730161,"RICARDO JOSÉ BUSTAMANTE ""A""",U.E.,MIN EDU - EN PROCESO,3,Periférica,13,Barrio grafico,Mañana,Primaria,310,0,310,0,,,False,,,False,True,True,False,-16.4839,-68.119783,True
+80730162,"RICARDO JOSÉ BUSTAMANTE ""B""",U.E.,,3,Periférica,13,,,,197,0,0,197,,,,,,,,,,,,False
+80730163,"RICARDO JOSÉ BUSTAMANTE ""C""",U.E.,GAMLP,3,Periférica,13,Barrio Grafico,Mañana,Inicial,124,124,0,0,6,,False,,,False,True,True,False,-16.483442,-68.119753,True
+80730165,"LA MERCED ""A""",U.E.,GAMLP,3,Periférica,13,La Merced,Mañana,"Inicial, Primaria",829,162,667,0,31,True,True,6,6,True,True,True,False,-16.466264,-68.118922,True
+80730166,"LA MERCED ""B""",U.E.,,3,Periférica,13,,,,594,0,0,594,,,,,,,,,,,,False
+80730174,"PABLO ITURRI JURADO ""A""",,,3,Periférica,13,CHUQUIAGUILLO,Mañana,"Inicial, Primaria",523,103,420,,24,,False,,,False,True,True,False,-16.459494,-68.102444,True
+80730175,"PABLO ITURRI JURADO ""B""",U.E.,,3,Periférica,13,,,,441,0,0,441,,,,,,,,,,,,False
+80730177,"PABLO ITURRI JURADO ""A""",U.E.,GAMLP,3,Periférica,13,,,,616,145,471,0,,,,,,,,,,,,False
+80730213,RENE ZAMORA,U.E.,,3,Periférica,13,,,,172,0,39,133,,,,,,,,,,,,False
+80730218,HERNANDO SILES I,U.E.,GAMLP,3,Periférica,13,VILLA FATIMA,Mañana,Inicial,234,234,0,0,9,,False,,,False,True,True,False,-16.475892,-68.121797,True
+80730219,HERNANDO SILES REYES,U.E.,GAMLP,3,Periférica,13,Villa Fatima,Mañana,Primaria,762,0,762,0,24,,False,,,False,True,True,False,-16.475497,-68.121469,True
+80730232,"KALAJAHUIRA ""A""",U.E.,GAMLP,3,Periférica,13,KALAJAHUIRA,Mañana,"Inicial, Primaria",345,72,273,0,17,False,True,26,22,False,True,True,False,-16.452278,-68.093731,True
+8073052,"SIMÓN RODRÍGUEZ CARREÑO ""A""",U.E.,,3,Periférica,13,,,,197,197,0,0,,,,,,,,,,,,False
+80730561,SIMÓN RODRÍGUEZ CARREÑO,U.E.,,3,Periférica,13,,,,750,0,0,750,,,,,,,,,,,,False
+80730607,EL CARMEN,CEA,,3,Periférica,13,,,,153,0,0,0,,,,,,,,,,,,False
+80730613,HERNANDO SILES II,CEA,,3,Periférica,13,,,,353,0,0,0,,,,,,,,,,,,False
+80730660,CHUQUIAGUILLO,CEA,,3,Periférica,13,,,,514,0,0,0,,,,,,,,,,,,False
+80730674,NUEVA JERUSALEM,U.E.,GAMLP,3,Periférica,13,3 de Mayo,Mañana,"Inicial, Primaria, Secundaria",287,37,115,135,20,,True,0,0,False,True,True,False,-16.464106,-68.115003,True
+80730678,"SIMÓN RODRÍGUEZ CARREÑO ""B""",U.E.,,3,Periférica,13,,,,698,0,698,0,,,,,,,,,,,,False
+80730779,KOCHAPAMPA,U.E.,GAMLP,3,Periférica,13,KOCHAPAMPA,Mañana,"Inicial, Primaria",81,34,47,0,4,,True,12,10,False,True,True,True,-16.465692,-68.105353,True
+80730803,"KALAJAHUIRA ""B""",U.E.,,3,Periférica,13,,,,275,0,0,275,,,,,,,,,,,,False
+80730947,"HERNANDO SILES REYES ""B""",U.E.,,3,Periférica,13,Villa fatima,Mañana,Secundaria,859,0,0,859,,,False,,,False,True,True,False,-16.475364,-68.121253,True
+80730274,45510,U.E.,,4,San Antonio,14,CRUCE VILLA COPACABANA,Tarde,"Inicial, Primaria",217,30,187,0,16,,False,,,False,,,,-16.495292,-68.117347,True
+80730275,ELODIA DE LIJERON,U.E.,GAMLP,4,San Antonio,14,CRUCE DE VILLAS VILLA COPACABANA,Mañana,"Primaria, Secundaria",370,0,370,0,15,,False,,,True,True,True,True,-16.495486,-68.117517,True
+80730278,"COPACABANA ""A""",U.E.,GAMLP,4,San Antonio,14,Villa Copacabana,Mañana,Primaria,562,0,562,0,18,True,True,12,8,False,True,True,False,-16.491328,-68.116114,True
+80730279,"COPACABANA ""B""",U.E.,,4,San Antonio,14,,,,293,0,0,293,,,,,,,,,,,,False
+80730280,"COPACABANA ""C""",U.E.,GAMLP,4,San Antonio,14,Villa Copacabana,Mañana,Secundaria,546,0,0,546,18,True,True,68,68,False,True,True,False,-16.491481,-68.116056,True
+80730281,"COPACABANA ""D""",U.E.,,4,San Antonio,14,,,,72,0,0,72,,,,,,,,,,,,False
+80730282,COPACABANA INICIAL,U.E.,GAMLP,4,San Antonio,14,Villa Copacabana,Mañana,Inicial,212,212,0,0,8,,False,,,False,True,True,False,-16.4913,-68.11555,True
+80730615,"COPACABANA ""E""",CEA,,4,San Antonio,14,,,,193,0,0,0,,,,,,,,,,,,False
+80730616,SAN ANTONIO II,CEA,GAMLP,4,San Antonio,14,,,,268,0,0,0,,,,,,,,,,,,False
+80730702,CRISTIANO VIDA NUEVA,U.E.,PRIVADO,4,San Antonio,14,,,,727,96,399,232,,,,,,,,,,,,False
+80730764,VALLE HERMOSO,U.E.,GAMLP,4,San Antonio,14,Valle Hermoso,Mañana,"Inicial, Primaria, Secundaria",343,31,170,142,20,True,True,15,10,False,True,True,True,-16.488275,-68.107742,True
+,COPACABANA,CEE,,4,San Antonio,14,,,,0,0,0,0,,,,,,,,,,,,False
+,CRISTIANO VIDA NUEVA (TARDE),U.E.,,4,San Antonio,14,,,,670,44,203,423,,,,,,,,,,,,False
+80730273,"CARACAS ""A""",U.E.,GAMLP,4,San Antonio,15,,,,233,42,191,0,,,,,,,,,,,,False
+80730283,SERGIO ALMARAZ FE Y ALEGRÍA,U.E.,,4,San Antonio,15,Villa San Antonio Bajo,Tarde,Secundaria,322,0,0,322,18,False,True,25,20,False,,,,-16.499175,-68.111675,True
+80730284,SAN ANTONIO FE Y ALEGRÍA,U.E.,GAMLP,4,San Antonio,15,BAJO SAN ANTONIO,Mañana,"Inicial, Primaria",393,68,325,0,21,True,True,10,8,False,True,True,False,-16.499342,-68.111381,True
+80730285,FEDERICO JOFFRE SALINAS,U.E.,,4,San Antonio,15,ALTO SAN ANTONIO,Tarde,"Inicial, Primaria",133,27,106,0,7,,False,,,False,,,,-16.501358,-68.107897,True
+80730286,GENOVEVA RIOS,U.E.,GAMLP,4,San Antonio,15,Alto San Antonio,Mañana,"Inicial, Primaria",290,68,222,0,14,,True,,3,True,True,True,False,-16.501347,-68.107706,True
+80730287,GRAL. JOSÉ DE SAN MARTÍN,U.E.,GAMLP,4,San Antonio,15,Bajo San Antonio,Mañana,Inicial,199,199,0,0,,,False,,,True,True,True,False,-16.497956,-68.116056,True
+80730289,SAN ANTONIO I,U.E.,,4,San Antonio,15,,,,63,0,9,54,,,,,,,,,,,,False
+80730290,GRAL. JOSÉ DE SAN MARTIN,U.E.,,4,San Antonio,15,Ana Antonio Bajo,Mañana,Primaria,531,0,531,0,,,False,,,,True,True,False,-16.497878,-68.116061,True
+80730291,MEJILLONES,U.E.,,4,San Antonio,15,,,,539,35,188,316,,,,,,,,,,,,False
+80730945,"GRAL. JOSÉ DE SAN MARTIN ""A""",U.E.,GAMLP,4,San Antonio,15,BAJO SAN ANTONIO,Mañana,Secundaria,546,0,0,546,18,False,True,29,29,True,True,True,False,-16.497878,-68.116061,True
+80730258,"DON BOSCO PAMPAHASI ""A""",U.E.,PRIVADO,4,San Antonio,16,,,,467,100,367,0,,,,,,,,,,,,False
+80730261,"24 DE JUNIO ""A""",U.E.,GAMLP,4,San Antonio,16,PAMPAJASI,Mañana,"Inicial, Primaria",740,176,564,0,27,,False,,,False,True,True,False,-16.494931,-68.103794,True
+80730262,"ARMANDO ESCOBAR URÍA ""B""",U.E.,,4,San Antonio,16,ALTO PAMPAHASI,Tarde,Secundaria,92,0,0,92,6,False,True,3,3,False,,,,-16.48825,-68.104472,True
+80730263,"ARMANDO ESCOBAR URÍA ""A""",,,4,San Antonio,16,ALTO PAMPAHASI,Mañana,"Inicial, Primaria",165,23,142,,11,False,True,14,9,False,True,True,False,-16.488067,-68.104233,True
+80730264,"DELIA GAMBARTE DE QUEZADA ""B""",U.E.,,4,San Antonio,16,SAN ANTONIO,Tarde,Secundaria,310,0,0,310,12,True,True,20,18,,,,,-16.505369,-68.102217,True
+80730265,"DELIA GAMBARTE DE QUEZADA ""A""",U.E.,GAMLP,4,San Antonio,16,PAMPAHASI BAJO,Mañana,"Inicial, Primaria",495,93,402,0,26,False,True,18,12,True,True,True,False,-16.505653,-68.102056,True
+80730271,"CARACAS ""B""",U.E.,,4,San Antonio,16,Armando Escobar Uria,Mañana,"Inicial, Primaria",85,0,0,85,12,False,True,28,20,False,True,True,False,-16.488067,-68.104233,True
+80730294,NIÑO JESÚS - CUIDAD DEL NIÑO,U.E.,PRIVADO,4,San Antonio,16,,,,492,64,200,228,,,,,,,,,,,,False
+80730316,"ARMANDO ESCOBAR URÍA ""A""",U.E.,GAMLP,4,San Antonio,16,,,,191,37,154,0,,,,,,,,,,,,False
+80730591,BENITO JUAREZ,CEA,,4,San Antonio,16,,,,143,0,0,0,,,,,,,,,,,,False
+80730592,TOPATER,U.E.,GAMLP,4,San Antonio,16,PAMPAHASI ALTO,Mañana,Secundaria,534,0,0,534,18,,True,60,40,False,,,,-16.492039,-68.104158,True
+80730614,"DON BOSCO PAMPAHASI ""D""",U.E.,,4,San Antonio,16,,,,420,0,0,420,,,,,,,,,,,,False
+80730718,"DON BOSCO DE PAMPAHASI ""E""",CEA,,4,San Antonio,16,,,,124,0,0,0,,,,,,,,,,,,False
+80730790,"24 DE JUNIO ""B""",U.E.,,4,San Antonio,16,ALTO PAMPAHASI,Tarde,"Inicial, Primaria",230,40,190,0,9,,False,,,False,,,,-16.494897,-68.103789,True
+80730821,SARANTAÑANI,CEA,,4,San Antonio,16,,,,396,0,0,0,,,,,,,,,,,,False
+,HNO. PACÍFICO FELETTI - MAÑANA,U.E.,,4,San Antonio,16,,,,265,58,0,207,,,,,,,,,,,,False
+,SAN JOSE III,U.E. (CERRADO),GAMLP (CERRADO),4,San Antonio,16,,,,0,0,0,0,,,,,,,,,,,,False
+80730252,"SERGIO MAURICIO VILLEGAS ""B""",U.E.,,4,San Antonio,17,,,,298,0,0,298,,,,,,,,,,,,False
+80730253,"SERGIO MAURICIO VILLEGAS ""A""",U.E.,GAMLP,4,San Antonio,17,Kupini,Mañana,"Inicial, Primaria",432,65,367,0,23,False,True,22,11,False,True,True,True,-16.511728,-68.099069,True
+80730254,IV CENTENARIO,U.E.,GAMLP,4,San Antonio,17,IV CENTENARIO,Mañana,"Inicial, Primaria",217,37,180,0,12,True,True,17,0,,True,True,False,-16.514556,-68.112217,True
+80730266,VILLA ARMONÍA,U.E.,,4,San Antonio,17,,,,94,0,27,67,,,,,,,,,,,,False
+80730268,"PEDRO POVEDA ""A""",U.E.,PRIVADO,4,San Antonio,17,,,,686,0,0,686,,,,,,,,,,,,False
+80730270,PAZ NERY NAVA I,U.E.,GAMLP,4,San Antonio,17,Kupini II,Mañana,Inicial,41,41,0,0,2,,True,6,0,True,True,True,False,-16.505769,-68.095972,True
+80730304,My. WALDO BALLIVIAN,U.E.,GAMLP,4,San Antonio,17,,,,664,146,518,0,,,,,,,,,,,,False
+80730548,RENE BARRIENTOS ORTUÑO,U.E.,,4,San Antonio,17,VILLA ARMONÍA,Tarde,"Inicial, Primaria, Secundaria",553,59,313,181,22,False,True,15,10,,,,,-16.508853,-68.109889,True
+80730682,VILLA CALLAPA,U.E.,GAMLP,4,San Antonio,17,Callapa,Mañana,"Inicial, Primaria, Secundaria",211,54,157,0,14,,False,,,True,True,True,False,-16.501456,-68.09135,True
+,"IV CENTENARIO ""B""",U.E.,,4,San Antonio,17,,,,80,0,0,80,,,,,,,,,,,,False
+80730257,HNO. PACÍFICO FELETTI,U.E.,PRIVADO,4,San Antonio,,,,,228,0,228,0,,,,,,,,,,,,False
+70730065,JACHA URU,U.E.,PRIVADO,5,Sur,18,,,,576,75,267,234,,,,,,,,,,,,False
+80730327,"RVDO. PADRE WALTER STRUB ""A""",U.E.,,5,Sur,18,,,,444,0,0,444,,,,,,,,,,,,False
+80730328,"RVDO. PADRE WALTER STRUB ""B""",U.E.,GAMLP,5,Sur,18,COTACOTA,Mañana,"Inicial, Primaria",627,129,498,0,25,,False,,,True,True,True,True,-16.542556,-68.063708,True
+80730330,"ROSE MARIE GALINDO DE BARRIENTOS ""A""",U.E.,GAMLP,5,Sur,18,Irpavi,Mañana,Secundaria,473,111,362,0,14,,False,,,False,True,True,False,-16.525222,-68.087256,True
+80730331,"LA SALLE ""A""",U.E.,PRIVADO,5,Sur,18,,,,435,0,0,435,,,,,,,,,,,,False
+80730333,"SANTA ROSA LA FLORIDA ""B""",U.E.,,5,Sur,18,,,,282,0,0,282,,,,,,,,,,,,False
+80730334,"SANTA ROSA LA FLORIDA ""A""",U.E.,GAMLP,5,Sur,18,,,,350,49,301,0,,,,,,,,,,,,False
+80730380,"ACHUMANI ""A""",U.E.,GAMLP,5,Sur,18,ACHUMANI,Mañana,"Inicial, Primaria",575,135,440,0,19,False,True,20,15,,True,True,True,-16.513442,-68.056992,True
+80730621,"RENE BARRIENTOS ORTUÑO ""B""",U.E.,,5,Sur,18,,,,618,0,0,618,,,,,,,,,,,,False
+80730622,"JULIO CÉSAR PATIÑO ""A""",U.E.,GAMLP,5,Sur,18,SUR - CALACOTO,Mañana,Inicial,210,210,0,0,8,,False,,,False,True,True,False,-16.537178,-68.077622,True
+80730623,"JULIO CÉSAR PATIÑO ""B""",U.E.,GAMLP,5,Sur,18,CALACOTO,Mañana,Primaria,729,0,729,0,24,False,True,20,10,False,True,True,False,-16.537178,-68.077622,True
+80730624,"JULIO CÉSAR PATIÑO ""C""",U.E.,,5,Sur,18,,,,676,0,676,0,,,,,,,,,,,,False
+80730625,"JULIO CÉSAR PATIÑO ""D""",U.E.,,5,Sur,18,,,,200,200,0,0,,,,,,,,,,,,False
+80730639,OBRAJES,CEA,PRIVADO,5,Sur,18,,,,346,0,0,0,,,,,,,,,,,,False
+80730663,TRES PASOS AL FRENTE,CEA,,5,Sur,18,,,,268,0,0,0,,,,,,,,,,,,False
+80730680,"RENE BARRIENTOS ORTUÑO ""A""",U.E.,GAMLP,5,Sur,18,Calacoto,Mañana,Secundaria,702,0,0,702,23,,False,,,,True,True,False,-16.538731,-68.077775,True
+80730696,ADAPTACION INFANTIL,CEE,PRIVADO,5,Sur,18,,,,117,0,0,0,,,,,,,,,,,,False
+80730712,DOMINGO SAVIO B,U.E.,PRIVADO,5,Sur,18,,,,464,,,464,,,,,,,,,,,,False
+80730753,VICTOR PAZ ESTENSSORO,U.E.,GAMLP,5,Sur,18,ALTO IRPAVI,Mañana,"Inicial, Primaria, Secundaria",440,61,201,178,15,,False,,,False,True,True,True,-16.515942,-68.084383,True
+80730836,SAN JUAN DE DIOS,CEE,PRIVADO,5,Sur,18,,,,83,0,0,0,,,,,,,,,,,,False
+80730929,ACHUMANI,CEA,,5,Sur,18,,,,0,0,0,0,,,,,,,,,,,,False
+80730937,ROSE MARIE GALINDO DE BARRIENTOS A,,,5,Sur,18,Bajo irpavi,Mañana,"Inicial, Primaria",465,90,375,0,16,,False,,,,True,True,False,-16.525142,-68.086919,True
+80730941,DOMINGO SAVIO C,U.E.,,5,Sur,18,,,,473,61,412,,,,,,,,,,,,,False
+80730942,"ACHUMANI ""B""",U.E.,,5,Sur,18,ACHUMANI,Tarde,Secundaria,378,0,0,378,13,False,True,20,15,,True,True,False,-16.513442,-68.056992,True
+8073619,GUIDO VILLAGOMEZ,CEA,,5,Sur,18,,,,354,0,0,0,,,,,,,,,,,,False
+,ROSE MARIE GALINDO DE BARRIENTOS,U.E.,,5,Sur,18,,,,376,0,0,376,,,,,,,,,,,,False
+60730029,JOAQUÍN HERRMANN VILLA APAÑA,U.E.,GAMLP,5,Sur,19,VILLA APAÑA,Mañana,"Inicial, Primaria, Secundaria",372,50,163,159,20,False,True,30,27,True,False,True,False,-16.548589,-68.026117,True
+70730051,"SANTA ROSA DE LIMA ""A""",U.E.,GAMLP,5,Sur,19,OVEJULLO,Mañana,"Inicial, Primaria",653,145,508,0,24,,False,,,True,True,True,False,-16.5369,-68.037953,True
+70730068,"SANTA ROSA DE LIMA ""B""",U.E.,,5,Sur,19,,,,416,0,0,416,,,,,,,,,,,,False
+80730322,"CHASQUIPAMPA ""A""",U.E.,GAMLP,5,Sur,19,CHASQUIPAMPA,Mañana,Primaria,896,0,896,0,30,,False,,,False,True,True,False,-16.537878,-68.045344,True
+80730323,"CHASQUIPAMPA ""B""",U.E.,,5,Sur,19,,,,220,0,66,154,,,,,,,,,,,,False
+80730324,"CHASQUIPAMPA ""C""",U.E.,,5,Sur,19,,,,262,262,0,0,,,,,,,,,,,,False
+80730325,"SAN ANDRES ""A""",U.E.,PRIVADO,5,Sur,19,,,,547,0,0,547,,,,,,,,,,,,False
+80730326,"SAN ANDRES ""B""",U.E.,,5,Sur,19,,,,522,113,409,0,,,,,,,,,,,,False
+80730752,EL PEDREGAL,U.E.,GAMLP,5,Sur,19,EL PEDREGAL,Mañana,"Inicial, Primaria",184,51,133,0,8,,False,,,True,True,True,False,-16.548019,-68.055053,True
+80730939,"CHASQUIPAMPA ""D""",U.E.,,5,Sur,19,CHASQUIPAMPA,Mañana,Secundaria,779,0,0,779,25,,False,,,False,True,True,True,-16.537911,-68.044822,True
+80730099,ABRAHAM REYES FE Y ALEGRÍA,U.E.,GAMLP,5,Sur,21,Bella Vista,Mañana,"Inicial, Primaria",590,0,0,590,19,,True,20,20,False,True,True,False,-16.5312,-68.093872,True
+80730306,"6 DE JUNIO ""A""",U.E.,,5,Sur,21,,,,435,0,0,435,,,,,,,,,,,,False
+80730307,"6 DE JUNIO ""B""",U.E.,GAMLP,5,Sur,21,Alto obrajes,Mañana,Primaria,453,0,453,0,,,False,,,,True,True,False,-16.52275,-68.105222,True
+80730309,JESUS DIVINO MAESTRO M,U.E.,GAMLP,5,Sur,21,Alto Obrajes,Mañana,Inicial,98,98,0,0,6,,False,,,False,True,True,False,-16.52265,-68.105058,True
+80730311,"FRANCISCO DE MIRANDA ""A""",U.E.,,5,Sur,21,,,,212,0,0,212,,,,,,,,,,,,False
+80730312,"FRANCISCO DE MIRANDA ""B""",U.E.,GAMLP,5,Sur,21,,,,438,91,347,0,,,,,,,,,,,,False
+80730313,"FUERZAS ARMADAS DE LA NACIÓN ""A""",U.E.,GAMLP,5,Sur,21,Bolognia,Mañana,"Inicial, Primaria",756,160,596,0,24,,False,,,False,True,True,False,-16.521722,-68.090061,True
+80730314,"FUERZAS ARMADAS DE LA NACIÓN ""B""",U.E.,,5,Sur,21,BOLOGNIA,Mañana,Secundaria,593,0,0,593,18,,False,,,False,True,True,False,-16.521722,-68.090061,True
+80730335,"JUAN HERSCHEL ""A""",U.E.,GAMLP,5,Sur,21,Obrajes,Mañana,Primaria,496,0,496,0,16,,True,0,0,False,True,True,False,-16.527153,-68.105958,True
+80730336,"JUAN HERSCHEL ""C""",U.E.,GAMLP,5,Sur,21,OBRAJES,Mañana,Inicial,184,184,0,0,11,,False,,,False,True,True,False,-16.529233,-68.107386,True
+80730337,LUXEMBURGO,U.E.,,5,Sur,21,,,,340,0,340,0,,,,,,,,,,,,False
+80730338,"JUAN HERSCHEL ""B""",U.E.,,5,Sur,21,,,,95,0,10,85,,,,,,,,,,,,False
+80730339,"ENRIQUE LINDEMANN ""A""",U.E.,,5,Sur,21,,,,443,0,0,443,,,,,,,,,,,,False
+80730340,"ENRIQUE LINDEMANN ""B""",U.E.,GAMLP,5,Sur,21,Obrajes,Mañana,Secundaria,883,0,0,883,30,,False,,,False,True,True,False,-16.529119,-68.107231,True
+80730341,"ENRIQUE LINDEMANN ""C""",U.E.,,5,Sur,21,,,,65,0,0,65,,,,,,,,,,,,False
+80730342,JUAN PABLO II,U.E.,GAMLP,5,Sur,21,Alto Següencoma,Mañana,"Inicial, Primaria, Secundaria",309,36,149,124,14,,True,35,20,True,True,True,False,-16.538519,-68.099586,True
+80730350,"GRAN BRETAÑA ""A""",U.E.,GAMLP,5,Sur,21,ALTO OBRAJES,Mañana,"Inicial, Primaria",237,45,192,0,13,True,True,32,32,False,True,True,True,-16.519833,-68.109108,True
+80730617,EDUARDO ABAROA IV,CEA,,5,Sur,21,,,,197,0,0,0,,,,,,,,,,,,False
+80730627,FELIX EGUINO ZABALLA,CEA,,5,Sur,21,,,,314,0,0,0,,,,,,,,,,,,False
+80730694,ROSARIO,U.E.,GAMLP,5,Sur,21,ROSARIO,Mañana,"Inicial, Primaria, Secundaria",271,44,137,90,17,,True,5,0,False,True,True,False,-16.526833,-68.118025,True
+80730726,ABOPANE,CEE,COMODATO CONCLUIDO,5,Sur,21,ALTO OBRAJES,Mañana,CEE,48,0,0,0,,,False,,,False,True,True,False,-16.523692,-68.105217,True
+80730731,"GRAN BRETAÑA ""B""",U.E.,,5,Sur,21,,,,121,0,0,121,,,,,,,,,,,,False
+,JESUS DIVINO MAESTRO T,U.E.,,5,Sur,21,,,,71,71,0,0,,,,,,,,,,,,False
+60730008,JUPAPINA,U.E.,GAMLP,6,Mallasa,20,Jupapina,Mañana,"Inicial, Primaria, Secundaria",340,30,159,151,14,True,True,30,22,True,True,True,False,-16.589175,-68.074722,True
+60730042,CHIARAQUE,U.E.,GAMLP,6,Mallasa,20,,,,10,1,9,0,,,,,,,,,,,,False
+60730043,HUACALLANI,U.E.,GAMLP,6,Mallasa,20,,,,4,0,4,0,,,,,,,,,,,,False
+70730056,MALLASA,U.E.,GAMLP,6,Mallasa,20,Mallasa,Mañana,"Inicial, Primaria, Secundaria",573,57,227,289,20,,True,46,46,False,True,True,False,-16.570481,-68.087653,True
+80730345,HERMANN GMEINER,U.E.,,6,Mallasa,20,Mallasa,Mañana,"Inicial, Primaria",374,82,292,0,16,,True,,,False,True,True,False,-16.569942,-68.084794,True
+80730643,"HERMANN GMEINER ""B""",U.E.,GAMLP,6,Mallasa,20,,,,256,0,0,256,,,,,,,,,,,,False
+10730452,ISMAEL MONTES,,,7,Centro,1,SAN SEBASTIAN,Mañana,"Inicial, Primaria",315,45,270,0,14,,False,,,,,,,-16.492281,-68.139414,True
+80700000,CARLOS SALINAS ARAMAYO,U.E.,,7,Centro,1,,,,322,53,269,0,,,,,,,,,,,,False
+80730082,GUALBERTO VILLARROEL N° 3,U.E.,,7,Centro,1,,,,70,0,0,70,,,,,,,,,,,,False
+80730083,GUALBERTO VILLARROEL N° 1,U.E.,,7,Centro,1,,,,252,0,0,252,,,,,,,,,,,,False
+80730084,GUALBERTO VILLARROEL N° 2,U.E.,GAMLP,7,Centro,1,El rosario,Mañana,Secundaria,1062,0,0,1062,30,True,True,133,133,False,True,True,False,-16.496856,-68.141783,True
+80730086,REPÚBLICA DEL PARAGUAY,U.E.,GAMLP,7,Centro,1,EL ROSARIO,Mañana,"Inicial, Primaria",302,62,240,0,17,False,True,20,20,False,True,True,False,-16.497119,-68.140858,True
+80730090,MCAL. ANDRÉS DE SANTA CRUZ,U.E.,GAMLP,7,Centro,1,El rosario,Mañana,"Inicial, Primaria",346,76,270,0,16,False,True,13,4,False,True,True,False,-16.495789,-68.138058,True
+80730091,NUESTRA SEÑORA DE COPACABANA,U.E.,,7,Centro,1,EL ROSARIO,Tarde,"Inicial, Primaria",125,22,103,0,8,,False,,,False,,,,-16.495789,-68.138058,True
+80730094,GRAL. ESTEBAN ARCE,U.E.,,7,Centro,1,,,,212,64,148,0,,,,,,,,,,,,False
+80730095,16 DE JULIO,U.E.,GAMLP,7,Centro,1,14 de septiembre,Mañana,"Inicial, Primaria",417,87,330,0,18,False,True,19,17,False,True,True,False,-16.494578,-68.143728,True
+80730097,REPÚBLICA FEDERAL DE ALEMANIA,U.E.,GAMLP,7,Centro,1,EL ROSARIO,Mañana,"Inicial, Primaria",691,81,610,0,29,False,True,55,0,True,True,True,False,-16.497078,-68.141767,True
+80730098,DOMINGO FAUSTINO SARMIENTO,U.E.,,7,Centro,1,,,,448,0,0,448,,,,,,,,,,,,False
+80730229,MCAL. SUCRE,U.E.,GAMLP,7,Centro,1,,,,215,215,0,0,,,,,,,,,,,,False
+80730230,TOKIO,U.E.,,7,Centro,1,Centro,Tarde,Inicial,163,163,0,0,,False,True,6,6,True,True,True,False,-16.493681,-68.133181,True
+80730395,"DON BOSCO ""B""",U.E.,PRIVADO,7,Centro,1,,,,155,0,0,155,,,,,,,,,,,,False
+80730402,"LA PAZ ""B""",U.E.,,7,Centro,1,Central (prado),Tarde,Secundaria,689,0,0,689,,False,True,25,21,False,True,True,False,-16.501225,-68.132031,True
+80730403,"LA PAZ ""A""",U.E.,GAMLP,7,Centro,1,CENTRAL,Mañana,Secundaria,1034,0,0,1034,36,True,True,20,20,,,,,-16.501203,-68.131831,True
+80730404,JOSE MARTI,U.E.,,7,Centro,1,Central (prado),Tarde,Secundacia,177,0,0,177,,,False,,,False,True,True,False,-16.501333,-68.131817,True
+80730405,REPÚBLICA DE ARGENTINA,U.E.,GAMLP,7,Centro,1,Central,Mañana,Primaria,489,0,489,0,17,,False,,,False,,,,-16.501414,-68.131781,True
+80730406,LUIS ADOLFO SILES SALINAS,U.E.,GAMLP,7,Centro,1,,,,163,0,163,0,,,,,,,,,,,,False
+80730407,MY. JOSÉ AGUSTÍN CASTRILLO,U.E.,,7,Centro,1,Central,Tarde,Secundaria,136,0,0,136,,,False,,,False,True,True,False,-16.495878,-68.134567,True
+80730410,RAFAEL PABON,U.E.,,7,Centro,1,Central,Mañana,"Inicial, Primaria",182,34,148,0,,,False,,,False,True,True,False,-16.495789,-68.138058,True
+80730412,JOSÉ MANUEL INDABURO,U.E.,,7,Centro,1,Centro,Tarde,"Inicial, Primaria",101,14,87,0,,False,True,21,10,False,True,True,True,-16.492475,-68.135103,True
+80730413,REPÚBLICA DE MÉXICO,U.E.,GAMLP,7,Centro,1,Zona central,Mañana,Primaria,559,0,559,0,,False,True,30,30,,True,True,False,-16.493975,-68.135275,True
+80730415,JUANA AZURDUY DE PADILLA,U.E.,GAMLP,7,Centro,1,CENTRAL,Mañana,"Inicial, Primaria",444,66,378,0,18,,False,,,False,True,True,False,-16.493942,-68.134989,True
+80730416,LAS AMERICAS,U.E.,,7,Centro,1,,,,77,0,0,77,,,,,,,,,,,,False
+80730418,JUAN FEDERICO ZUAZO,U.E.,,7,Centro,1,CENTRO,Tarde,Secundaria,101,0,0,101,,False,True,15,15,True,True,True,False,-16.493892,-68.135081,True
+80730419,"VENEZUELA ""A"" (CERRADO)",U.E. (CERRADO),,7,Centro,1,,,,0,0,0,0,,,,,,,,,,,,False
+80730420,"VENEZUELA ""B""",U.E.,,7,Centro,1,CENTRO,Tarde,Secundaria,174,0,0,174,,True,True,10,10,False,True,True,False,-16.494181,-68.134992,True
+80730421,"VENEZUELA ""C""",U.E.,GAMLP,7,Centro,1,GENARO SAN JINEZ,Mañana,Secundaria,523,0,0,523,18,False,True,0,0,,,,,-16.494194,-68.134978,True
+80730423,VICENTA JUARISTE EGUINO,U.E.,GAMLP,7,Centro,1,Zona norte,Mañana,"Inicial, Primaria",323,65,258,0,,False,True,11,2,False,True,True,False,-16.492569,-68.135097,True
+80730424,"SAN SIMÓN DE AYACUCHO ""B""",U.E.,,7,Centro,1,Central,Tarde,Secundaria,130,0,0,130,12,,False,,,False,True,True,False,-16.494011,-68.134308,True
+80730425,"SAN SIMÓN DE AYACUCHO ""A""",U.E.,GAMLP,7,Centro,1,,,,766,0,0,766,,,,,,,,,,,,False
+80730449,"GERMAN BUSCH ""A""",U.E.,,7,Centro,1,San Sebastián,Tarde,Secundaria,761,0,0,761,,,False,,,False,True,True,False,-16.492267,-68.140108,True
+80730450,"GERMAN BUSCH ""B""",U.E.,GAMLP,7,Centro,1,,,,865,0,0,865,,,,,,,,,,,,False
+80730451,"GERMAN BUSCH ""C""",U.E.,,7,Centro,1,,,,70,0,0,70,,,,,,,,,,,,False
+80730452,ISMAEL MONTES,U.E.,GAMLP,7,Centro,1,,,,392,57,335,0,,,,,,,,,,,,False
+80730453,ANTOFAGASTA,U.E.,,7,Centro,1,San Sebastián,Tarde,Primaria,71,0,71,0,,,False,,,True,True,True,False,-16.492381,-68.139336,True
+80730456,"YUGOSLAVIA ""B""",U.E.,,7,Centro,1,Central,Tarde,Secundacia,201,0,0,201,,False,True,10,4,False,True,True,False,-16.497381,-68.129386,True
+80730458,RVDO. PADRE ALFREDO ARIANO,U.E.,GAMLP,7,Centro,1,,,,294,0,294,0,,,,,,,,,,,,False
+80730478,"DON BOSCO ""C""",U.E.,,7,Centro,1,San Barbara,Tarde,Primaria,490,0,0,490,12,True,True,30,30,,,,,-16.499222,-68.131608,True
+80730582,SAN ANTONIO DE PADUA II,CEA,,7,Centro,1,,,,326,0,0,0,,,,,,,,,,,,False
+80730584,20 DE OCTUBRE II,CEA,,7,Centro,1,,,,320,0,0,0,,,,,,,,,,,,False
+80730600,GUALBERTO VILLARROEL Nº 4,CEA,,7,Centro,1,,,,258,0,0,0,,,,,,,,,,,,False
+80730602,AMERICANO NÉSTOR PEÑARANDA 1,U.E.,PRIVADO,7,Centro,1,,,,463,43,420,0,,,,,,,,,,,,False
+80730631,LA PAZ II,CEA,,7,Centro,1,,,,112,0,0,0,,,,,,,,,,,,False
+80730632,SEÑOR DE LA SENTENCIA,CEA,ALQUILER,7,Centro,1,,,,197,0,0,0,,,,,,,,,,,,False
+80730644,ERICK BOULTER,CEE,,7,Centro,1,,,,79,0,0,0,,,,,,,,,,,,False
+80730661,APRECIA LA PAZ,CEE,ALQUILER,7,Centro,1,,,,30,0,0,0,,,,,,,,,,,,False
+80730670,NUESTRA SEÑORA DE LA PAZ IV,CEA,,7,Centro,1,,,,186,0,0,0,,,,,,,,,,,,False
+80730743,"DON BOSCO ""D""",CEA,,7,Centro,1,,,,1790,0,0,0,,,,,,,,,,,,False
+80730781,HUASCAR CAJIAS,,,7,Centro,1,Casco Urbano Central,Tarde,CEE,100,23,52,27,7,False,True,6,6,False,,,,-16.495133,-68.132189,True
+80730827,ANA MARIA ROMERO DE CAMPERO,,,7,Centro,1,Norte,Tarde,"Primaria, CEE",79,,79,,6,,False,,,,,,,-16.492506,-68.135036,True
+80730897,"DON BOSCO ""F""",U.E.,,7,Centro,1,,,,382,0,382,0,,,,,,,,,,,,False
+,ANA MARIA ROMERO DE CAMPERO,CEE,,7,Centro,1,,,,0,0,0,0,,,,,,,,,,,,False
+,HUASCAR CAJIAS,CEE,GAMLP,7,Centro,1,,,,65,0,0,0,,,,,,,,,,,,False
+,MCAL. SANTA CRUZ,CEA,,7,Centro,1,,,,280,0,0,0,,,,,,,,,,,,False
+80730182,SANTA ROSA GRANDE,U.E.,GAMLP,7,Centro,2,Santa Rosa Grande,Tarde,"Inicial, Primaria",126,33,93,0,12,False,True,10,10,False,True,True,False,-16.489631,-68.12325,True
+80730427,NACIONES UNIDAS,U.E.,GAMLP,7,Centro,2,Miraflores,Mañana,Primaria,994,0,994,0,,False,True,15,15,False,True,True,False,-16.499258,-68.118561,True
+80730428,ADHEMAR GEHAIN,U.E.,,7,Centro,2,,,,938,0,938,0,,,,,,,,,,,,False
+80730429,ALFREDO GUILLEN PINTO,U.E.,,7,Centro,2,,,,292,292,0,0,,,,,,,,,,,,False
+80730430,CARLOS BELTRAN MORALES,U.E.,GAMLP,7,Centro,2,Miraflores,Mañana,Inicial,302,302,0,0,,,False,,,,True,True,False,-16.499603,-68.118656,True
+80730431,"BOLIVIANO NORUEGO ""B""",U.E.,PRIVADO,7,Centro,2,,,,523,37,218,268,,,,,,,,,,,,False
+80730432,"HUGO DÁVILA ""A""",U.E.,GAMLP,7,Centro,2,MIRAFLORES,Mañana,Secundaria,1139,0,0,1139,34,,True,178,178,,True,True,True,-16.499467,-68.118872,True
+80730433,"HUGO DÁVILA ""B""",U.E.,,7,Centro,2,,,,925,0,0,925,,,,,,,,,,,,False
+80730435,MANUEL VICENTE BALLIVIÁN,U.E.,,7,Centro,2,,,,79,0,0,79,,,,,,,,,,,,False
+80730436,ELOY SALMÓN,U.E.,GAMLP,7,Centro,2,MIRAFLORES,Mañana,"Inicial, Primaria",258,40,218,0,12,,True,20,0,False,True,True,False,-16.509219,-68.119433,True
+80730438,"DORA SCHMIDT ""B""",U.E.,,7,Centro,2,Miraflores,Tarde,Secundaria,231,0,0,231,,False,True,42,26,False,True,True,True,-16.503014,-68.122483,True
+80730439,"DORA SCHMIDT ""A""",U.E.,GAMLP,7,Centro,2,,,,664,0,0,664,,,,,,,,,,,,False
+80730441,"GEORGES ROUMA ""B""",U.E.,,7,Centro,2,,,,62,0,0,62,,,,,,,,,,,,False
+80730442,ALONSO DE MENDOZA,U.E.,,7,Centro,2,,,,196,34,162,0,,,,,,,,,,,,False
+80730443,EMETERIO VILLAMIL DE RADA,U.E.,GAMLP,7,Centro,2,Miraflores,Mañana,"Inicial, Primaria",389,54,335,0,,False,True,17,0,True,True,True,False,-16.502825,-68.122736,True
+80730445,JUAN FRANCISCO BEDREGAL,U.E.,,7,Centro,2,,,,518,40,247,231,,,,,,,,,,,,False
+80730446,REPÚBLICA DE PANAMÁ,U.E.,GAMLP,7,Centro,2,Miraflores,Mañana,"Inicial, Primaria, Secundaria",645,55,284,306,,,False,,,,True,True,False,-16.494739,-68.124756,True
+80730447,FELIPE SEGUNDO GUZMÁN,U.E.,GAMLP,7,Centro,2,,,,562,0,0,562,,,,,,,,,,,,False
+80730448,MAX VALDIVIA EPDB,U.E.,,7,Centro,2,Miraflores,Tarde,Secundaria,520,0,0,520,,False,True,82,35,True,True,True,False,-16.505822,-68.120964,True
+80730586,MIRAFLORES,CEA,,7,Centro,2,,,,130,0,0,0,,,,,,,,,,,,False
+40730205,ACHACHICALA ALTO,U.E.,GAMLP,8,Hampaturi,22,,,,31,8,23,0,,,,,,,,,,,,False
+40730206,ACHACHICALA CENTRO,U.E.,GAMLP,8,Hampaturi,22,,,,29,0,29,0,,,,,,,,,,,,False
+40730209,PONGO,U.E.,GAMLP,8,Hampaturi,22,,,,19,4,15,0,,,,,,,,,,,,False
+80730293,13 DE JUNIO,U.E.,GAMLP,8,Hampaturi,22,HAMPATURI,Mañana,"Inicial, Primaria, Secundaria",297,45,128,124,17,,True,13,6,,True,True,False,-16.484608,-68.083553,True
+80730549,"MCAL. ANTONIO JOSE DE SUCRE ""A""",U.E.,GAMLP,8,Hampaturi,22,Chicani,Mañana,"Inicial, Primaria, Secundaria",277,35,135,107,14,False,True,16,15,False,True,True,False,-16.486817,-68.078589,True
+80730555,PEDRO DOMINGO MURILLO,U.E.,GAMLP,8,Hampaturi,22,PALCOMA,Mañana,"Inicial, Primaria",44,10,34,0,4,,True,10,6,,False,True,True,-16.444272,-68.035717,True
+80730573,EDUARDO ABAROA II,U.E.,GAMLP,8,Hampaturi,22,Lorocota,Mañana,"Inicial, Primaria",60,16,44,0,5,False,True,15,10,True,True,True,False,-16.457106,-68.054983,True
+80730574,SAN SIMÓN I,U.E.,GAMLP,8,Hampaturi,22,Carpani,Mañana,"Inicial, Primaria, Secundaria",244,22,77,145,11,,True,20,20,True,True,True,False,-16.446419,-68.041497,True
+80730765,RICHARD LATTMANN,U.E.,GAMLP,8,Hampaturi,22,COMUNIDAD PONGO,Mañana,"Inicial, Primaria",19,6,13,0,2,,False,,,False,True,True,False,-16.331662,-67.957466,True
+80730775,PANTINI,U.E.,GAMLP,8,Hampaturi,22,,,,204,22,80,102,,,,,,,,,,,,False
+70680065,KELEQUELERA,U.E.,GAMLP,9,Zongo,23,,,,86,5,28,53,,,,,,,,,,,,False
+70680066,EDUARDO AVAROA (YURUMANI) (CERRADO),U.E. (CERRADO),GAMLP (CERRADO),9,Zongo,23,,,,0,0,0,0,,,,,,,,,,,,False
+70680072,BUENOS AIRES,U.E.,GAMLP,9,Zongo,23,,,,8,1,7,0,,,,,,,,,,,,False
+80730531,CAÑAVIRI,U.E.,GAMLP,9,Zongo,23,,,,14,3,11,0,,,,,,,,,,,,False
+80730532,HUAJI,U.E.,GAMLP,9,Zongo,23,,,,10,2,8,0,,,,,,,,,,,,False
+80730533,HUAYLIPAYA,U.E.,GAMLP,9,Zongo,23,,,,20,6,14,0,,,,,,,,,,,,False
+80730534,KAHUA,U.E.,GAMLP,9,Zongo,23,,,,19,1,18,0,,,,,,,,,,,,False
+80730535,LLAULLINI,U.E.,GAMLP,9,Zongo,23,,,,7,1,6,0,,,,,,,,,,,,False
+80730536,VILLA HARKA,U.E.,GAMLP,9,Zongo,23,,,,19,3,16,0,,,,,,,,,,,,False
+80730537,ZONGO CHORO,U.E.,GAMLP,9,Zongo,23,,,,103,7,36,60,,,,,,,,,,,,False
+80730697,CHUCURA,U.E.,GAMLP,9,Zongo,23,,,,15,7,8,0,,,,,,,,,,,,False
+80730783,CAHUA GRANDE,U.E.,GAMLP,9,Zongo,23,,,,75,0,0,75,,,,,,,,,,,,False
+,HUAYNA POTOSI (COSCAPA) CERRADO,U.E. (CERRADO),GAMLP (CERRADO),9,Zongo,23,,,,0,0,0,0,,,,,,,,,,,,False
+,PUSILLANI (PROBLEMAS LIMITROFES),PROBLEMA DE LIMITE,PROBLEMA DE LIMITE,9,Zongo,23,,,,0,0,0,0,,,,,,,,,,,,False

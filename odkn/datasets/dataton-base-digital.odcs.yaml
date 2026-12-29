@@ -1,0 +1,70 @@
+apiVersion: v3.2.0
+kind: DataContract
+id: dataton-base-digital-v1
+name: Base Digital, Conectividad y Censos 2012 del Datatón Urbano Punto Cero
+version: 1.0.0
+status: active
+domain: conectividad-digital
+dataProduct: lapaz-datos-020101
+schema:
+- name: dataton-base-digital
+  physicalType: csv
+  description: Series normalizadas (374 filas) de conectividad TIC, ciudadanía digital y CPV 2012 del Datatón La Paz Punto Cero con separación territorial estricta.
+  properties:
+  - name: serie_id
+    logicalType: string
+    required: true
+    description: Identificador canónico de la serie de conectividad, ciudadanía digital o indicadores CPV 2012.
+  - name: fuente_catalogo_id
+    logicalType: string
+    required: true
+    description: Identificador de referencia en el catálogo de fuentes del Datatón (ej. F005, F012).
+  - name: indicador_u4ssc
+    logicalType: string
+    required: false
+    description: Código(s) de meta U4SSC relacionados con la serie (ej. D1-02, D3-11; separados por ';' si aplica).
+  - name: tema
+    logicalType: string
+    required: true
+    description: Eje temático de la serie (Infraestructura TIC, Ciudadanía Digital o Demografía y Educación).
+  - name: indicador
+    logicalType: string
+    required: true
+    description: Nombre descriptivo en español del indicador reportado.
+  - name: anio
+    logicalType: integer
+    required: true
+    description: Año calendario de referencia del dato.
+  - name: periodo
+    logicalType: string
+    required: true
+    description: Etiqueta de corte temporal o periodo específico de publicación.
+  - name: nivel_territorial
+    logicalType: string
+    required: true
+    description: Ámbito geográfico explícito (nacional, departamental o municipal 020101).
+  - name: desagregacion
+    logicalType: string
+    required: true
+    description: Estrato, departamento, sistema u operador al que corresponde el valor.
+  - name: valor
+    logicalType: number
+    required: true
+    description: Valor numérico normalizado del indicador.
+  - name: unidad
+    logicalType: string
+    required: true
+    description: Unidad de medida de la observación.
+  - name: fuente_archivo
+    logicalType: string
+    required: true
+    description: Nombre exacto del archivo CSV fuente dentro del repositorio dataton-lapaz-2026-punto-cero.
+  - name: notas
+    logicalType: string
+    required: true
+    description: Advertencias metodológicas sobre alcance territorial, OCR, solapamiento o comparabilidad.
+slaProperties:
+- property: freshness
+  value: P7D
+  unit: ISO8601
+  description: Refresco automatizado semanal mediante GitHub Actions con preservación transaccional de instantáneas normalizadas.

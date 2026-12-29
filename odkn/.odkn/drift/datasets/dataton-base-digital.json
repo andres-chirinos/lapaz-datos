@@ -1,0 +1,17 @@
+{
+  "checked_at": "2026-12-29T12:49:24Z",
+  "concept_id": "datasets/dataton-base-digital",
+  "distributions": [
+    {
+      "observed_profile": {
+        "byte_size": 108459,
+        "profiled_at": "2026-12-29T12:49:24Z",
+        "row_count": 374
+      },
+      "target_ref": "datasets/dataton_base_digital.csv",
+      "target_sha256": "79d1421f424ef3f68b584e631631dd7bb3e2412c58c199076ea0d96cc8746e23"
+    }
+  ],
+  "evidence_class": "observed_attestation",
+  "status": "ok"
+}

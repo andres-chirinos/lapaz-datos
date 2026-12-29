@@ -1,0 +1,112 @@
+{
+  "$schema": "https://specs.frictionlessdata.io/schemas/table-schema.json",
+  "missingValues": [
+    ""
+  ],
+  "fields": [
+    {
+      "name": "serie_id",
+      "type": "string",
+      "description": "Identificador canónico de la serie de conectividad, ciudadanía digital o indicadores CPV 2012.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "fuente_catalogo_id",
+      "type": "string",
+      "description": "Identificador de referencia en el catálogo de fuentes del Datatón (ej. F005, F012).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "indicador_u4ssc",
+      "type": "string",
+      "description": "Código(s) de meta U4SSC relacionados con la serie (ej. D1-02, D3-11; separados por ';' si aplica).",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "tema",
+      "type": "string",
+      "description": "Eje temático de la serie (Infraestructura TIC, Ciudadanía Digital o Demografía y Educación).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "indicador",
+      "type": "string",
+      "description": "Nombre descriptivo en español del indicador reportado.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "anio",
+      "type": "integer",
+      "description": "Año calendario de referencia del dato.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "periodo",
+      "type": "string",
+      "description": "Etiqueta de corte temporal o periodo específico de publicación.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "nivel_territorial",
+      "type": "string",
+      "description": "Ámbito geográfico explícito (nacional, departamental o municipal 020101).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "desagregacion",
+      "type": "string",
+      "description": "Estrato, departamento, sistema u operador al que corresponde el valor.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "valor",
+      "type": "number",
+      "description": "Valor numérico normalizado del indicador.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "unidad",
+      "type": "string",
+      "description": "Unidad de medida de la observación.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "fuente_archivo",
+      "type": "string",
+      "description": "Nombre exacto del archivo CSV fuente dentro del repositorio dataton-lapaz-2026-punto-cero.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "notas",
+      "type": "string",
+      "description": "Advertencias metodológicas sobre alcance territorial, OCR, solapamiento o comparabilidad.",
+      "constraints": {
+        "required": true
+      }
+    }
+  ]
+}

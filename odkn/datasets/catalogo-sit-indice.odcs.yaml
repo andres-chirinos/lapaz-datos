@@ -1,0 +1,106 @@
+apiVersion: v3.2.0
+kind: DataContract
+id: catalogo-sit-indice-v1
+name: Índice Normalizado del Catálogo Estadístico SIT GAMLP
+version: 1.0.0
+status: active
+domain: catalogo-estadistico
+dataProduct: lapaz-datos-020101
+schema:
+- name: catalogo-sit-indice
+  physicalType: csv
+  description: Inventario canónico de 618 cuadros del Portal Estadístico SIT GAMLP conciliado contra el Anuario Estadístico Municipal con banderas de calidad y deduplicación.
+  properties:
+  - name: cdr_id
+    logicalType: string
+    required: false
+    description: Identificador numérico del cuadro en el Portal Estadístico SIT GAMLP (vacío solo en registros solo_anuario).
+  - name: codigo_tabla
+    logicalType: string
+    required: false
+    description: Código jerárquico del cuadro en el Anuario Estadístico GAMLP cuando existe correspondencia.
+  - name: dab_id
+    logicalType: string
+    required: false
+    description: Identificador dab_id en el catálogo del Anuario Estadístico GAMLP vinculado al cuadro SIT.
+  - name: capitulo
+    logicalType: integer
+    required: false
+    description: Número de capítulo (1 a 4) en la taxonomía editorial del Portal Estadístico SIT GAMLP.
+  - name: capitulo_nombre
+    logicalType: string
+    required: false
+    description: Nombre oficial del capítulo SIT (Aspectos Generales, Información General, Grandes Cifras o Anexos).
+  - name: cdr_orden
+    logicalType: integer
+    required: false
+    description: Posición ordinal editorial del cuadro dentro del índice del Portal Estadístico SIT.
+  - name: titulo
+    logicalType: string
+    required: true
+    description: Título normalizado del cuadro estadístico municipal.
+  - name: unidad
+    logicalType: string
+    required: false
+    description: Unidad de medida extraída del descriptor datapackage.yaml del bundle de origen.
+  - name: fuente
+    logicalType: string
+    required: false
+    description: Institución o dependencia productora declarada en el índice SIT o en el Anuario.
+  - name: portal_url
+    logicalType: string
+    required: true
+    description: Enlace público al cuadro en el Portal Estadístico SIT del GAMLP.
+  - name: bundle
+    logicalType: string
+    required: false
+    description: Nombre del bundle hermano dentro de catalogo-lapaz que almacena los datos del cuadro.
+  - name: tiene_datos
+    logicalType: boolean
+    required: true
+    description: Indica si el cuadro expone observaciones numéricas estructuradas ingestables (false en directorios o sin bundle).
+  - name: anio_min
+    logicalType: integer
+    required: false
+    description: Primer año calendario observado o proyectado en la serie del cuadro.
+  - name: anio_max
+    logicalType: integer
+    required: false
+    description: Último año calendario observado o proyectado en la serie del cuadro.
+  - name: anios_distintos
+    logicalType: integer
+    required: true
+    description: Cantidad de años distintos cubiertos por el cuadro.
+  - name: nivel_territorial
+    logicalType: string
+    required: true
+    description: Nivel territorial predominante de las observaciones del cuadro.
+  - name: filas
+    logicalType: integer
+    required: true
+    description: Cantidad de filas de observaciones normalizadas emitidas para el cuadro.
+  - name: chart_kind
+    logicalType: string
+    required: true
+    description: Tipo de visualización sugerida según la estructura dimensional del cuadro.
+  - name: es_tasa_no_aditiva
+    logicalType: boolean
+    required: true
+    description: Indica si la medida es intensiva/tasa y no debe agregarse por suma simple.
+  - name: dedup_fuente_ganadora
+    logicalType: string
+    required: true
+    description: Fuente seleccionada tras deduplicación SIT vs Anuario (sit, anuario, solo_sit o solo_anuario).
+  - name: dedup_motivo
+    logicalType: string
+    required: true
+    description: Explicación auditable de la regla que decidió la fuente ganadora.
+  - name: notas_calidad
+    logicalType: string
+    required: false
+    description: Etiquetas explícitas de anomalías de origen detectadas (etiqueta_anio_en_dimension, multilista_omitida, etc.).
+slaProperties:
+- property: freshness
+  value: P7D
+  unit: ISO8601
+  description: Refresco automatizado semanal mediante GitHub Actions con preservación transaccional de instantáneas normalizadas.

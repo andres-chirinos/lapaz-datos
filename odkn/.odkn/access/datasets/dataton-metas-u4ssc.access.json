@@ -1,0 +1,18 @@
+{
+  "schema_version": "0.4",
+  "concept_id": "datasets/dataton-metas-u4ssc",
+  "resources": [
+    {
+      "id": "dataton-metas-u4ssc-csv",
+      "access_kind": "tabular-descriptor",
+      "distribution_ref": "datasets/dataton_metas_u4ssc.csv",
+      "contract_ref": "datasets/dataton-metas-u4ssc.schema.json",
+      "connector_id": "duckdb-tabular",
+      "capabilities": [
+        "select",
+        "filter"
+      ],
+      "max_bytes_hint": 1048576
+    }
+  ]
+}

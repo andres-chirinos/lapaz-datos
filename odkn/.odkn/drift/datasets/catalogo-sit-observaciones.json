@@ -1,0 +1,17 @@
+{
+  "checked_at": "2026-12-29T12:49:24Z",
+  "concept_id": "datasets/catalogo-sit-observaciones",
+  "distributions": [
+    {
+      "observed_profile": {
+        "byte_size": 4982352,
+        "profiled_at": "2026-12-29T12:49:24Z",
+        "row_count": 66671
+      },
+      "target_ref": "datasets/catalogo_sit_observaciones.csv",
+      "target_sha256": "b8dbca95b79cc77d84c208c096555ff10e92d9467f3ec8f49eea4f6e9e0a7b02"
+    }
+  ],
+  "evidence_class": "observed_attestation",
+  "status": "ok"
+}

@@ -41,3 +41,38 @@ resources:
   format: csv
   mediatype: text/csv
   schema: catalogo-fuentes-ecosistema.schema.json
+- name: catalogo-sit-indice
+  path: catalogo_sit_indice.csv
+  format: csv
+  mediatype: text/csv
+  schema: catalogo-sit-indice.schema.json
+- name: catalogo-sit-observaciones
+  path: catalogo_sit_observaciones.csv
+  format: csv
+  mediatype: text/csv
+  schema: catalogo-sit-observaciones.schema.json
+- name: catalogo-sit-crosswalk
+  path: catalogo_sit_crosswalk.csv
+  format: csv
+  mediatype: text/csv
+  schema: catalogo-sit-crosswalk.schema.json
+- name: dataton-base-digital
+  path: dataton_base_digital.csv
+  format: csv
+  mediatype: text/csv
+  schema: dataton-base-digital.schema.json
+- name: dataton-educacion-urbana
+  path: dataton_educacion_urbana.csv
+  format: csv
+  mediatype: text/csv
+  schema: dataton-educacion-urbana.schema.json
+- name: dataton-metas-u4ssc
+  path: dataton_metas_u4ssc.csv
+  format: csv
+  mediatype: text/csv
+  schema: dataton-metas-u4ssc.schema.json
+- name: dataton-desafios-scorecard
+  path: dataton_desafios_scorecard.csv
+  format: csv
+  mediatype: text/csv
+  schema: dataton-desafios-scorecard.schema.json

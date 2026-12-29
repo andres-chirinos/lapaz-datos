@@ -119,14 +119,23 @@ def test_build_odkn_idempotent_and_data_read_only(tmp_path: Path) -> None:
     res1 = build_odkn_package(data_dir=DATA_DIR, odkn_dir=b1)
     res2 = build_odkn_package(data_dir=DATA_DIR, odkn_dir=b2)
 
-    assert res1["counts"] == {
-        "datasets": 8,
-        "classifications": 5,
-        "crosswalks": 4,
-        "variables": 10,
-        "rules": 7,
-        "computations": 4,
-    }
+    manifest = json.loads((DATA_DIR / "manifest.json").read_text(encoding="utf-8"))
+    assert res1["counts"]["datasets"] == len(manifest["files"])
+    assert res1["counts"]["classifications"] == len(
+        [p for p in (b1 / "classifications").glob("*.md") if p.name != "index.md"]
+    )
+    assert res1["counts"]["crosswalks"] == len(
+        [p for p in (b1 / "crosswalks").glob("*.md") if p.name != "index.md"]
+    )
+    assert res1["counts"]["variables"] == len(
+        [p for p in (b1 / "variables").glob("*.md") if p.name != "index.md"]
+    )
+    assert res1["counts"]["rules"] == len(
+        [p for p in (b1 / "rules").glob("*.md") if p.name != "index.md"]
+    )
+    assert res1["counts"]["computations"] == len(
+        [p for p in (b1 / "computations").glob("*.md") if p.name != "index.md"]
+    )
     assert res1["counts"] == res2["counts"]
     assert res1["generated_at"] == res2["generated_at"]
 
@@ -151,6 +160,7 @@ def test_build_odkn_idempotent_and_data_read_only(tmp_path: Path) -> None:
 
 def test_cli_build_odkn_command(tmp_path: Path) -> None:
     """CLI `lapaz-datos build-odkn` runs cleanly and writes a valid ODKN bundle."""
+    manifest = json.loads((DATA_DIR / "manifest.json").read_text(encoding="utf-8"))
     out_dir = tmp_path / "cli_odkn"
     runner = CliRunner()
     result = runner.invoke(
@@ -158,7 +168,7 @@ def test_cli_build_odkn_command(tmp_path: Path) -> None:
         ["build-odkn", "--data-dir", str(DATA_DIR), "--odkn-dir", str(out_dir)],
     )
     assert result.exit_code == 0, result.output
-    assert "datasets=8" in result.output
+    assert f"datasets={len(manifest['files'])}" in result.output
     assert (out_dir / "index.md").is_file()
     assert (out_dir / ".odkn" / "drift" / "_run.json").is_file()
 
@@ -210,7 +220,11 @@ def test_okf_v03_structural_invariants() -> None:
 
     # All concepts: valid type, unique sources[].id with leading-/, matching footnotes (W108), valid relative links (W115)
     concepts = _iter_concept_mds(ODKN_DIR)
-    assert len(concepts) == 38
+    expected_total = sum(
+        len([p for p in (ODKN_DIR / d).glob("*.md") if p.name != "index.md"])
+        for d in ("datasets", "classifications", "crosswalks", "variables", "rules", "computations")
+    )
+    assert len(concepts) == expected_total
     for concept in concepts:
         fm, body = _parse_frontmatter(concept)
         assert fm is not None
@@ -238,7 +252,7 @@ def test_okf_v03_structural_invariants() -> None:
 
 
 def test_odkn_schema_index_check_unchanged_and_deduplicated() -> None:
-    """odkn schema-index --check exits 0 (unchanged) with zero duplicate rows and all 10 variables linked."""
+    """odkn schema-index --check exits 0 (unchanged) with zero duplicate rows and all variables linked."""
     proc = _run_odkn_cli("schema-index", "--check", str(ODKN_DIR))
     assert proc.returncode == 0, f"stderr={proc.stderr}\nstdout={proc.stdout}"
     assert "unchanged" in proc.stdout
@@ -262,15 +276,25 @@ def test_odkn_schema_index_check_unchanged_and_deduplicated() -> None:
             linked_vars.add(m.group(1))
 
     expected_vars = {p.name for p in (ODKN_DIR / "variables").glob("*.md") if p.name != "index.md"}
-    assert len(expected_vars) == 10
+    assert {
+        "cdr-id.md",
+        "desafio-u4ssc.md",
+        "estado-cobertura-u4ssc.md",
+        "nivel-preparacion-dataton.md",
+        "codigo-sie.md",
+    }.issubset(expected_vars)
     assert linked_vars == expected_vars
 
 
 def test_odkn_profile_strict_clean_in_copy(tmp_path: Path) -> None:
-    """odkn profile --strict --json succeeds on a tmp_path copy with 17 concepts profiled and 0 errors."""
+    """odkn profile --strict --json succeeds on a tmp_path copy with all tabular concepts profiled and 0 errors."""
     odkn_copy = tmp_path / "odkn_copy"
     shutil.copytree(ODKN_DIR, odkn_copy, symlinks=False)
 
+    expected_tabular = sum(
+        len([p for p in (ODKN_DIR / d).glob("*.md") if p.name != "index.md"])
+        for d in ("datasets", "classifications", "crosswalks")
+    )
     manifest = json.loads((DATA_DIR / "manifest.json").read_text(encoding="utf-8"))
     proc = _run_odkn_cli(
         "profile",
@@ -282,15 +306,16 @@ def test_odkn_profile_strict_clean_in_copy(tmp_path: Path) -> None:
     )
     assert proc.returncode == 0, f"stderr={proc.stderr}\nstdout={proc.stdout}"
     payload = json.loads(proc.stdout)
-    assert payload["run_heartbeat"]["concepts_checked"] == 17
+    assert payload["run_heartbeat"]["concepts_checked"] == expected_tabular
     assert payload["run_heartbeat"]["drifted_count"] == 0
     assert payload["run_heartbeat"]["error_count"] == 0
-    assert len(payload["profiled"]) == 17
+    assert len(payload["profiled"]) == expected_tabular
     assert payload["warnings"] == []
 
 
 def test_odkn_pack_and_verify_discovery(tmp_path: Path) -> None:
     """odkn pack + odkn verify --all --min-trust discovery exits 0 with all concepts ok: true."""
+    expected_concepts = len(_iter_concept_mds(ODKN_DIR))
     archive = tmp_path / "lapaz-datos-odkn.tar.gz"
     pack_proc = _run_odkn_cli("pack", str(ODKN_DIR), "-o", str(archive))
     assert pack_proc.returncode == 0, f"stderr={pack_proc.stderr}\nstdout={pack_proc.stdout}"
@@ -305,7 +330,7 @@ def test_odkn_pack_and_verify_discovery(tmp_path: Path) -> None:
     verify_proc = _run_odkn_cli("verify", "--all", "--min-trust", "discovery", str(archive))
     assert verify_proc.returncode == 0, f"stderr={verify_proc.stderr}\nstdout={verify_proc.stdout}"
     plans = json.loads(verify_proc.stdout)
-    assert len(plans) == 38
+    assert len(plans) == expected_concepts
     for plan in plans:
         assert plan["ok"] is True, f"Concept failed discovery verify: {plan['concept_id']}"
         assert plan["bundle_tlp_ceiling"] == "TLP:CLEAR"
@@ -317,7 +342,11 @@ def test_odkn_pack_and_verify_discovery(tmp_path: Path) -> None:
 def test_agent_trust_boundary_and_sidecar_discipline() -> None:
     """Every concept respects agent trust boundary (draft, generated, ZERO verified[]) and strict Plane 2/3 sidecars."""
     concepts = _iter_concept_mds(ODKN_DIR)
-    assert len(concepts) == 38
+    expected_tabular = sum(
+        len([p for p in (ODKN_DIR / d).glob("*.md") if p.name != "index.md"])
+        for d in ("datasets", "classifications", "crosswalks")
+    )
+    assert len(concepts) >= expected_tabular
 
     for concept in concepts:
         fm, _ = _parse_frontmatter(concept)
@@ -333,9 +362,9 @@ def test_agent_trust_boundary_and_sidecar_discipline() -> None:
         assert "TLP:CLEAR" in tags
         assert "TLP:RED" not in tags
 
-    # Verify all 17 policy sidecars
+    # Verify all policy sidecars match tabular concepts dynamically
     policy_files = sorted((ODKN_DIR / ".odkn" / "policy").rglob("*.policy.json"))
-    assert len(policy_files) == 17
+    assert len(policy_files) == expected_tabular
     for pf in policy_files:
         pol = json.loads(pf.read_text(encoding="utf-8"))
         assert pol["schema_version"] == "0.3"
@@ -346,9 +375,9 @@ def test_agent_trust_boundary_and_sidecar_discipline() -> None:
             "has_personal_data": False,
         }
 
-    # Verify all 17 access sidecars (no leading '/' on refs, max_bytes_hint >= actual CSV size)
+    # Verify all access sidecars (no leading '/' on refs, max_bytes_hint >= actual CSV size)
     access_files = sorted((ODKN_DIR / ".odkn" / "access").rglob("*.access.json"))
-    assert len(access_files) == 17
+    assert len(access_files) == expected_tabular
     for af in access_files:
         acc = json.loads(af.read_text(encoding="utf-8"))
         assert acc["schema_version"] == "0.4"
@@ -377,7 +406,8 @@ def test_hygiene_no_symlinks_lf_no_bom_and_manifest_sha_parity() -> None:
             assert "<!--" not in decoded, f"HTML comment found in {p}"
 
     manifest = json.loads((DATA_DIR / "manifest.json").read_text(encoding="utf-8"))
-    assert len(manifest["files"]) == 8
+    ds_mds = [p for p in (ODKN_DIR / "datasets").glob("*.md") if p.name != "index.md"]
+    assert len(ds_mds) == len(manifest["files"])
     for entry in manifest["files"]:
         csv_name = Path(entry["path"]).name
         vendored = ODKN_DIR / "datasets" / csv_name
@@ -387,19 +417,42 @@ def test_hygiene_no_symlinks_lf_no_bom_and_manifest_sha_parity() -> None:
 
 
 def test_classifications_and_crosswalks_coauthors_and_residuals() -> None:
-    """Verify 5 classifications, '+' co-author 0.50/0.50 M:N splitting, and 1:0 territorial residuals."""
-    # Classifications row counts
+    """Verify classifications (incl. desafios-u4ssc, capitulos-sit), '+' M:N weights, 1:0 residuals, and cuadros-sit-a-anuario."""
+    # Classifications row counts derived dynamically where appropriate
+    with (DATA_DIR / "normalized" / "fuentes_catalogo.csv").open("r", encoding="utf-8", newline="") as fh:
+        expected_eco_n = sum(1 for _ in csv.DictReader(fh))
+    with (DATA_DIR / "normalized" / "dataton_desafios_scorecard.csv").open("r", encoding="utf-8", newline="") as fh:
+        expected_desafios_n = sum(1 for _ in csv.DictReader(fh))
+    with (DATA_DIR / "normalized" / "catalogo_sit_indice.csv").open("r", encoding="utf-8", newline="") as fh:
+        expected_caps = {r["capitulo"].strip() for r in csv.DictReader(fh) if r["capitulo"].strip()}
+
     expected_cls_counts = {
         "macrodistritos-lapaz.csv": 9,
         "distritos-municipales-lapaz.csv": 23,
         "categorias-tematicas.csv": 9,
         "fuentes-institucionales-gamlp.csv": 16,
-        "fuentes-ecosistema.csv": 32,
+        "fuentes-ecosistema.csv": expected_eco_n,
+        "desafios-u4ssc.csv": expected_desafios_n,
+        "capitulos-sit.csv": len(expected_caps),
     }
     for fname, expected_n in expected_cls_counts.items():
         with (ODKN_DIR / "classifications" / fname).open("r", encoding="utf-8", newline="") as fh:
             rows = list(csv.DictReader(fh))
         assert len(rows) == expected_n, f"{fname}: expected {expected_n} rows, got {len(rows)}"
+
+    with (ODKN_DIR / "classifications" / "desafios-u4ssc.csv").open("r", encoding="utf-8", newline="") as fh:
+        des_rows = list(csv.DictReader(fh))
+    assert {r["code"] for r in des_rows} == {"D1", "D2", "D3", "D4", "D5"}
+    assert all(int(r["nivel_actual"]) <= 5 for r in des_rows)
+
+    with (ODKN_DIR / "classifications" / "capitulos-sit.csv").open("r", encoding="utf-8", newline="") as fh:
+        cap_rows = list(csv.DictReader(fh))
+    assert {r["code"]: r["label"] for r in cap_rows} == {
+        "1": "Aspectos Generales",
+        "2": "Información General",
+        "3": "Grandes Cifras",
+        "4": "Anexos",
+    }
 
     # Crosswalk 1: distritos-a-macrodistritos (23 rows: 20 N:1 + 3 1:1)
     with (ODKN_DIR / "crosswalks" / "distritos-a-macrodistritos.csv").open("r", encoding="utf-8", newline="") as fh:
@@ -457,7 +510,32 @@ def test_classifications_and_crosswalks_coauthors_and_residuals() -> None:
     assert all(r["target_code"] == "" for r in res_rows)
     assert all(r["rule_ref"] == "/rules/residuos-territoriales.md" for r in res_rows)
 
-    # Every rule_ref across all 4 crosswalks resolves inside odkn/rules/
+    # Crosswalk 5: cuadros-sit-a-anuario (dynamic parity vs catalogo_sit_crosswalk.csv)
+    with (DATA_DIR / "normalized" / "catalogo_sit_crosswalk.csv").open("r", encoding="utf-8", newline="") as fh:
+        sit_src_rows = list(csv.DictReader(fh))
+    with (ODKN_DIR / "crosswalks" / "cuadros-sit-a-anuario.csv").open("r", encoding="utf-8", newline="") as fh:
+        sit_cw_rows = list(csv.DictReader(fh))
+    assert len(sit_cw_rows) == len(sit_src_rows)
+    assert {(r["source_code"], r["target_code"]) for r in sit_cw_rows} == {
+        (r["cdr_id"], r["codigo_tabla"]) for r in sit_src_rows
+    }
+    assert all(r["cardinality"] in {"1:1", "N:1"} for r in sit_cw_rows)
+    assert all(r["valid_from"] == "2023-09-20" for r in sit_cw_rows)
+    assert all(r["rule_ref"] == "/rules/deduplicacion-sit-anuario.md" for r in sit_cw_rows)
+    sit_cw_fm, _ = _parse_frontmatter(ODKN_DIR / "crosswalks" / "cuadros-sit-a-anuario.md")
+    assert sit_cw_fm is not None
+    sit_lineage_paths = {
+        item["path"]
+        for item in sit_cw_fm["x-odkn"]["lineage"]
+        if item.get("relation") == "prov:used" and "path" in item
+    }
+    assert {
+        "/classifications/capitulos-sit.md",
+        "/datasets/gamlp-anuario-catalogo.md",
+        "/datasets/catalogo-sit-indice.md",
+    }.issubset(sit_lineage_paths)
+
+    # Every rule_ref across all crosswalks resolves inside odkn/rules/
     for cw_csv in sorted((ODKN_DIR / "crosswalks").glob("*.csv")):
         with cw_csv.open("r", encoding="utf-8", newline="") as fh:
             for r in csv.DictReader(fh):
@@ -466,8 +544,42 @@ def test_classifications_and_crosswalks_coauthors_and_residuals() -> None:
                 assert (ODKN_DIR / ref.lstrip("/")).is_file(), f"Missing rule_ref {ref} in {cw_csv}"
 
 
-def test_attested_computations_duckdb_execution(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Extract verbatim SQL from all 4 odkn/computations/*.md and execute against odkn/datasets/*.csv in DuckDB."""
+def test_territorio_d5_education_and_boolean_contracts() -> None:
+    """Verify 4 D5 education columns in territorial contracts and boolean typing for new datasets."""
+    d5_cols = {
+        "unidades_educativas",
+        "estudiantes_2024",
+        "ue_con_internet_pct",
+        "ue_con_laboratorio_pct",
+    }
+    for slug in ("territorio-macrodistritos", "territorio-distritos"):
+        schema = json.loads((ODKN_DIR / "datasets" / f"{slug}.schema.json").read_text(encoding="utf-8"))
+        schema_cols = {f["name"] for f in schema["fields"]}
+        assert d5_cols.issubset(schema_cols), f"Missing D5 cols in {slug}.schema.json"
+
+        odcs = yaml.safe_load((ODKN_DIR / "datasets" / f"{slug}.odcs.yaml").read_text(encoding="utf-8"))
+        odcs_cols = {p["name"] for p in odcs["schema"][0]["properties"]}
+        assert d5_cols.issubset(odcs_cols), f"Missing D5 cols in {slug}.odcs.yaml"
+
+    edu_schema = json.loads(
+        (ODKN_DIR / "datasets" / "dataton-educacion-urbana.schema.json").read_text(encoding="utf-8")
+    )
+    edu_types = {f["name"]: f["type"] for f in edu_schema["fields"]}
+    assert edu_types["tiene_internet"] == "boolean"
+    assert edu_types["geo_validado"] == "boolean"
+
+    sit_schema = json.loads(
+        (ODKN_DIR / "datasets" / "catalogo-sit-indice.schema.json").read_text(encoding="utf-8")
+    )
+    sit_types = {f["name"]: f["type"] for f in sit_schema["fields"]}
+    assert sit_types["tiene_datos"] == "boolean"
+    assert sit_types["es_tasa_no_aditiva"] == "boolean"
+
+
+def test_attested_computations_duckdb_execution(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Extract verbatim SQL from all odkn/computations/*.md and execute against odkn/datasets/*.csv in DuckDB."""
     monkeypatch.chdir(ODKN_DIR)
     con = duckdb.connect(":memory:")
     try:
@@ -514,6 +626,36 @@ def test_attested_computations_duckdb_execution(monkeypatch: pytest.MonkeyPatch)
             expected_fed_rows = sum(1 for _ in csv.DictReader(f))
         assert expected_fed_rows >= 1000
         assert sum(levels.values()) == expected_fed_rows
+
+        # 5. cobertura-metas-u4ssc.md (positive check + negative cap > 5 check)
+        sql5 = _extract_computation_sql(ODKN_DIR / "computations" / "cobertura-metas-u4ssc.md")
+        rows5 = con.execute(sql5).fetchall()
+        assert [r[0] for r in rows5] == ["D1", "D2", "D3", "D4", "D5"]
+        with (ODKN_DIR / "datasets" / "dataton_metas_u4ssc.csv").open("r", encoding="utf-8", newline="") as f:
+            metas_rows = list(csv.DictReader(f))
+        assert sum(r[2] for r in rows5) == len(metas_rows)
+        assert sum(r[3] for r in rows5) == sum(1 for m in metas_rows if m["estado_cobertura"] == "con_datos")
+        assert sum(r[4] for r in rows5) == sum(1 for m in metas_rows if m["estado_cobertura"] == "fuente_candidata")
+        assert sum(r[5] for r in rows5) == sum(1 for m in metas_rows if m["estado_cobertura"] == "brecha")
+        assert all(r[7] <= 5 and r[9] <= 5 and r[11] is True for r in rows5)
+
+        # Negative test: violating nivel_actual > 5 must abort DuckDB query with error()
+        tampered = tmp_path / "odkn_tampered"
+        (tampered / "datasets").mkdir(parents=True)
+        shutil.copy2(ODKN_DIR / "datasets" / "dataton_metas_u4ssc.csv", tampered / "datasets" / "dataton_metas_u4ssc.csv")
+        sc_src = ODKN_DIR / "datasets" / "dataton_desafios_scorecard.csv"
+        with sc_src.open("r", encoding="utf-8", newline="") as f:
+            reader = csv.DictReader(f)
+            sc_fields = list(reader.fieldnames or [])
+            sc_rows = list(reader)
+        sc_rows[0]["nivel_actual"] = "6"
+        with (tampered / "datasets" / "dataton_desafios_scorecard.csv").open("w", encoding="utf-8", newline="") as f:
+            writer = csv.DictWriter(f, fieldnames=sc_fields, lineterminator="\n")
+            writer.writeheader()
+            writer.writerows(sc_rows)
+        monkeypatch.chdir(tampered)
+        with pytest.raises(duckdb.InvalidInputException, match="Tope automático 0..5 violado"):
+            con.execute(sql5).fetchall()
     finally:
         con.close()
 
@@ -719,8 +861,13 @@ def test_build_odkn_return_profile_reflects_run_heartbeat(tmp_path: Path) -> Non
     out_dir = tmp_path / "odkn_hb"
     res = build_odkn_package(data_dir=DATA_DIR, odkn_dir=out_dir)
     run_hb = json.loads((out_dir / ".odkn" / "drift" / "_run.json").read_text(encoding="utf-8"))
+    expected_tabular = (
+        res["counts"]["datasets"]
+        + res["counts"]["classifications"]
+        + res["counts"]["crosswalks"]
+    )
 
-    assert res["profile"]["profiled"] == 17
+    assert res["profile"]["profiled"] == expected_tabular == run_hb["concepts_checked"]
     assert res["profile"]["drifted"] == run_hb["drifted_count"] == 0
     assert res["profile"]["errors"] == run_hb["error_count"] == 0
 
@@ -770,6 +917,9 @@ def test_dynamic_rule_frontmatter_descriptions_reflect_reconciliation(tmp_path: 
     recon["gamlp"]["macrodistrito_distrito_mismatches_repaired"][0]["rows_repaired"] = 77
     recon["gamlp"]["fuente_regex_fallbacks"] = ["fallback-1"]
     recon["geo"]["geodesic_area_corrections"][0]["geodesic_ha"] = 4799.12
+    recon["catalogo_sit"]["dedup_winner_counts"]["sit"] = 41
+    recon["dataton"]["readiness_max_nivel"] = 5
+    recon["dataton"]["d5_geocoding"]["macro_dist_reconciled"] = 22
     recon_path.write_text(json.dumps(recon, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
     out_dir = tmp_path / "odkn_recon"
@@ -785,6 +935,20 @@ def test_dynamic_rule_frontmatter_descriptions_reflect_reconciliation(tmp_path: 
 
     _, norm_body = _parse_frontmatter(out_dir / "rules" / "normalizacion-gamlp.md")
     assert "`1` fallbacks heurísticos" in norm_body
+
+    sit_fm, _ = _parse_frontmatter(out_dir / "rules" / "deduplicacion-sit-anuario.md")
+    assert sit_fm is not None
+    assert "sit=41" in sit_fm["description"]
+
+    esc_fm, esc_body = _parse_frontmatter(out_dir / "rules" / "escala-preparacion-dataton.md")
+    assert esc_fm is not None
+    assert "máximo actual 5" in esc_fm["description"]
+    assert "revisión humana institucional" in esc_body
+
+    d5_fm, d5_body = _parse_frontmatter(out_dir / "rules" / "privacidad-educacion-d5.md")
+    assert d5_fm is not None
+    assert "22 reconciliaciones jerárquicas D5" in d5_fm["description"]
+    assert "pii_check.total_hits = 0" in d5_body
 
 
 def test_build_odkn_fail_closed_preserves_existing_bundle_on_profile_or_index_error(

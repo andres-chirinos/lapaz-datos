@@ -16,7 +16,7 @@ jobs:
   refresh:
     name: Refrescar instantáneas, regenerar ODKN y validar
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - name: Clonar repositorio
         uses: actions/checkout@v4
@@ -31,7 +31,9 @@ jobs:
       - name: Instalar dependencias Python
         run: uv sync --frozen
 
-      - name: Refrescar datos upstream de forma secuencial y tolerante a fallos
+      # `--only all` (default) ejecuta gamlp, geo, federated, catalogo y dataton
+      # descargando los tarballs públicos de GitHub de forma segura sin clones locales.
+      - name: Refrescar los 5 extractores upstream (incl. catalogo y dataton)
         run: uv run lapaz-datos refresh --polite-delay 0.4 --keep-snapshot-on-error
 
       - name: Regenerar paquete federado ODKN v0.4 / OKF v0.3

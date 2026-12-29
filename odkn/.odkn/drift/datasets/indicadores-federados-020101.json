@@ -1,15 +1,15 @@
 {
-  "checked_at": "2026-12-28T17:29:18Z",
+  "checked_at": "2026-12-29T12:49:24Z",
   "concept_id": "datasets/indicadores-federados-020101",
   "distributions": [
     {
       "observed_profile": {
-        "byte_size": 409857,
-        "profiled_at": "2026-12-28T17:29:18Z",
-        "row_count": 1191
+        "byte_size": 442158,
+        "profiled_at": "2026-12-29T12:49:24Z",
+        "row_count": 1293
       },
       "target_ref": "datasets/federado_indicadores.csv",
-      "target_sha256": "3db6a23fcd416fe4d81c1df6111642fdab11b2ccc3abbc4ad254fb07628890a7"
+      "target_sha256": "e5dbb5a52754ea081bda769991d8046203755d76457a0a1d3a8bed987cea4c9e"
     }
   ],
   "evidence_class": "observed_attestation",

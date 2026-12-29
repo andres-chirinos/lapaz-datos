@@ -1,0 +1,140 @@
+{
+  "$schema": "https://specs.frictionlessdata.io/schemas/table-schema.json",
+  "missingValues": [
+    ""
+  ],
+  "fields": [
+    {
+      "name": "cdr_id",
+      "type": "string",
+      "description": "Identificador único del cuadro en el Portal Estadístico SIT GAMLP.",
+      "constraints": {
+        "required": true,
+        "unique": true
+      }
+    },
+    {
+      "name": "codigo_tabla",
+      "type": "string",
+      "description": "Código jerárquico oficial del cuadro homólogo en el Anuario Estadístico GAMLP.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "serie_id",
+      "type": "string",
+      "description": "Identificador canónico de la serie en gamlp_catalogo.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "dab_id",
+      "type": "string",
+      "description": "Identificador numérico dab_id del recurso del Anuario Estadístico vinculado.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "match_method",
+      "type": "string",
+      "description": "Método determinista de emparejamiento (dab_id o titulo_normalizado).",
+      "constraints": {
+        "required": true,
+        "enum": [
+          "dab_id",
+          "titulo_normalizado"
+        ]
+      }
+    },
+    {
+      "name": "dedup_fuente_ganadora",
+      "type": "string",
+      "description": "Fuente ganadora de la deduplicación para este par (sit o anuario).",
+      "constraints": {
+        "required": true,
+        "enum": [
+          "sit",
+          "anuario",
+          "solo_sit",
+          "solo_anuario"
+        ]
+      }
+    },
+    {
+      "name": "sit_anio_min",
+      "type": "integer",
+      "description": "Primer año disponible en la versión del Portal Estadístico SIT.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "sit_anio_max",
+      "type": "integer",
+      "description": "Último año disponible en la versión del Portal Estadístico SIT.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "sit_anios_distintos",
+      "type": "integer",
+      "description": "Cantidad de años distintos disponibles en SIT.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "sit_filas",
+      "type": "integer",
+      "description": "Cantidad de filas normalizadas en la versión SIT.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "anuario_anio_min",
+      "type": "integer",
+      "description": "Primer año disponible en la versión del Anuario Estadístico GAMLP.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "anuario_anio_max",
+      "type": "integer",
+      "description": "Último año disponible en la versión del Anuario Estadístico GAMLP.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "anuario_anios_distintos",
+      "type": "integer",
+      "description": "Cantidad de años distintos disponibles en el Anuario.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "anuario_filas",
+      "type": "integer",
+      "description": "Cantidad de filas normalizadas en la versión del Anuario.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "motivo",
+      "type": "string",
+      "description": "Justificación detallada de la decisión de deduplicación entre SIT y Anuario.",
+      "constraints": {
+        "required": true
+      }
+    }
+  ],
+  "primaryKey": "cdr_id"
+}

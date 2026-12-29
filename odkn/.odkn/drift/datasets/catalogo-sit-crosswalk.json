@@ -1,0 +1,17 @@
+{
+  "checked_at": "2026-12-29T12:49:24Z",
+  "concept_id": "datasets/catalogo-sit-crosswalk",
+  "distributions": [
+    {
+      "observed_profile": {
+        "byte_size": 7677,
+        "profiled_at": "2026-12-29T12:49:24Z",
+        "row_count": 57
+      },
+      "target_ref": "datasets/catalogo_sit_crosswalk.csv",
+      "target_sha256": "26b8f955c2d2805c065a89a8c8d43926bf1ce90e2987a7484fd2b38c019d20f1"
+    }
+  ],
+  "evidence_class": "observed_attestation",
+  "status": "ok"
+}

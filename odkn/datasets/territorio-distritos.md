@@ -23,7 +23,7 @@ sources:
   title: Contrato ODCS v3.2.0 de territorio-distritos
 generated:
   by: lapaz-datos/build-odkn
-  at: '2026-12-28T17:29:18Z'
+  at: '2026-12-29T12:49:24Z'
 x-odkn:
   coverage:
     temporal:
@@ -38,21 +38,21 @@ x-odkn:
   metadata:
   - standard: datapackage/2.0
     path: /datasets/datapackage.yaml
-    sha256: 19f91aaea11ed65cc95f5407b821adf3a497dfff5c21b3582ea693c8eefa23d8
+    sha256: 80049d89aaf947b89b8c2f6cd1a65130d7c177766400e470c52059457afcefea
   contracts:
   - standard: tableschema/2.0
     path: /datasets/territorio-distritos.schema.json
-    sha256: cf22a29ab4d0d29aeb043e18cc4832a1b6bf61a228960851e85aa418ac75e64d
+    sha256: cd04eecc7bb1b600af4743098206499b9d8ccd126df5056f73d291896da1f4c9
     format: csv
   - standard: odcs/3.2
     path: /datasets/territorio-distritos.odcs.yaml
-    sha256: 4603cc9d9c713708afeef5a817600f567e3ccf0a768965b83fdbfc11034cca95
+    sha256: a5ce232da614e64bd9af5b8bfe8504b6aa53799e0d97008d2bf99e3d1733da32
   distributions:
   - path: /datasets/territorio_distritos.csv
-    sha256: 595f54b89d843cc702748d97ecf7fc249d1e04c8230d90881350d5327ca40d00
+    sha256: 4caca866618740da505568497fd8f1be95534ea7f9985c98a5f0350d0f21856f
     format: csv
     media_type: text/csv
-    byte_size: 2214
+    byte_size: 2698
   - ref: https://raw.githubusercontent.com/andres-chirinos/lapaz-datos/main/data/normalized/territorio_distritos.parquet
     format: parquet
     media_type: application/vnd.apache.parquet
@@ -77,7 +77,7 @@ x-odkn:
 
 # Indicadores y Superficie Geodésica de los 23 Distritos Municipales de La Paz
 
-Documenta los **23 Distritos Municipales** oficiales (`sit:distritos2016`, Ley 166/2016), su relación jerárquica con los 9 Macrodistritos y Subalcaldías, su superficie geodésica real en hectáreas y los conteos espaciales federados. No debe confundirse con los distritos catastrales de 42 zonas registrados en las series catastrales del GAMLP.[^csv-local]
+Documenta los **23 Distritos Municipales** oficiales (`sit:distritos2016`, Ley 166/2016), su relación jerárquica con los 9 Macrodistritos y Subalcaldías, su superficie geodésica real en hectáreas y los conteos espaciales federados, incluyendo agregados educativos D5 (429 UEs activas, 147.430 estudiantes 2024, porcentaje con internet y laboratorio). No debe confundirse con los distritos catastrales de 42 zonas registrados en las series catastrales del GAMLP.[^csv-local]
 
 El esquema físico y las reglas de frescura se declaran en `datapackage.yaml`, `territorio-distritos.schema.json` y `territorio-distritos.odcs.yaml` (ver índice derivado en [Variables](../variables/index.md)).[^dp-datasets][^contrato-odcs]
 

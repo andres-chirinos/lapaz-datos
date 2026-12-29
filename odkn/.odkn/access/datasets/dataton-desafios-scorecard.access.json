@@ -1,0 +1,18 @@
+{
+  "schema_version": "0.4",
+  "concept_id": "datasets/dataton-desafios-scorecard",
+  "resources": [
+    {
+      "id": "dataton-desafios-scorecard-csv",
+      "access_kind": "tabular-descriptor",
+      "distribution_ref": "datasets/dataton_desafios_scorecard.csv",
+      "contract_ref": "datasets/dataton-desafios-scorecard.schema.json",
+      "connector_id": "duckdb-tabular",
+      "capabilities": [
+        "select",
+        "filter"
+      ],
+      "max_bytes_hint": 1048576
+    }
+  ]
+}

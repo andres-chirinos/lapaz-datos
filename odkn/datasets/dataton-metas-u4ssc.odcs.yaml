@@ -1,0 +1,95 @@
+apiVersion: v3.2.0
+kind: DataContract
+id: dataton-metas-u4ssc-v1
+name: Matriz de Metas U4SSC y Fichas Educativas del Datatón Punto Cero
+version: 1.0.0
+status: active
+domain: metas-u4ssc
+dataProduct: lapaz-datos-020101
+schema:
+- name: dataton-metas-u4ssc
+  physicalType: csv
+  description: Seguimiento normalizado de 94 metas U4SSC (D1–D4) y fichas educativas (D5) cruzadas contra el Anuario GAMLP y el Catálogo SIT con tope automático de preparación 0..5.
+  properties:
+  - name: meta_id
+    logicalType: string
+    required: true
+    description: Identificador único de la meta o ficha del Datatón Urbano Punto Cero (D1-01..D5-03).
+    primaryKey: true
+  - name: desafio
+    logicalType: string
+    required: true
+    description: Código del desafío temático contenedor (D1 a D5).
+  - name: categoria
+    logicalType: string
+    required: true
+    description: Subcategoría temática U4SSC o educativa dentro del desafío.
+  - name: tipo
+    logicalType: string
+    required: true
+    description: Tipo de indicador según el marco del Datatón (ej. SMART o ficha educativa).
+  - name: nombre
+    logicalType: string
+    required: true
+    description: Nombre descriptivo de la meta o indicador evaluado.
+  - name: disponibilidad_bolivia
+    logicalType: string
+    required: false
+    description: Evaluación cualitativa de disponibilidad nacional en la convocatoria del Datatón.
+  - name: disponibilidad_la_paz
+    logicalType: string
+    required: false
+    description: Evaluación cualitativa de disponibilidad local en La Paz reportada por la convocatoria.
+  - name: fuentes_candidatas
+    logicalType: string
+    required: false
+    description: Fuentes públicas candidatas identificadas originalmente en el inventario del Datatón.
+  - name: fuentes_catalogo
+    logicalType: string
+    required: false
+    description: Códigos de catálogo (Fxxx) asociados a la meta.
+  - name: productor_fuente
+    logicalType: string
+    required: false
+    description: Entidad(es) productora(s) de la fuente candidata o vigente.
+  - name: responsable_desafio
+    logicalType: string
+    required: true
+    description: Unidad municipal designada como responsable institucional del desafío.
+  - name: brecha_convocatoria
+    logicalType: string
+    required: true
+    description: Descripción textual de la brecha técnica declarada en la convocatoria.
+  - name: estado_cobertura
+    logicalType: string
+    required: true
+    description: Estado auditado de cobertura en el paquete (con_datos, fuente_candidata o brecha).
+  - name: nivel_antes
+    logicalType: integer
+    required: true
+    description: Nivel inicial de preparación de datos (0 a 7) en la línea base del Datatón.
+  - name: nivel_actual
+    logicalType: integer
+    required: true
+    description: Nivel actual de preparación auditado automáticamente con tope estricto 0 a 5.
+  - name: revision_humana_pendiente
+    logicalType: boolean
+    required: true
+    description: Bandera booleana que exige revisión institucional humana para cualquier nivel 6 o 7.
+  - name: enlace_vista
+    logicalType: string
+    required: false
+    description: Identificador de vista destino sugerida en el explorador editorial.
+  - name: enlace_parametro
+    logicalType: string
+    required: false
+    description: Cadena de parámetros de consulta para enlazar la meta con la vista correspondiente.
+  - name: fuente_resumen
+    logicalType: string
+    required: true
+    description: Resumen verificable de la evidencia o cuadro candidato (Anuario GAMLP o Catálogo SIT).
+slaProperties:
+- property: freshness
+  value: P7D
+  unit: ISO8601
+  description: Refresco automatizado semanal mediante GitHub Actions con preservación transaccional de instantáneas normalizadas.

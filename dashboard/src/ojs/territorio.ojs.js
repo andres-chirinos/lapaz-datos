@@ -10,6 +10,8 @@ import { escapeHtml, fmtDec, fmtInt, initSortableTable, initTabBar } from '../li
 import { Plot, PALETTE, PLOT_STYLE, createOjsRuntime, defineResponsivePlotCell, fetchJson } from './runtime.js';
 
 const METRICS_BY_ID = new Map(TERRITORIO_METRICS.map((m) => [m.id, m]));
+const fmtPct = (v) =>
+  v !== null && v !== undefined && Number.isFinite(Number(v)) ? `${fmtDec(v, 1)} %` : 'Sin dato';
 
 async function initTerritorio() {
   const mapStage = document.getElementById('territorio-map-stage');
@@ -23,6 +25,25 @@ async function initTerritorio() {
     fetchJson('data/geo/infraestructura_lapaz.geojson'),
   ]);
 
+  let schoolsGeo = null;
+  let schoolsGeoPromise = null;
+
+  const ensureSchoolsGeo = async () => {
+    if (schoolsGeo) return schoolsGeo;
+    if (!schoolsGeoPromise) {
+      schoolsGeoPromise = fetchJson('data/geo/unidades_educativas.geojson')
+        .then((geo) => {
+          schoolsGeo = geo;
+          return geo;
+        })
+        .catch((err) => {
+          schoolsGeoPromise = null;
+          throw err;
+        });
+    }
+    return schoolsGeoPromise;
+  };
+
   const legendEl = document.getElementById('territorio-map-legend');
   const levelTabs = document.getElementById('territorio-level-tabs');
   const levelBadge = document.getElementById('territorio-level-badge');
@@ -30,6 +51,7 @@ async function initTerritorio() {
   const metricSelect = document.getElementById('territorio-metric');
   const toggleAir = document.getElementById('toggle-aire');
   const toggleInfra = document.getElementById('toggle-infra');
+  const toggleSchools = document.getElementById('toggle-escuelas');
 
   const detailAside = document.getElementById('territorio-detail');
   const detailBadge = document.getElementById('detail-badge');
@@ -72,6 +94,7 @@ async function initTerritorio() {
     metricId: 'poblacionProyectada',
     showAir: true,
     showInfra: false,
+    showSchools: false,
     selectedUnitId: null,
     selectedStationId: null,
   };
@@ -199,8 +222,8 @@ async function initTerritorio() {
     const activeOpt = [...metricSelect.options].find((o) => o.value === state.metricId);
     if (!activeOpt || activeOpt.disabled) {
       state.metricId = 'poblacionProyectada';
-      metricSelect.value = state.metricId;
     }
+    metricSelect.value = state.metricId;
   };
 
   const renderDetailForUnit = (unitId) => {
@@ -228,6 +251,10 @@ async function initTerritorio() {
       row.precioM2Usd !== null && Number.isFinite(row.precioM2Usd)
         ? `${fmtInt(row.precioM2Usd)} USD/m²`
         : 'Sin dato';
+    const estudiantesTxt =
+      row.estudiantes2024 !== null && row.estudiantes2024 !== undefined && Number.isFinite(Number(row.estudiantes2024))
+        ? `${fmtInt(row.estudiantes2024)} est.`
+        : 'Sin dato';
 
     const extraRows =
       state.level === 'macrodistritos'
@@ -249,6 +276,10 @@ async function initTerritorio() {
         <dt>Estaciones Mi Teleférico</dt><dd>${fmtInt(row.estacionesTeleferico)}</dd>
         <dt>Estaciones de servicio (ANH)</dt><dd>${fmtInt(row.estacionesCombustible)}</dd>
         <dt>Oficinas de justicia</dt><dd>${fmtInt(row.oficinasJusticia)}</dd>
+        <dt>Unidades educativas</dt><dd>${fmtInt(row.unidadesEducativas)}</dd>
+        <dt>Estudiantes (2024)</dt><dd>${estudiantesTxt}</dd>
+        <dt>Internet escolar (%)</dt><dd>${fmtPct(row.ueInternetPct)}</dd>
+        <dt>Laboratorios (%)</dt><dd>${fmtPct(row.ueLaboratorioPct)}</dd>
         ${extraRows}
       `;
     }
@@ -350,6 +381,10 @@ async function initTerritorio() {
           { key: 'puntosFinancieros', label: 'Puntos ASFI', type: 'number', fmt: fmtInt },
           { key: 'robos2025', label: 'Robos (2025)', type: 'number', fmt: fmtInt },
           { key: 'precioM2Usd', label: 'Precio (USD/m²)', type: 'number', fmt: fmtInt },
+          { key: 'unidadesEducativas', label: 'Unidades educativas', type: 'number', fmt: fmtInt },
+          { key: 'estudiantes2024', label: 'Estudiantes (2024)', type: 'number', fmt: fmtInt },
+          { key: 'ueInternetPct', label: 'Internet escolar (%)', type: 'number', fmt: fmtPct },
+          { key: 'ueLaboratorioPct', label: 'Laboratorios (%)', type: 'number', fmt: fmtPct },
         ]
       : [
           { key: 'nombre', label: 'Distrito', type: 'text' },
@@ -361,6 +396,10 @@ async function initTerritorio() {
           { key: 'empresas', label: 'Empresas', type: 'number', fmt: fmtInt },
           { key: 'robos2025', label: 'Robos (2025)', type: 'number', fmt: fmtInt },
           { key: 'precioM2Usd', label: 'Precio (USD/m²)', type: 'number', fmt: fmtInt },
+          { key: 'unidadesEducativas', label: 'Unidades educativas', type: 'number', fmt: fmtInt },
+          { key: 'estudiantes2024', label: 'Estudiantes (2024)', type: 'number', fmt: fmtInt },
+          { key: 'ueInternetPct', label: 'Internet escolar (%)', type: 'number', fmt: fmtPct },
+          { key: 'ueLaboratorioPct', label: 'Laboratorios (%)', type: 'number', fmt: fmtPct },
         ];
 
     const theadHtml = `<tr>${cols
@@ -428,11 +467,13 @@ async function initTerritorio() {
       distRows: territorioData.distritos,
       stationsGeo,
       infraGeo,
+      schoolsGeo,
       level: state.level,
       zoom: state.zoom,
       metricSpec,
       showAir: state.showAir,
       showInfra: state.showInfra,
+      showSchools: state.showSchools,
       selectedUnitId: state.selectedUnitId,
       selectedStationId: state.selectedStationId,
       onSelectUnit: selectUnit,
@@ -484,14 +525,39 @@ async function initTerritorio() {
     redrawMap();
   });
 
-  // Aplicar parámetros de URL del buscador global si están presentes
+  toggleSchools?.addEventListener('change', async () => {
+    const wantSchools = Boolean(toggleSchools.checked);
+    state.showSchools = wantSchools;
+    if (wantSchools && !schoolsGeo) {
+      try {
+        await ensureSchoolsGeo();
+      } catch (err) {
+        console.error(err);
+        state.showSchools = false;
+        toggleSchools.checked = false;
+        return;
+      }
+      if (!state.showSchools) return;
+    }
+    redrawMap();
+  });
+
+  // Aplicar parámetros de URL del buscador global y de /metas/ si están presentes
   const params = new URLSearchParams(window.location.search);
   const urlNivel = params.get('nivel');
+  const urlMetrica = params.get('metrica');
   const urlUnidad = params.get('unidad');
   const urlEstacion = params.get('estacion');
 
   if (urlNivel === 'distritos') {
     levelCtrl?.activateByValue('level', 'distritos');
+  }
+
+  if (urlMetrica && METRICS_BY_ID.has(urlMetrica)) {
+    state.metricId = urlMetrica;
+  } else if (urlMetrica === 'estacionesAire') {
+    state.showAir = true;
+    if (toggleAir) toggleAir.checked = true;
   }
 
   syncMetricOptionsForLevel();

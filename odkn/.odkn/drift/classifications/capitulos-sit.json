@@ -1,0 +1,17 @@
+{
+  "checked_at": "2026-12-29T12:49:24Z",
+  "concept_id": "classifications/capitulos-sit",
+  "distributions": [
+    {
+      "observed_profile": {
+        "byte_size": 426,
+        "profiled_at": "2026-12-29T12:49:24Z",
+        "row_count": 4
+      },
+      "target_ref": "classifications/capitulos-sit.csv",
+      "target_sha256": "5d0540dcffe8acb5790cdd356ca16b3e3792b7a682a56b12c5d28fd42d035244"
+    }
+  ],
+  "evidence_class": "observed_attestation",
+  "status": "ok"
+}

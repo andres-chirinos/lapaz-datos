@@ -1,0 +1,66 @@
+{
+  "$schema": "https://specs.frictionlessdata.io/schemas/table-schema.json",
+  "primaryKey": "code",
+  "missingValues": [
+    ""
+  ],
+  "fields": [
+    {
+      "name": "code",
+      "type": "string",
+      "description": "Código entero del capítulo SIT (1 a 4).",
+      "constraints": {
+        "required": true,
+        "unique": true
+      }
+    },
+    {
+      "name": "label",
+      "type": "string",
+      "description": "Nombre oficial en español del capítulo editorial SIT.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "parent_code",
+      "type": "string",
+      "description": "Código padre (vacío en taxonomía plana de primer nivel).",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "cuadros_sit",
+      "type": "integer",
+      "description": "Cantidad de cuadros SIT asignados al capítulo.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "valid_from",
+      "type": "date",
+      "description": "Inicio inclusivo del intervalo de vigencia (ISO 8601).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "valid_to",
+      "type": "date",
+      "description": "Fin exclusivo del intervalo de vigencia (vacío si vigente).",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "notes",
+      "type": "string",
+      "description": "Notas de cobertura y desglose de fuentes ganadoras.",
+      "constraints": {
+        "required": true
+      }
+    }
+  ]
+}

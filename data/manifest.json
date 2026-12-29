@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-28T17:29:18Z",
+  "generated_at": "2026-12-29T12:49:24Z",
   "municipio_codigo": "020101",
   "municipio_nombre": "Nuestra Señora de La Paz",
   "files": [
@@ -24,12 +24,82 @@
       "theme": "ambiente"
     },
     {
+      "id": "catalogo_sit_crosswalk",
+      "path": "data/normalized/catalogo_sit_crosswalk.csv",
+      "parquet_path": "data/normalized/catalogo_sit_crosswalk.parquet",
+      "sha256": "26b8f955c2d2805c065a89a8c8d43926bf1ce90e2987a7484fd2b38c019d20f1",
+      "bytes": 7677,
+      "rows": 57,
+      "scope": "catalogo",
+      "theme": "catalogo"
+    },
+    {
+      "id": "catalogo_sit_indice",
+      "path": "data/normalized/catalogo_sit_indice.csv",
+      "parquet_path": "data/normalized/catalogo_sit_indice.parquet",
+      "sha256": "a409c22f0abbacc785ea28f16fa2c682eaf3812e322bd70ad28c4ef4ce0775df",
+      "bytes": 241640,
+      "rows": 618,
+      "scope": "municipal",
+      "theme": "catalogo"
+    },
+    {
+      "id": "catalogo_sit_observaciones",
+      "path": "data/normalized/catalogo_sit_observaciones.csv",
+      "parquet_path": "data/normalized/catalogo_sit_observaciones.parquet",
+      "sha256": "b8dbca95b79cc77d84c208c096555ff10e92d9467f3ec8f49eea4f6e9e0a7b02",
+      "bytes": 4982352,
+      "rows": 66671,
+      "scope": "municipal",
+      "theme": "multisectorial"
+    },
+    {
+      "id": "dataton_base_digital",
+      "path": "data/normalized/dataton_base_digital.csv",
+      "parquet_path": "data/normalized/dataton_base_digital.parquet",
+      "sha256": "79d1421f424ef3f68b584e631631dd7bb3e2412c58c199076ea0d96cc8746e23",
+      "bytes": 108459,
+      "rows": 374,
+      "scope": "municipal",
+      "theme": "digital"
+    },
+    {
+      "id": "dataton_desafios_scorecard",
+      "path": "data/normalized/dataton_desafios_scorecard.csv",
+      "parquet_path": "data/normalized/dataton_desafios_scorecard.parquet",
+      "sha256": "c2b8f45d01cb3cbfe636a4cccbffc3b842a7f3ded37e1e993d0a03e28452f28d",
+      "bytes": 1920,
+      "rows": 5,
+      "scope": "municipal",
+      "theme": "metas"
+    },
+    {
+      "id": "dataton_educacion_urbana",
+      "path": "data/normalized/dataton_educacion_urbana.csv",
+      "parquet_path": "data/normalized/dataton_educacion_urbana.parquet",
+      "sha256": "6da274d66d3214ea6b5dc34b38fbe76cff054b1a84b3d80f3ca0b529afc4991e",
+      "bytes": 52794,
+      "rows": 435,
+      "scope": "municipal",
+      "theme": "educacion"
+    },
+    {
+      "id": "dataton_metas_u4ssc",
+      "path": "data/normalized/dataton_metas_u4ssc.csv",
+      "parquet_path": "data/normalized/dataton_metas_u4ssc.parquet",
+      "sha256": "d428d2c87bc7b47f491f2156724f8643e60f87303e7fbc2456d65f6e0bf02ea6",
+      "bytes": 34288,
+      "rows": 94,
+      "scope": "municipal",
+      "theme": "metas"
+    },
+    {
       "id": "federado_indicadores",
       "path": "data/normalized/federado_indicadores.csv",
       "parquet_path": "data/normalized/federado_indicadores.parquet",
-      "sha256": "3db6a23fcd416fe4d81c1df6111642fdab11b2ccc3abbc4ad254fb07628890a7",
-      "bytes": 409857,
-      "rows": 1191,
+      "sha256": "e5dbb5a52754ea081bda769991d8046203755d76457a0a1d3a8bed987cea4c9e",
+      "bytes": 442158,
+      "rows": 1293,
       "scope": "municipal",
       "theme": "federado"
     },
@@ -37,9 +107,9 @@
       "id": "fuentes_catalogo",
       "path": "data/normalized/fuentes_catalogo.csv",
       "parquet_path": "data/normalized/fuentes_catalogo.parquet",
-      "sha256": "31fa2f243a39c73a972784335fa438ab3eea94a5cbdaa96ec0417b8a59d77640",
-      "bytes": 6932,
-      "rows": 32,
+      "sha256": "ba9551ece6eabe561bd51e7f6f14d51fbf2746aa70e73894b7f08e16354b1eb1",
+      "bytes": 8268,
+      "rows": 37,
       "scope": "catalogo",
       "theme": "catalogo"
     },
@@ -67,8 +137,8 @@
       "id": "territorio_distritos",
       "path": "data/normalized/territorio_distritos.csv",
       "parquet_path": "data/normalized/territorio_distritos.parquet",
-      "sha256": "595f54b89d843cc702748d97ecf7fc249d1e04c8230d90881350d5327ca40d00",
-      "bytes": 2214,
+      "sha256": "4caca866618740da505568497fd8f1be95534ea7f9985c98a5f0350d0f21856f",
+      "bytes": 2698,
       "rows": 23,
       "scope": "distrito_municipal",
       "theme": "territorio"
@@ -77,8 +147,8 @@
       "id": "territorio_macrodistritos",
       "path": "data/normalized/territorio_macrodistritos.csv",
       "parquet_path": "data/normalized/territorio_macrodistritos.parquet",
-      "sha256": "f9791289ebe57b2b522a988689e529d4f5b35e9ed8e9dcecfd78a256c4ba8f13",
-      "bytes": 918,
+      "sha256": "e9960fbd8f270f0c588d5216f7080e9aa1be4bc5d470de68955fa535f492b271",
+      "bytes": 1157,
       "rows": 9,
       "scope": "macrodistrito",
       "theme": "territorio"

@@ -1,0 +1,17 @@
+{
+  "checked_at": "2026-12-29T12:49:24Z",
+  "concept_id": "classifications/desafios-u4ssc",
+  "distributions": [
+    {
+      "observed_profile": {
+        "byte_size": 1640,
+        "profiled_at": "2026-12-29T12:49:24Z",
+        "row_count": 5
+      },
+      "target_ref": "classifications/desafios-u4ssc.csv",
+      "target_sha256": "f74baa8cc741e4e6970614d328b3d2eff29e975a4075d4894fff877d3352927c"
+    }
+  ],
+  "evidence_class": "observed_attestation",
+  "status": "ok"
+}

@@ -1,0 +1,18 @@
+{
+  "schema_version": "0.4",
+  "concept_id": "datasets/catalogo-sit-indice",
+  "resources": [
+    {
+      "id": "catalogo-sit-indice-csv",
+      "access_kind": "tabular-descriptor",
+      "distribution_ref": "datasets/catalogo_sit_indice.csv",
+      "contract_ref": "datasets/catalogo-sit-indice.schema.json",
+      "connector_id": "duckdb-tabular",
+      "capabilities": [
+        "select",
+        "filter"
+      ],
+      "max_bytes_hint": 1048576
+    }
+  ]
+}

@@ -28,7 +28,7 @@ from lapaz_datos.geo import (
     MacroRecord,
     classify_ica,
 )
-from lapaz_datos.pipeline import DATASET_SCHEMAS, run_refresh
+from lapaz_datos.pipeline import DATASET_SCHEMAS, DATASET_SPECS, _coerce_bool, run_refresh
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = REPO_ROOT / "data"
@@ -225,9 +225,24 @@ def test_pad_dpa_code_and_federated_invariants() -> None:
     assert all(r["unidad"] == "USD/m²" for r in inmo_m2)
     assert all("_" not in r["desagregacion"] for r in inmo_rows)
 
-    # Catalog has all 32 sources; solo_catalogo has 0 records & 0 rows in federado_indicadores
-    assert len(cat_rows) == 32
+    # Catalog includes all original 32 sources plus catalogo-lapaz and Datatón sources;
+    # solo_catalogo has 0 records & 0 rows in federado_indicadores
+    cat_ids = [row["fuente_id"] for row in cat_rows]
+    assert len(cat_ids) == len(set(cat_ids)), "Duplicate fuente_id in fuentes_catalogo.csv"
+    assert len(cat_rows) >= 37
+    for required_id in (
+        "gamlp-anuario",
+        "geodatos-vectores",
+        "hackathon-lapaz-aire",
+        "catalogo-lapaz",
+        "dataton-lapaz-2026-punto-cero",
+        "dataton-d1-base-digital",
+        "dataton-d3-cpv2012",
+        "dataton-d5-educacion",
+    ):
+        assert required_id in cat_ids, f"Missing {required_id} in fuentes_catalogo.csv"
     fed_ids = {r["fuente_id"] for r in fed_rows}
+    assert fed_ids.issubset(set(cat_ids)), f"federado fuente_ids absent from catalog: {fed_ids - set(cat_ids)}"
     jargon_re = re.compile(r"\b(ODKN|OKF|ODCS|XKOS|DuckDB|SQL|Parquet|SHA-256|RFC-4180|HTTP\s*404|WFS)\b", re.I)
     for row in cat_rows:
         assert not jargon_re.search(row["nombre"]), f"Jargon in nombre: {row['nombre']}"
@@ -276,7 +291,9 @@ def test_utf8_no_bom_lf_csv_parquet_parity_and_manifest() -> None:
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     assert manifest["municipio_codigo"] == "020101"
     assert manifest["municipio_nombre"] == "Nuestra Señora de La Paz"
-    assert len(manifest["files"]) == 8
+    expected_ids = {spec[0] for spec in DATASET_SPECS}
+    assert len(manifest["files"]) == len(DATASET_SPECS)
+    assert {entry["id"] for entry in manifest["files"]} == expected_ids
 
     for entry in manifest["files"]:
         csv_file = REPO_ROOT / entry["path"]
@@ -363,6 +380,8 @@ def test_keep_snapshot_on_error_preserves_prior_snapshot(tmp_path: Path, monkeyp
     monkeypatch.setattr("lapaz_datos.pipeline.extract_gamlp", _boom)
     monkeypatch.setattr("lapaz_datos.pipeline.extract_territorial_geometries", _boom)
     monkeypatch.setattr("lapaz_datos.pipeline.extract_all_federated", _boom)
+    monkeypatch.setattr("lapaz_datos.pipeline.extract_catalogo_sit", _boom)
+    monkeypatch.setattr("lapaz_datos.pipeline.extract_dataton", _boom)
 
     result = run_refresh(
         data_dir=tmp_data,
@@ -372,7 +391,20 @@ def test_keep_snapshot_on_error_preserves_prior_snapshot(tmp_path: Path, monkeyp
     )
 
     after_hashes = {f["id"]: f["sha256"] for f in result["manifest"]["files"]}
-    for ds_id in ("gamlp_catalogo", "gamlp_observaciones", "territorio_macrodistritos", "territorio_distritos", "federado_indicadores"):
+    for ds_id in (
+        "gamlp_catalogo",
+        "gamlp_observaciones",
+        "territorio_macrodistritos",
+        "territorio_distritos",
+        "federado_indicadores",
+        "catalogo_sit_indice",
+        "catalogo_sit_observaciones",
+        "catalogo_sit_crosswalk",
+        "dataton_base_digital",
+        "dataton_educacion_urbana",
+        "dataton_metas_u4ssc",
+        "dataton_desafios_scorecard",
+    ):
         assert after_hashes[ds_id] == before_hashes[ds_id]
 
     # Parquet Arrow schemas must never degrade to string on carry-forward
@@ -384,7 +416,7 @@ def test_keep_snapshot_on_error_preserves_prior_snapshot(tmp_path: Path, monkeyp
 
     # Reconciliation audit sections must be preserved (never wiped to {})
     disk_recon = json.loads((tmp_data / "processed" / "reconciliation_report.json").read_text(encoding="utf-8"))
-    for section in ("gamlp", "geo", "air_quality", "civic_points", "federated"):
+    for section in ("gamlp", "geo", "air_quality", "civic_points", "federated", "catalogo_sit", "dataton"):
         assert disk_recon[section] == before_recon[section]
         assert len(disk_recon[section]) > 0
 
@@ -392,6 +424,8 @@ def test_keep_snapshot_on_error_preserves_prior_snapshot(tmp_path: Path, monkeyp
     preserved_components = {item["component"] for item in preserved}
     assert "gamlp" in preserved_components
     assert "geo_vectors" in preserved_components
+    assert "catalogo_sit" in preserved_components
+    assert "dataton" in preserved_components
 
 
 def test_partial_failure_preserves_territorio_overlays_and_parquet_schemas(
@@ -468,6 +502,8 @@ def test_partial_failure_preserves_territorio_overlays_and_parquet_schemas(
     monkeypatch.setattr("lapaz_datos.pipeline.extract_territorial_geometries", _ok_geo)
     monkeypatch.setattr("lapaz_datos.pipeline.extract_air_quality", _boom)
     monkeypatch.setattr("lapaz_datos.pipeline.extract_civic_points", _boom)
+    monkeypatch.setattr("lapaz_datos.pipeline.extract_catalogo_sit", _boom)
+    monkeypatch.setattr("lapaz_datos.pipeline.extract_dataton", _boom)
     monkeypatch.setattr(federated_mod, "FEDERATED_EXTRACTORS", patched_extractors)
 
     result = run_refresh(
@@ -495,6 +531,10 @@ def test_partial_failure_preserves_territorio_overlays_and_parquet_schemas(
             "ofertas_inmobiliarias",
             "precio_m2_venta_usd_mediana",
             "estaciones_aire",
+            "unidades_educativas",
+            "estudiantes_2024",
+            "ue_con_internet_pct",
+            "ue_con_laboratorio_pct",
         ):
             assert after_macro[cm][col] == prev[col], f"Macro {cm} col {col}: {after_macro[cm][col]} != {prev[col]}"
 
@@ -510,12 +550,17 @@ def test_partial_failure_preserves_territorio_overlays_and_parquet_schemas(
             "ofertas_inmobiliarias",
             "precio_m2_venta_usd_mediana",
             "estaciones_aire",
+            "unidades_educativas",
+            "estudiantes_2024",
+            "ue_con_internet_pct",
+            "ue_con_laboratorio_pct",
         ):
             assert after_dist[cd][col] == prev[col], f"Distrito {cd} col {col}: {after_dist[cd][col]} != {prev[col]}"
 
     assert sum(int(r["robos_2025"]) for r in after_macro.values()) == 3395
     assert sum(int(r["oficinas_justicia"]) for r in after_macro.values()) == 10
     assert sum(int(r["estaciones_teleferico"]) for r in after_macro.values()) == 19
+    assert sum(int(r["unidades_educativas"]) for r in after_macro.values()) == 430
 
     # Canonical Parquet Arrow types preserved across mixed fresh + carried-forward rows
     for ds_id, expected_schema in DATASET_SCHEMAS.items():
@@ -524,10 +569,12 @@ def test_partial_failure_preserves_territorio_overlays_and_parquet_schemas(
 
     # Reconciliation retains non-empty audit sections for all components
     disk_recon = json.loads((tmp_data / "processed" / "reconciliation_report.json").read_text(encoding="utf-8"))
-    for section in ("gamlp", "geo", "air_quality", "civic_points", "federated"):
+    for section in ("gamlp", "geo", "air_quality", "civic_points", "federated", "catalogo_sit", "dataton"):
         assert len(disk_recon[section]) > 0
     assert disk_recon["gamlp"] == before_recon["gamlp"]
     assert disk_recon["civic_points"] == before_recon["civic_points"]
+    assert disk_recon["catalogo_sit"] == before_recon["catalogo_sit"]
+    assert disk_recon["dataton"] == before_recon["dataton"]
     assert any(item["component"] == "federated:portales-mp" for item in result["reconciliation"]["preserved_from_snapshot"])
 
 
@@ -813,25 +860,40 @@ def test_pipeline_preserves_degraded_catalog_validates_geojson_and_stable_genera
     monkeypatch.setattr("lapaz_datos.pipeline.extract_gamlp", _boom)
     monkeypatch.setattr("lapaz_datos.pipeline.extract_territorial_geometries", _boom)
     monkeypatch.setattr("lapaz_datos.pipeline.extract_all_federated", _boom)
+    monkeypatch.setattr("lapaz_datos.pipeline.extract_catalogo_sit", _boom)
+    monkeypatch.setattr("lapaz_datos.pipeline.extract_dataton", _boom)
 
     run_refresh(data_dir=tmp_data, polite_delay=0.0, keep_snapshot_on_error=True, only="gamlp")
     with cat_path.open("r", encoding="utf-8", newline="") as fh:
         after_cat = list(csv.DictReader(fh))
-    assert len(after_cat) == 32
+    assert len(after_cat) == len(cat_rows)
     assert any(r["fuente_id"] == "sismos" for r in after_cat)
 
-    # 2. Full outage under only="all" records air_quality + civic_points + federated AND keeps generated_at stable
+    # 2. Full outage under only="all" records air_quality + civic_points + federated + catalogo_sit + dataton AND keeps generated_at stable
     before_manifest = json.loads((tmp_data / "manifest.json").read_text(encoding="utf-8"))
     res_outage = run_refresh(data_dir=tmp_data, polite_delay=0.0, keep_snapshot_on_error=True, only="all")
     preserved_comps = {item["component"] for item in res_outage["reconciliation"]["preserved_from_snapshot"]}
-    assert {"gamlp", "geo_vectors", "air_quality", "civic_points", "federated"}.issubset(preserved_comps)
+    assert {
+        "gamlp",
+        "geo_vectors",
+        "air_quality",
+        "civic_points",
+        "federated",
+        "catalogo_sit",
+        "dataton",
+    }.issubset(preserved_comps)
     assert res_outage["manifest"]["generated_at"] == before_manifest["generated_at"]
     assert res_outage["reconciliation"]["generated_at"] == before_manifest["generated_at"]
 
-    # 3. _validate_staged_outputs rejects invalid/empty GeoJSON files
+    # 3. _validate_staged_outputs rejects invalid/empty GeoJSON files (including unidades_educativas.geojson)
     bad_stage = tmp_path / "bad_stage"
     shutil.copytree(DATA_DIR / "normalized", bad_stage / "normalized")
     shutil.copytree(DATA_DIR / "geo", bad_stage / "geo")
+    (bad_stage / "geo" / "unidades_educativas.geojson").write_text(
+        '{"type":"FeatureCollection","features":[]}\n', encoding="utf-8"
+    )
+    with pytest.raises(ValueError, match="unidades_educativas.geojson"):
+        _validate_staged_outputs(bad_stage)
     (bad_stage / "geo" / "estaciones_aire.geojson").write_text('{"type":"FeatureCollection","features":[]}\n', encoding="utf-8")
     with pytest.raises(ValueError, match="estaciones_aire.geojson"):
         _validate_staged_outputs(bad_stage)
@@ -859,6 +921,8 @@ def test_cli_refresh_cmd_fail_closed_recovery_and_empty_dir(
     monkeypatch.setattr("lapaz_datos.pipeline.extract_gamlp", _boom)
     monkeypatch.setattr("lapaz_datos.pipeline.extract_territorial_geometries", _boom)
     monkeypatch.setattr("lapaz_datos.pipeline.extract_all_federated", _boom)
+    monkeypatch.setattr("lapaz_datos.pipeline.extract_catalogo_sit", _boom)
+    monkeypatch.setattr("lapaz_datos.pipeline.extract_dataton", _boom)
 
     # 1. Default fail-closed: exits 1 cleanly without traceback, preserves manifest, no leftover .staging-*
     res_fail = runner.invoke(cli_main, ["refresh", "--data-dir", str(tmp_data), "--polite-delay", "0"])
@@ -1031,3 +1095,126 @@ def test_pipeline_sanitization_control_chars_non_finite_floats_and_schemaless_pa
     ]
 
 
+def test_unidades_educativas_geojson_and_territorio_education_parity() -> None:
+    gj_path = DATA_DIR / "geo" / "unidades_educativas.geojson"
+    raw = gj_path.read_bytes()
+    assert not raw.startswith(b"\xef\xbb\xbf")
+    assert b"\r" not in raw
+    gj = json.loads(raw.decode("utf-8"))
+    assert gj["type"] == "FeatureCollection"
+    feats = gj["features"]
+    assert len(feats) > 0
+
+    pii_col_re = re.compile(
+        r"correo|e-?mail|tel[eé]f|celular|whatsapp|apellido|c[eé]dula|\bci\b|"
+        r"docente|director|nacimiento|proponente|contacto|encargado",
+        re.I,
+    )
+    for f in feats:
+        assert f["geometry"]["type"] == "Point"
+        lon, lat = f["geometry"]["coordinates"]
+        assert -68.35 <= lon <= -67.80
+        assert -16.75 <= lat <= -15.90
+        assert round(lon, 5) == lon
+        assert round(lat, 5) == lat
+        for key in f["properties"]:
+            assert not pii_col_re.search(key), f"PII key leaked in GeoJSON: {key}"
+
+    with (DATA_DIR / "normalized" / "territorio_macrodistritos.csv").open("r", encoding="utf-8", newline="") as fh:
+        macro_rows = list(csv.DictReader(fh))
+    with (DATA_DIR / "normalized" / "territorio_distritos.csv").open("r", encoding="utf-8", newline="") as fh:
+        dist_rows = list(csv.DictReader(fh))
+    with (DATA_DIR / "normalized" / "dataton_educacion_urbana.csv").open("r", encoding="utf-8", newline="") as fh:
+        edu_rows = list(csv.DictReader(fh))
+
+    active_edu = [
+        r
+        for r in edu_rows
+        if "CERRADO" not in (r["tipo_centro"] or "").upper()
+        and "LIMITE" not in (r["tipo_centro"] or "").upper()
+    ]
+    assert sum(int(r["unidades_educativas"]) for r in macro_rows) == sum(
+        1 for r in active_edu if r["macrodistrito_codigo"]
+    )
+    assert sum(int(r["estudiantes_2024"]) for r in macro_rows) == sum(
+        int(r["total_estudiantes"]) for r in active_edu if r["macrodistrito_codigo"] and r["total_estudiantes"]
+    )
+    assert sum(int(r["unidades_educativas"]) for r in dist_rows) == sum(
+        1 for r in active_edu if r["distrito_codigo"]
+    )
+    assert sum(int(r["estudiantes_2024"]) for r in dist_rows) == sum(
+        int(r["total_estudiantes"]) for r in active_edu if r["distrito_codigo"] and r["total_estudiantes"]
+    )
+
+
+def test_coerce_bool_and_reconciliation_extended_sections() -> None:
+    assert _coerce_bool(True) is True
+    assert _coerce_bool(False) is False
+    assert _coerce_bool("True") is True
+    assert _coerce_bool("False") is False
+    assert _coerce_bool("true") is True
+    assert _coerce_bool("false") is False
+    assert _coerce_bool("1") is True
+    assert _coerce_bool("0") is False
+    assert _coerce_bool("") is None
+    assert _coerce_bool(None) is None
+    with pytest.raises(ValueError):
+        _coerce_bool("maybe")
+
+    recon = json.loads((DATA_DIR / "processed" / "reconciliation_report.json").read_text(encoding="utf-8"))
+    cat_recon = recon["catalogo_sit"]
+    assert cat_recon["indice_rows_total"] == 618
+    assert cat_recon["observaciones_rows_total"] == 66671
+    assert cat_recon["crosswalk_pairs_total"] == 57
+    assert cat_recon["dedup_winner_counts"]["sit"] == 40
+    assert cat_recon["dedup_winner_counts"]["anuario"] == 17
+
+    dt_recon = recon["dataton"]
+    assert set(dt_recon["desafios"].keys()) == {"D1", "D2", "D3", "D4", "D5"}
+    assert dt_recon["all_readiness_levels_le_5"] is True
+    assert dt_recon["readiness_max_nivel"] <= 5
+    assert dt_recon["pii_check"]["total_hits"] == 0
+    assert dt_recon["metas_summary"]["total"] == 94
+    assert dt_recon["d5_geocoding"]["schools_geojson_features"] > 0
+
+
+def test_cli_only_dataton_idempotent_and_uses_catalogo_sit(tmp_path: Path) -> None:
+    local_dataton = Path(
+        "/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/"
+        "d479d72f-01c8-4dce-8cc4-077e135bf7b0/scratch/dataton-lapaz"
+    )
+    if not local_dataton.is_dir():
+        pytest.skip("Local scratch dataton-lapaz clone unavailable")
+
+    from click.testing import CliRunner
+
+    from lapaz_datos.cli import main as cli_main
+
+    tmp_data = tmp_path / "data"
+    shutil.copytree(DATA_DIR, tmp_data)
+    before_fed = (tmp_data / "normalized" / "federado_indicadores.csv").read_bytes()
+    before_cat = (tmp_data / "normalized" / "fuentes_catalogo.csv").read_bytes()
+    before_manifest = (tmp_data / "manifest.json").read_bytes()
+
+    runner = CliRunner()
+    res = runner.invoke(
+        cli_main,
+        [
+            "refresh",
+            "--data-dir",
+            str(tmp_data),
+            "--only",
+            "dataton",
+            "--dataton-repo",
+            str(local_dataton),
+            "--keep-snapshot-on-error",
+        ],
+    )
+    assert res.exit_code == 0, res.output
+    assert (tmp_data / "normalized" / "federado_indicadores.csv").read_bytes() == before_fed
+    assert (tmp_data / "normalized" / "fuentes_catalogo.csv").read_bytes() == before_cat
+    assert (tmp_data / "manifest.json").read_bytes() == before_manifest
+
+    with (tmp_data / "normalized" / "dataton_metas_u4ssc.csv").open("r", encoding="utf-8", newline="") as fh:
+        metas = list(csv.DictReader(fh))
+    assert any("paquete=sit" in m["enlace_parametro"] for m in metas)

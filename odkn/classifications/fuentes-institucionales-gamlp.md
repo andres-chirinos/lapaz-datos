@@ -20,12 +20,12 @@ sources:
   title: Data Package Frictionless v2 de clasificaciones
 generated:
   by: lapaz-datos/build-odkn
-  at: '2026-12-28T17:29:18Z'
+  at: '2026-12-29T12:49:24Z'
 x-odkn:
   metadata:
   - standard: datapackage/2.0
     path: /classifications/datapackage.yaml
-    sha256: e1669123ba36f5867eeeec61b4e90078bfa980610a56c74ac9fa7c2c4ebecb9e
+    sha256: a4410581b1e44ee33583763a96ac9a1faadcb9eb7e5f8775946790a894dde0a6
   contracts:
   - standard: tableschema/2.0
     path: /classifications/fuentes-institucionales-gamlp.schema.json

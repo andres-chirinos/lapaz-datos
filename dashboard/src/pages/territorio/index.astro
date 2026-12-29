@@ -12,7 +12,7 @@ const territorioPath = path.resolve(process.cwd(), 'public', 'data', 'territorio
 const metaPath = path.resolve(process.cwd(), 'public', 'data', 'meta.json');
 const territorioData = JSON.parse(fs.readFileSync(territorioPath, 'utf8'));
 const meta = JSON.parse(fs.readFileSync(metaPath, 'utf8'));
-const { estacionesAire, notasTerritoriales } = territorioData;
+const { estacionesAire, educacionResumen, notasTerritoriales } = territorioData;
 
 const fmtEs = (n: number | null | undefined, digits = 0) => {
   if (n === null || n === undefined || !Number.isFinite(Number(n))) return 'Sin dato';
@@ -24,12 +24,12 @@ const fmtEs = (n: number | null | undefined, digits = 0) => {
 ---
 <EditorialLayout
   title="Territorio"
-  description={`Mapa vectorial offline de los ${fmtEs(meta.totales.macrodistritos)} macrodistritos, ${fmtEs(meta.totales.distritos)} distritos municipales, estaciones de calidad del aire e infraestructura cívica de La Paz.`}
+  description={`Mapa vectorial offline de los ${fmtEs(meta.totales.macrodistritos)} macrodistritos, ${fmtEs(meta.totales.distritos)} distritos municipales, estaciones de calidad del aire, unidades educativas e infraestructura cívica de La Paz.`}
   activeNav="territorio"
 >
   <PageHeader
     title="Territorio"
-    subtitle={`Cartografía vectorial offline en doble nivel territorial: ${fmtEs(meta.totales.macrodistritos)} macrodistritos, ${fmtEs(meta.totales.distritos)} distritos municipales, estaciones de monitoreo del aire e infraestructura cívica.`}
+    subtitle={`Cartografía vectorial offline en doble nivel territorial: ${fmtEs(meta.totales.macrodistritos)} macrodistritos, ${fmtEs(meta.totales.distritos)} distritos municipales, estaciones de aire, unidades educativas e infraestructura cívica.`}
     source="GAMLP, Red MoniCA, SIARH (MMAyA), Mi Teleférico, SEPREC, ASFI, Ministerio Público y Órgano Judicial"
     updatedAt={`Corte ${meta.fechaCorte}`}
   />
@@ -72,6 +72,10 @@ const fmtEs = (n: number | null | undefined, digits = 0) => {
             <input type="checkbox" id="toggle-infra" />
             <span>Infraestructura cívica ({fmtEs(meta.totales.puntosCivicos)})</span>
           </label>
+          <label class="checkbox-pill">
+            <input type="checkbox" id="toggle-escuelas" />
+            <span>Unidades educativas ({fmtEs(educacionResumen?.georreferenciadas ?? meta.totales.educacionGeorreferenciada)})</span>
+          </label>
         </div>
       </div>
 
@@ -100,6 +104,7 @@ const fmtEs = (n: number | null | undefined, digits = 0) => {
         <dt>Población proyectada ({meta.totales.gamlpAnioMax})</dt><dd>{fmtEs(meta.totales.poblacionProyectada2025)} hab.</dd>
         <dt>Unidades territoriales</dt><dd>{fmtEs(meta.totales.macrodistritos)} macrodistritos · {fmtEs(meta.totales.distritos)} distritos</dd>
         <dt>Estaciones de aire verificadas</dt><dd>{fmtEs(meta.totales.estacionesAire)} estaciones ({fmtEs(meta.totales.observacionesAire)} lecturas)</dd>
+        <dt>Educación urbana (2024)</dt><dd>{fmtEs(meta.totales.unidadesEducativas)} escuelas · {fmtEs(meta.totales.estudiantes2024)} est.</dd>
         <dt>Infraestructura cívica</dt><dd>{fmtEs(meta.totales.puntosTeleferico)} Teleférico · {fmtEs(meta.totales.puntosJusticia)} Justicia</dd>
       </dl>
       <div id="detail-action-wrap"></div>
@@ -164,6 +169,14 @@ const fmtEs = (n: number | null | undefined, digits = 0) => {
             <span class="scope-badge scope-badge--distrito-catastral">{fmtEs(notasTerritoriales.catastral.distritosCatastrales)} zonas</span>
           </div>
           <p class="card-subtitle">{notasTerritoriales.catastral.nota}</p>
+        </article>
+
+        <article class="context-box">
+          <div class="context-box-head">
+            <h3>Educación</h3>
+            <span class="scope-badge scope-badge--municipal">{fmtEs(educacionResumen?.georreferenciadas ?? meta.totales.educacionGeorreferenciada)} en mapa</span>
+          </div>
+          <p class="card-subtitle">{notasTerritoriales.educacion}</p>
         </article>
 
         <article class="context-box">

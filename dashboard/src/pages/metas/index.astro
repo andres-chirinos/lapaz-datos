@@ -1,0 +1,536 @@
+---
+import fs from 'node:fs';
+import path from 'node:path';
+import EditorialLayout from '../../layouts/EditorialLayout.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import KpiStrip from '../../components/KpiStrip.astro';
+import { DIMENSIONES_CALIDAD } from '../../data/catalog.js';
+
+const rawBase = import.meta.env.BASE_URL || '/lapaz-datos/';
+const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
+
+const metasPath = path.resolve(process.cwd(), 'public', 'data', 'metas.json');
+const metasData = JSON.parse(fs.readFileSync(metasPath, 'utf8'));
+
+const { fechaCorte, fechaLineaBase, kpis, desafios, niveles, indicadores } = metasData;
+
+const totalIndicadores = indicadores.length;
+const totalD5 = indicadores.filter((i: any) => i.desafio === 'D5').length;
+const totalU4ssc = totalIndicadores - totalD5;
+const totalConDatos = indicadores.filter((i: any) => i.estado === 'con-datos').length;
+const totalCandidatas = indicadores.filter((i: any) => i.estado === 'fuente-candidata').length;
+const totalBrechas = indicadores.filter((i: any) => i.estado === 'brecha').length;
+
+const nivelMap = new Map<number, string>(niveles.map((n: any) => [Number(n.nivel), String(n.nombre)]));
+const nivelesAuto = niveles.filter((n: any) => !n.revisionHumana);
+const nivelesHumanos = niveles.filter((n: any) => n.revisionHumana);
+const maxAutoNivel = Math.max(...nivelesAuto.map((n: any) => Number(n.nivel)), 5);
+const maxAutoNombre = nivelMap.get(maxAutoNivel) || 'Reutilizable';
+const minAutoNombre = nivelMap.get(0) || 'Desconocido';
+
+const defaultDesafio = desafios[0];
+const ALLOWED_VISTAS = new Set(['resumen', 'indicadores', 'territorio', 'datos', 'metas']);
+
+const fmtInt = (n: number) =>
+  new Intl.NumberFormat('es-BO', { maximumFractionDigits: 0 }).format(n);
+const fmtPct = (v: number | null | undefined) => {
+  if (v === null || v === undefined || !Number.isFinite(Number(v))) return 'No medible';
+  return `${new Intl.NumberFormat('es-BO', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Number(v) * 100)} %`;
+};
+const fmtDelta = (antes: number | null | undefined, actual: number | null | undefined) => {
+  if (antes === null || antes === undefined || actual === null || actual === undefined) {
+    if (actual !== null && actual !== undefined) return { text: 'Nueva medición', tone: 'up' };
+    return { text: '—', tone: 'muted' };
+  }
+  const diff = (Number(actual) - Number(antes)) * 100;
+  if (Math.abs(diff) < 0.05) return { text: 'Sin cambio', tone: 'muted' };
+  const formatted = new Intl.NumberFormat('es-BO', {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  }).format(Math.abs(diff));
+  return diff > 0
+    ? { text: `+${formatted} pp`, tone: 'up' }
+    : { text: `−${formatted} pp`, tone: 'down' };
+};
+
+const formatTipoShort = (tipo: string) =>
+  tipo === 'Fichas de educación' ? 'Educación' : tipo;
+
+const buildMetaHref = (enlaceVista: string, enlaceParametro: string) => {
+  const vista = String(enlaceVista ?? '').trim().replace(/^\/+|\/+$/g, '');
+  if (!vista || !ALLOWED_VISTAS.has(vista)) return '';
+  let param = String(enlaceParametro ?? '').trim();
+  if (param.startsWith(`${vista}/?`)) param = param.slice(vista.length + 2);
+  else if (param.startsWith(`${vista}?`)) param = param.slice(vista.length + 1);
+  else if (param.startsWith('?')) param = param.slice(1);
+  const pathPart = vista === 'resumen' ? base : `${base}${vista}/`;
+  return `${pathPart}${param ? `?${param}` : ''}`;
+};
+
+const getLinkLabel = (enlaceVista: string) => {
+  if (enlaceVista === 'territorio') return 'Ver mapa';
+  if (enlaceVista === 'datos') return 'Ver tabla';
+  if (enlaceVista === 'resumen') return 'Ver resumen';
+  return 'Ver gráfico';
+};
+
+const normalizeSearch = (raw: unknown) =>
+  String(raw ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+
+const orderedDefaultDims = DIMENSIONES_CALIDAD.map(
+  (dim) => defaultDesafio?.dimensiones?.find((d: any) => d.id === dim.id) || { ...dim, antes: null, actual: null },
+);
+---
+<EditorialLayout
+  title="Metas"
+  description={`Seguimiento verificable de ${fmtInt(totalIndicadores)} indicadores y fichas de ciudad inteligente en La Paz (${fmtInt(totalU4ssc)} U4SSC y ${fmtInt(totalD5)} de educación) a través de ${fmtInt(desafios.length)} desafíos.`}
+  activeNav="metas"
+>
+  <PageHeader
+    title="Metas"
+    subtitle={`Seguimiento verificable de ${fmtInt(totalIndicadores)} indicadores y fichas (${fmtInt(totalU4ssc)} del estándar U4SSC y ${fmtInt(totalD5)} de educación urbana) en ${fmtInt(desafios.length)} desafíos hacia una ciudad inteligente.`}
+    source="Estándar U4SSC, Punto Cero 2026 y fichas de educación municipal (DEDH)"
+    updatedAt={`Corte ${fechaCorte}`}
+  />
+
+  <KpiStrip items={kpis} />
+
+  <div class="editorial-callout editorial-callout--neutral" style="margin-bottom: 20px;">
+    <strong>Escala de preparación verificable:</strong> el cálculo automático evalúa únicamente los niveles{' '}
+    <strong>0 ({minAutoNombre}) a {maxAutoNivel} ({maxAutoNombre})</strong> sobre evidencia comprobable (línea base{' '}
+    {fechaLineaBase} frente a corte {fechaCorte}). Los niveles{' '}
+    {nivelesHumanos.map((n: any, idx: number) => (
+      <>
+        {idx > 0 ? ' y ' : ''}
+        <strong>{n.nivel} ({n.nombre})</strong>
+      </>
+    ))}{' '}
+    requieren estrictamente <strong>revisión humana institucional</strong> y nunca se asignan de forma automática.
+  </div>
+
+  <div class="editorial-grid" id="metas-root">
+    <!-- Tarjeta 1: Cobertura por desafíos -->
+    <section class="editorial-card span-6">
+      <div class="card-head">
+        <div class="card-head-left">
+          <h2>Desafíos</h2>
+          <span class="scope-badge scope-badge--municipal">{fmtInt(desafios.length)} desafíos</span>
+        </div>
+        <button type="button" class="editorial-btn" id="metas-desafios-reset" hidden>
+          Mostrar todos
+        </button>
+      </div>
+      <p class="card-subtitle">
+        Estado de cobertura actual por desafío: {fmtInt(totalConDatos)} con datos, {fmtInt(totalCandidatas)} con fuente candidata y {fmtInt(totalBrechas)} brechas.
+      </p>
+
+      <div class="map-legend" aria-hidden="true">
+        <div class="legend-swatches">
+          <span class="legend-swatch">
+            <span class="legend-box" style="background:#1D4E6E;border-color:#1D4E6E;"></span>
+            Con datos
+          </span>
+          <span class="legend-swatch">
+            <span class="legend-box" style="background:#C27D2C;border-color:#C27D2C;"></span>
+            Fuente candidata
+          </span>
+          <span class="legend-swatch">
+            <span class="legend-box" style="background:#D8D5CC;border-color:#CBC8BF;"></span>
+            Brecha
+          </span>
+        </div>
+      </div>
+
+      <div class="chart-host" id="chart-metas-desafios"></div>
+
+      <div class="chip-bar" role="group" aria-label="Filtrar por desafío" id="metas-desafio-chips">
+        <button type="button" class="chip-btn" data-desafio="" aria-pressed="true">
+          Todos <span class="chip-count">{fmtInt(totalIndicadores)}</span>
+        </button>
+        {desafios.map((d: any) => (
+          <button type="button" class="chip-btn" data-desafio={d.id} aria-pressed="false" title={d.titulo}>
+            {d.id} · {d.tituloCorto} <span class="chip-count">{fmtInt(d.totalIndicadores)}</span>
+          </button>
+        ))}
+      </div>
+
+      <div class="card-footer">
+        <span>Línea base: {fechaLineaBase}</span>
+        <span>Seleccione un desafío para enfocar Calidad y Matriz</span>
+      </div>
+    </section>
+
+    <!-- Tarjeta 2: Preparación verificable -->
+    <section class="editorial-card span-6">
+      <div class="card-head">
+        <div class="card-head-left">
+          <h2>Preparación</h2>
+          <span class="scope-badge scope-badge--catastral">Escala 0–7</span>
+        </div>
+      </div>
+      <p class="card-subtitle">
+        Comparación entre la línea base ({fechaLineaBase}) y el nivel verificable actual. La franja sombreada (5–7) corresponde a revisión humana.
+      </p>
+
+      <div class="map-legend" aria-hidden="true">
+        <div class="legend-swatches">
+          <span class="legend-swatch">
+            <span style="display:inline-block;width:10px;height:10px;border-radius:999px;border:2px solid #5A626A;background:#FFFFFF;"></span>
+            Línea base
+          </span>
+          <span class="legend-swatch">
+            <span style="display:inline-block;width:10px;height:10px;border-radius:999px;background:#1D4E6E;"></span>
+            Actual verificable
+          </span>
+          <span class="legend-swatch">
+            <span style="display:inline-block;width:14px;height:0;border-top:2px dashed #B84A39;"></span>
+            Tope automático ({maxAutoNivel})
+          </span>
+          <span class="legend-swatch">
+            <span class="legend-box" style="background:#F4F3EF;border-color:#CBC8BF;"></span>
+            Revisión humana
+          </span>
+        </div>
+      </div>
+
+      <div class="chart-host" id="chart-metas-preparacion"></div>
+
+      <div style="display:flex;flex-direction:column;gap:6px;margin-top:2px;" id="metas-readiness-list">
+        {desafios.map((d: any) => (
+          <button
+            type="button"
+            class="table-row-select-btn"
+            data-readiness-desafio={d.id}
+            aria-pressed="false"
+            style="display:grid;grid-template-columns:minmax(108px,138px) minmax(64px,1fr) auto;align-items:center;gap:10px;width:100%;padding:5px 8px;border:1px solid transparent;border-radius:4px;text-decoration:none;"
+          >
+            <span style="font-size:0.8rem;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+              {d.id} · {d.tituloCorto}
+            </span>
+            <span class="readiness-bar" style="gap:0;">
+              <progress
+                class={`readiness-meter${Number(d.nivelActual) <= 1 ? ' readiness-meter--warn' : ''}`}
+                max={maxAutoNivel}
+                value={Math.min(Number(d.nivelActual), maxAutoNivel)}
+                aria-label={`Nivel verificable de ${d.id} ${d.tituloCorto}: ${d.nivelActual} de ${maxAutoNivel} (${d.nivelActualNombre})`}
+              />
+            </span>
+            <span class="readiness-bar-value" style="font-size:0.75rem;color:var(--ink-muted);">
+              {d.nivelAntes} → {d.nivelActual}/{maxAutoNivel}
+            </span>
+          </button>
+        ))}
+      </div>
+
+      <div class="card-footer">
+        <span>Tope automático: {maxAutoNivel} ({maxAutoNombre})</span>
+        <span>Niveles 6–7 pendientes de revisión humana</span>
+      </div>
+    </section>
+
+    <!-- Tarjeta 3: Calidad en 8 dimensiones -->
+    <section class="editorial-card span-12">
+      <div class="card-head">
+        <div class="card-head-left">
+          <h2>Calidad</h2>
+          <span class="scope-badge scope-badge--municipal" id="metas-calidad-badge">
+            {defaultDesafio?.id} · {defaultDesafio?.tituloCorto}
+          </span>
+        </div>
+        <div class="control-field control-field--compact">
+          <label for="metas-calidad-select" class="sr-only">Seleccionar desafío para dimensiones de calidad</label>
+          <select id="metas-calidad-select" aria-label="Seleccionar desafío en el panel de calidad">
+            {desafios.map((d: any) => (
+              <option value={d.id}>{d.id} — {d.tituloCorto}</option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      <p class="card-subtitle" id="metas-calidad-subtitle">
+        {defaultDesafio?.titulo} · Tipo: {formatTipoShort(defaultDesafio?.tipo)} · Responsable: {defaultDesafio?.responsable}.
+      </p>
+
+      <div class="map-legend" aria-hidden="true">
+        <div class="legend-swatches">
+          <span class="legend-swatch">
+            <span style="display:inline-block;width:10px;height:10px;border-radius:999px;border:2px solid #5A626A;background:#FFFFFF;"></span>
+            Línea base ({fechaLineaBase})
+          </span>
+          <span class="legend-swatch">
+            <span style="display:inline-block;width:10px;height:10px;border-radius:999px;background:#1D4E6E;"></span>
+            Actual verificable
+          </span>
+          <span class="legend-swatch">
+            <span style="display:inline-block;width:10px;height:10px;border-radius:999px;background:#B84A39;"></span>
+            Descenso frente a base
+          </span>
+          <span class="legend-swatch" style="font-style:italic;">
+            No medible = sin evidencia automática suficiente
+          </span>
+        </div>
+      </div>
+
+      <div class="chart-host" id="chart-metas-calidad"></div>
+
+      <div class="scorecard-grid" id="metas-scorecard-grid">
+        {orderedDefaultDims.map((dim: any) => {
+          const isMeasurable = dim.actual !== null && dim.actual !== undefined && Number.isFinite(Number(dim.actual));
+          const delta = fmtDelta(dim.antes, dim.actual);
+          const deltaColor =
+            delta.tone === 'down'
+              ? 'var(--danger)'
+              : delta.tone === 'muted'
+                ? 'var(--ink-subtle)'
+                : 'var(--accent)';
+          return (
+            <article class="scorecard-item">
+              <div class="scorecard-item-head">
+                <span class="scorecard-item-label">{dim.nombre}</span>
+                <span class="scorecard-item-delta" style={`color:${deltaColor};`}>{delta.text}</span>
+              </div>
+              <p class="scorecard-item-value" style={!isMeasurable ? 'color:var(--ink-muted);font-size:1rem;' : undefined}>
+                {fmtPct(dim.actual)}
+              </p>
+              {isMeasurable && (
+                <progress
+                  class={`readiness-meter${delta.tone === 'down' ? ' readiness-meter--warn' : ''}`}
+                  max="100"
+                  value={Math.max(0, Math.min(100, Number(dim.actual) * 100))}
+                  aria-label={`${dim.nombre}: ${fmtPct(dim.actual)}`}
+                />
+              )}
+              <p class="scorecard-item-note">
+                Base: {fmtPct(dim.antes)}
+              </p>
+            </article>
+          );
+        })}
+      </div>
+
+      <div class="card-footer">
+        <span>8 dimensiones verificables evaluadas sobre datos reales</span>
+        <span>Los valores no medibles se declaran explícitamente, sin rellenar con cero</span>
+      </div>
+    </section>
+
+    <!-- Tarjeta 4: Matriz completa de 94 indicadores y fichas -->
+    <section class="editorial-card span-12">
+      <div class="card-head">
+        <div class="card-head-left">
+          <h2>Matriz</h2>
+          <span class="scope-badge scope-badge--municipal" id="metas-matriz-badge">
+            {fmtInt(totalIndicadores)} registros
+          </span>
+        </div>
+        <button type="button" class="editorial-btn" id="metas-filters-reset" hidden>
+          Limpiar filtros
+        </button>
+      </div>
+
+      <p class="card-subtitle">
+        Detalle completo de los {fmtInt(totalU4ssc)} indicadores U4SSC y las {fmtInt(totalD5)} fichas de educación municipal (D5), con estado de cobertura, preparación verificable y acceso directo a los datos disponibles.
+      </p>
+
+      <div class="controls-bar">
+        <div class="control-field control-field--compact">
+          <label for="metas-filter-desafio">Desafío</label>
+          <select id="metas-filter-desafio">
+            <option value="">Todos</option>
+            {desafios.map((d: any) => (
+              <option value={d.id}>{d.id} — {d.tituloCorto}</option>
+            ))}
+          </select>
+        </div>
+
+        <div class="control-field control-field--compact">
+          <label for="metas-filter-estado">Estado</label>
+          <select id="metas-filter-estado">
+            <option value="">Todos</option>
+            <option value="con-datos">Con datos</option>
+            <option value="fuente-candidata">Fuente candidata</option>
+            <option value="brecha">Brecha</option>
+          </select>
+        </div>
+
+        <div class="control-field control-field--compact">
+          <label for="metas-filter-tipo">Tipo</label>
+          <select id="metas-filter-tipo">
+            <option value="">Todos</option>
+            <option value="Inteligente">Inteligente</option>
+            <option value="Estructural">Estructural</option>
+            <option value="Sostenible">Sostenible</option>
+            <option value="Fichas de educación">Educación</option>
+          </select>
+        </div>
+
+        <div class="control-field" style="flex: 2 1 240px;">
+          <label for="metas-filter">Buscar</label>
+          <input
+            type="search"
+            id="metas-filter"
+            autocomplete="off"
+            placeholder="Filtrar por código, indicador, categoría o fuente (sin acentos)…"
+          />
+        </div>
+      </div>
+
+      <div class="table-meta-actions" style="justify-content:space-between;">
+        <span id="metas-count" role="status">
+          Mostrando {fmtInt(totalIndicadores)} de {fmtInt(totalIndicadores)} registros
+        </span>
+        <span style="font-size:0.76rem;color:var(--ink-subtle);">
+          Clic en cualquier encabezado para ordenar
+        </span>
+      </div>
+
+      <div id="metas-sort-status" class="sr-only" role="status"></div>
+
+      <div class="table-scroll" tabindex="0" role="region" aria-labelledby="metas-table-caption">
+        <table id="tbl-metas" class="editorial-table" style="min-inline-size: 980px;">
+          <caption id="metas-table-caption">
+            Matriz de indicadores U4SSC y fichas de educación municipal de Nuestra Señora de La Paz
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col" data-type="text" style="width:66px;">
+                <button type="button" commandfor="tbl-metas" command="--sort" aria-description="Ordenable">
+                  <span class="th-label">Código</span>
+                  <span class="sort-indicator" aria-hidden="true"></span>
+                </button>
+              </th>
+              <th scope="col" data-type="text" style="width:128px;">
+                <button type="button" commandfor="tbl-metas" command="--sort" aria-description="Ordenable">
+                  <span class="th-label">Desafío</span>
+                  <span class="sort-indicator" aria-hidden="true"></span>
+                </button>
+              </th>
+              <th scope="col" data-type="text" style="width:190px;">
+                <button type="button" commandfor="tbl-metas" command="--sort" aria-description="Ordenable">
+                  <span class="th-label">Indicador</span>
+                  <span class="sort-indicator" aria-hidden="true"></span>
+                </button>
+              </th>
+              <th scope="col" data-type="text" style="width:126px;">
+                <button type="button" commandfor="tbl-metas" command="--sort" aria-description="Ordenable">
+                  <span class="th-label">Categoría</span>
+                  <span class="sort-indicator" aria-hidden="true"></span>
+                </button>
+              </th>
+              <th scope="col" data-type="text" style="width:86px;">
+                <button type="button" commandfor="tbl-metas" command="--sort" aria-description="Ordenable">
+                  <span class="th-label">Tipo</span>
+                  <span class="sort-indicator" aria-hidden="true"></span>
+                </button>
+              </th>
+              <th scope="col" data-type="text" style="width:124px;">
+                <button type="button" commandfor="tbl-metas" command="--sort" aria-description="Ordenable">
+                  <span class="th-label">Estado</span>
+                  <span class="sort-indicator" aria-hidden="true"></span>
+                </button>
+              </th>
+              <th scope="col" data-type="number" class="num" style="width:94px;">
+                <button type="button" commandfor="tbl-metas" command="--sort" aria-description="Ordenable">
+                  <span class="th-label">Preparación</span>
+                  <span class="sort-indicator" aria-hidden="true"></span>
+                </button>
+              </th>
+              <th scope="col" data-type="text" style="width:190px;">
+                <button type="button" commandfor="tbl-metas" command="--sort" aria-description="Ordenable">
+                  <span class="th-label">Fuente</span>
+                  <span class="sort-indicator" aria-hidden="true"></span>
+                </button>
+              </th>
+              <th scope="col" style="width:94px;">Gráfico</th>
+            </tr>
+          </thead>
+          <tbody>
+            {indicadores.map((item: any) => {
+              const href = buildMetaHref(item.enlaceVista, item.enlaceParametro);
+              const linkLabel = getLinkLabel(item.enlaceVista);
+              const antesNombre = nivelMap.get(Number(item.nivelAntes)) || 'Desconocido';
+              const actualNombre = nivelMap.get(Number(item.nivelActual)) || 'Desconocido';
+              const searchBlob = normalizeSearch(
+                [
+                  item.id,
+                  item.desafio,
+                  item.desafioCorto,
+                  item.desafioTitulo,
+                  item.categoria,
+                  item.tipo,
+                  item.nombre,
+                  item.estadoLabel,
+                  item.fuenteResumen,
+                  item.brecha,
+                  actualNombre,
+                ].join(' '),
+              );
+              return (
+                <tr
+                  data-desafio={item.desafio}
+                  data-estado={item.estado}
+                  data-tipo={item.tipo}
+                  data-search={searchBlob}
+                >
+                  <td data-value={item.id} style="white-space:nowrap;font-weight:600;color:var(--accent);font-size:0.8rem;">
+                    {item.id}
+                  </td>
+                  <td data-value={`${item.desafio} ${item.desafioCorto}`} style="font-size:0.8rem;">
+                    <span style="white-space:nowrap;">{item.desafio} ·</span> {item.desafioCorto}
+                  </td>
+                  <td data-value={item.nombre} style="font-weight:500;font-size:0.82rem;line-height:1.35;">
+                    {item.nombre}
+                  </td>
+                  <td data-value={item.categoria} style="color:var(--ink-muted);font-size:0.79rem;line-height:1.35;">
+                    {item.categoria}
+                  </td>
+                  <td data-value={formatTipoShort(item.tipo)} style="white-space:nowrap;font-size:0.8rem;" title={item.tipo}>
+                    {formatTipoShort(item.tipo)}
+                  </td>
+                  <td data-value={item.estadoLabel} style="white-space:nowrap;">
+                    <span class={`scope-badge scope-badge--${item.estado}`}>{item.estadoLabel}</span>
+                  </td>
+                  <td
+                    class="num"
+                    data-value={String(item.nivelActual)}
+                    style="white-space:nowrap;"
+                    title={`${antesNombre} → ${actualNombre} (niveles 6–7 requieren revisión humana)`}
+                  >
+                    <strong>{item.nivelAntes} → {item.nivelActual}</strong>
+                    <div style="font-size:0.71rem;color:var(--ink-subtle);font-weight:400;">
+                      {actualNombre}
+                    </div>
+                  </td>
+                  <td data-value={item.fuenteResumen} style="font-size:0.78rem;line-height:1.35;color:var(--ink-muted);">
+                    {item.fuenteResumen}
+                  </td>
+                  <td style="white-space:nowrap;">
+                    {href ? (
+                      <a class="editorial-btn" href={href} style="padding:4px 8px;font-size:0.75rem;">
+                        {linkLabel}
+                      </a>
+                    ) : (
+                      <span style="font-size:0.76rem;color:var(--ink-subtle);">Sin serie aún</span>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      <p id="metas-empty-state" class="card-subtitle" style="text-align:center;padding:18px 0;" hidden>
+        Ningún indicador coincide con los filtros actuales. Pruebe otra palabra clave o limpie los filtros.
+      </p>
+    </section>
+  </div>
+
+  <script>
+    import '../../ojs/metas.ojs.js';
+  </script>
+</EditorialLayout>

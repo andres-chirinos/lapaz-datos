@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-28T17:29:18Z",
+  "checked_at": "2026-12-29T12:49:24Z",
   "concept_id": "crosswalks/distritos-a-macrodistritos",
   "distributions": [
     {
@@ -13,7 +13,7 @@
             "status": "pass"
           }
         ],
-        "profiled_at": "2026-12-28T17:29:18Z",
+        "profiled_at": "2026-12-29T12:49:24Z",
         "row_count": 23
       },
       "target_ref": "crosswalks/distritos-a-macrodistritos.csv",

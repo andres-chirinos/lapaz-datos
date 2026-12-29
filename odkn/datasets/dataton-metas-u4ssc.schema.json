@@ -1,0 +1,171 @@
+{
+  "$schema": "https://specs.frictionlessdata.io/schemas/table-schema.json",
+  "missingValues": [
+    ""
+  ],
+  "fields": [
+    {
+      "name": "meta_id",
+      "type": "string",
+      "description": "Identificador único de la meta o ficha del Datatón Urbano Punto Cero (D1-01..D5-03).",
+      "constraints": {
+        "required": true,
+        "unique": true
+      }
+    },
+    {
+      "name": "desafio",
+      "type": "string",
+      "description": "Código del desafío temático contenedor (D1 a D5).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "categoria",
+      "type": "string",
+      "description": "Subcategoría temática U4SSC o educativa dentro del desafío.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "tipo",
+      "type": "string",
+      "description": "Tipo de indicador según el marco del Datatón (ej. SMART o ficha educativa).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "nombre",
+      "type": "string",
+      "description": "Nombre descriptivo de la meta o indicador evaluado.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "disponibilidad_bolivia",
+      "type": "string",
+      "description": "Evaluación cualitativa de disponibilidad nacional en la convocatoria del Datatón.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "disponibilidad_la_paz",
+      "type": "string",
+      "description": "Evaluación cualitativa de disponibilidad local en La Paz reportada por la convocatoria.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "fuentes_candidatas",
+      "type": "string",
+      "description": "Fuentes públicas candidatas identificadas originalmente en el inventario del Datatón.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "fuentes_catalogo",
+      "type": "string",
+      "description": "Códigos de catálogo (Fxxx) asociados a la meta.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "productor_fuente",
+      "type": "string",
+      "description": "Entidad(es) productora(s) de la fuente candidata o vigente.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "responsable_desafio",
+      "type": "string",
+      "description": "Unidad municipal designada como responsable institucional del desafío.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "brecha_convocatoria",
+      "type": "string",
+      "description": "Descripción textual de la brecha técnica declarada en la convocatoria.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "estado_cobertura",
+      "type": "string",
+      "description": "Estado auditado de cobertura en el paquete (con_datos, fuente_candidata o brecha).",
+      "constraints": {
+        "required": true,
+        "enum": [
+          "con_datos",
+          "fuente_candidata",
+          "brecha"
+        ]
+      }
+    },
+    {
+      "name": "nivel_antes",
+      "type": "integer",
+      "description": "Nivel inicial de preparación de datos (0 a 7) en la línea base del Datatón.",
+      "constraints": {
+        "required": true,
+        "minimum": 0,
+        "maximum": 7
+      }
+    },
+    {
+      "name": "nivel_actual",
+      "type": "integer",
+      "description": "Nivel actual de preparación auditado automáticamente con tope estricto 0 a 5.",
+      "constraints": {
+        "required": true,
+        "minimum": 0,
+        "maximum": 7
+      }
+    },
+    {
+      "name": "revision_humana_pendiente",
+      "type": "boolean",
+      "description": "Bandera booleana que exige revisión institucional humana para cualquier nivel 6 o 7.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "enlace_vista",
+      "type": "string",
+      "description": "Identificador de vista destino sugerida en el explorador editorial.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "enlace_parametro",
+      "type": "string",
+      "description": "Cadena de parámetros de consulta para enlazar la meta con la vista correspondiente.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "fuente_resumen",
+      "type": "string",
+      "description": "Resumen verificable de la evidencia o cuadro candidato (Anuario GAMLP o Catálogo SIT).",
+      "constraints": {
+        "required": true
+      }
+    }
+  ],
+  "primaryKey": "meta_id"
+}

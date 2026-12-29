@@ -7,11 +7,16 @@ Variables semánticas selectivas vinculadas a contratos físicos Plane 0 bajo di
 * [Código Oficial de Distrito Municipal (`distrito_codigo`)](distrito-codigo.md) - Identificador oficial (1 a 23) del Distrito Municipal de La Paz conforme a la Ley Municipal Autonómica 166/2016, estrictamente separado de distritos catastrales.
 * [Identificador de Categoría Temática GAMLP (`categoria_id`)](categoria-tematica-id.md) - Código entero (1 a 9) de la categoría temática canónica del Anuario Estadístico Municipal de La Paz tras aplicar la reclasificación de dab_id=59.
 * [Código Institucional Normalizado GAMLP (`fuente_codigo`)](fuente-gamlp-codigo.md) - Código institucional normalizado de la entidad productora en el catálogo GAMLP; las series coautorales unen múltiples códigos con '+' y se desagregan mediante crosswalk.
-* [Identificador de Fuente del Ecosistema (`fuente_id`)](fuente-ecosistema-id.md) - Clave estable que identifica cada una de las 32 fuentes auditadas del ecosistema datos-bo, GAMLP y repositorios hermanos para La Paz.
+* [Identificador de Fuente del Ecosistema (`fuente_id`)](fuente-ecosistema-id.md) - Clave estable que identifica cada una de las 37 fuentes auditadas del ecosistema datos-bo, GAMLP y repositorios hermanos para La Paz.
 * [Nivel Territorial Explícito (`nivel_territorial`)](nivel-territorial.md) - Etiqueta obligatoria que separa observaciones municipales (020101), macrodistritales, distritales municipales, distritales catastrales, de estación, departamentales y nacionales.
 * [Índice de Calidad del Aire Promedio Mensual (`ica_promedio`)](ica-promedio.md) - Promedio mensual del Índice de Calidad del Aire (ICA) observado por estación verificada en el Municipio de Nuestra Señora de La Paz.
 * [Valor Numérico de Observación Estadística (`valor`)](valor-observacion.md) - Medida numérica normalizada tras la conversión de formato numérico español (separador de miles '.' y decimal ',') y la nulificación auditable de tokens faltantes.
 * [Superficie Geodésica Oficial en Hectáreas (`superficie_ha`)](superficie-geodesica-ha.md) - Área territorial real en hectáreas calculada mediante geodesia WGS84 (pyproj.Geod) sobre polígonos oficiales sin simplificar, corrigiendo el atributo bruto de Sur.
+* [Identificador de Cuadro del Portal Estadístico SIT (`cdr_id`)](cdr-id.md) - Clave numérica del cuadro en el Portal Estadístico SIT GAMLP (catalogo-lapaz) que vincula el índice editorial con sus observaciones largas y el crosswalk al Anuario.
+* [Código de Desafío U4SSC del Datatón Punto Cero (`desafio`)](desafio-u4ssc.md) - Identificador controlado (D1 a D5) de los desafíos temáticos del Datatón Urbano Punto Cero La Paz alineado con la clasificación desafios-u4ssc.
+* [Estado de Cobertura de Meta U4SSC (`estado_cobertura`)](estado-cobertura-u4ssc.md) - Clasificación controlada (con_datos, fuente_candidata o brecha) de cada meta evaluada frente al Anuario GAMLP y al Catálogo SIT.
+* [Nivel de Preparación de Datos del Datatón (`nivel_actual`)](nivel-preparacion-dataton.md) - Escala ordinal 0..7 de madurez de datos del Datatón Punto Cero con tope automático estricto en 0..5 y revisión humana obligatoria para los niveles 6 y 7.
+* [Código Único de Unidad Educativa SIE (`codigo_sie`)](codigo-sie.md) - Identificador del Sistema de Información Educativa (SIE) tratado como texto para preservar ceros iniciales en las Unidades Educativas de La Paz.
 
 ## Schema Index
 
@@ -38,6 +43,13 @@ Variables semánticas selectivas vinculadas a contratos físicos Plane 0 bajo di
 | `calidad-aire-mensual` | `ica_max` | `number` | — | — |
 | `calidad-aire-mensual` | `ica_promedio` | `number` | [ica-promedio.md](ica-promedio.md) | — |
 | `calidad-aire-mensual` | `mes` | `integer` | — | — |
+| `capitulos-sit` | `code` | `string` | — | — |
+| `capitulos-sit` | `cuadros_sit` | `integer` | — | — |
+| `capitulos-sit` | `label` | `string` | — | — |
+| `capitulos-sit` | `notes` | `string` | — | — |
+| `capitulos-sit` | `parent_code` | `string` | — | — |
+| `capitulos-sit` | `valid_from` | `date` | — | — |
+| `capitulos-sit` | `valid_to` | `date` | — | — |
 | `catalogo-fuentes-ecosistema` | `cobertura_temporal` | `string` | — | — |
 | `catalogo-fuentes-ecosistema` | `estado` | `string` | — | — |
 | `catalogo-fuentes-ecosistema` | `fuente_id` | `string` | [fuente-ecosistema-id.md](fuente-ecosistema-id.md) | `dct:conformsTo` -> `/classifications/fuentes-ecosistema.md`; `skos:exactMatch` -> `/classifications/fuentes-ecosistema.md` |
@@ -48,6 +60,54 @@ Variables semánticas selectivas vinculadas a contratos físicos Plane 0 bajo di
 | `catalogo-fuentes-ecosistema` | `repositorio` | `string` | — | — |
 | `catalogo-fuentes-ecosistema` | `tema` | `string` | — | — |
 | `catalogo-fuentes-ecosistema` | `url_externa` | `string` | — | — |
+| `catalogo-sit-crosswalk` | `anuario_anio_max` | `integer` | — | — |
+| `catalogo-sit-crosswalk` | `anuario_anio_min` | `integer` | — | — |
+| `catalogo-sit-crosswalk` | `anuario_anios_distintos` | `integer` | — | — |
+| `catalogo-sit-crosswalk` | `anuario_filas` | `integer` | — | — |
+| `catalogo-sit-crosswalk` | `cdr_id` | `string` | — | — |
+| `catalogo-sit-crosswalk` | `codigo_tabla` | `string` | — | — |
+| `catalogo-sit-crosswalk` | `dab_id` | `string` | — | — |
+| `catalogo-sit-crosswalk` | `dedup_fuente_ganadora` | `string` | — | — |
+| `catalogo-sit-crosswalk` | `match_method` | `string` | — | — |
+| `catalogo-sit-crosswalk` | `motivo` | `string` | — | — |
+| `catalogo-sit-crosswalk` | `serie_id` | `string` | — | — |
+| `catalogo-sit-crosswalk` | `sit_anio_max` | `integer` | — | — |
+| `catalogo-sit-crosswalk` | `sit_anio_min` | `integer` | — | — |
+| `catalogo-sit-crosswalk` | `sit_anios_distintos` | `integer` | — | — |
+| `catalogo-sit-crosswalk` | `sit_filas` | `integer` | — | — |
+| `catalogo-sit-indice` | `anio_max` | `integer` | — | — |
+| `catalogo-sit-indice` | `anio_min` | `integer` | — | — |
+| `catalogo-sit-indice` | `anios_distintos` | `integer` | — | — |
+| `catalogo-sit-indice` | `bundle` | `string` | — | — |
+| `catalogo-sit-indice` | `capitulo` | `integer` | — | — |
+| `catalogo-sit-indice` | `capitulo_nombre` | `string` | — | — |
+| `catalogo-sit-indice` | `cdr_id` | `string` | [cdr-id.md](cdr-id.md) | — |
+| `catalogo-sit-indice` | `cdr_orden` | `integer` | — | — |
+| `catalogo-sit-indice` | `chart_kind` | `string` | — | — |
+| `catalogo-sit-indice` | `codigo_tabla` | `string` | — | — |
+| `catalogo-sit-indice` | `dab_id` | `string` | — | — |
+| `catalogo-sit-indice` | `dedup_fuente_ganadora` | `string` | — | — |
+| `catalogo-sit-indice` | `dedup_motivo` | `string` | — | — |
+| `catalogo-sit-indice` | `es_tasa_no_aditiva` | `boolean` | — | — |
+| `catalogo-sit-indice` | `filas` | `integer` | — | — |
+| `catalogo-sit-indice` | `fuente` | `string` | — | — |
+| `catalogo-sit-indice` | `nivel_territorial` | `string` | — | — |
+| `catalogo-sit-indice` | `notas_calidad` | `string` | — | — |
+| `catalogo-sit-indice` | `portal_url` | `string` | — | — |
+| `catalogo-sit-indice` | `tiene_datos` | `boolean` | — | — |
+| `catalogo-sit-indice` | `titulo` | `string` | — | — |
+| `catalogo-sit-indice` | `unidad` | `string` | — | — |
+| `catalogo-sit-observaciones` | `anio` | `integer` | — | — |
+| `catalogo-sit-observaciones` | `categoria` | `string` | — | — |
+| `catalogo-sit-observaciones` | `cdr_id` | `string` | — | — |
+| `catalogo-sit-observaciones` | `codigo_tabla` | `string` | — | — |
+| `catalogo-sit-observaciones` | `dimension` | `string` | — | — |
+| `catalogo-sit-observaciones` | `distrito_codigo` | `string` | — | — |
+| `catalogo-sit-observaciones` | `macrodistrito_codigo` | `string` | — | — |
+| `catalogo-sit-observaciones` | `nivel_territorial` | `string` | — | — |
+| `catalogo-sit-observaciones` | `periodo` | `string` | — | — |
+| `catalogo-sit-observaciones` | `unidad_territorial_raw` | `string` | — | — |
+| `catalogo-sit-observaciones` | `valor` | `number` | — | — |
 | `categorias-tematicas` | `code` | `string` | — | — |
 | `categorias-tematicas` | `label` | `string` | — | — |
 | `categorias-tematicas` | `notes` | `string` | — | — |
@@ -61,6 +121,112 @@ Variables semánticas selectivas vinculadas a contratos físicos Plane 0 bajo di
 | `codigos-dpa-20101-a-020101` | `valid_from` | `date` | — | — |
 | `codigos-dpa-20101-a-020101` | `valid_to` | `date` | — | — |
 | `codigos-dpa-20101-a-020101` | `weight` | `number` | — | — |
+| `cuadros-sit-a-anuario` | `cardinality` | `string` | — | — |
+| `cuadros-sit-a-anuario` | `rule_ref` | `string` | — | — |
+| `cuadros-sit-a-anuario` | `source_code` | `string` | — | — |
+| `cuadros-sit-a-anuario` | `target_code` | `string` | — | — |
+| `cuadros-sit-a-anuario` | `valid_from` | `date` | — | — |
+| `cuadros-sit-a-anuario` | `valid_to` | `date` | — | — |
+| `cuadros-sit-a-anuario` | `weight` | `number` | — | — |
+| `dataton-base-digital` | `anio` | `integer` | — | — |
+| `dataton-base-digital` | `desagregacion` | `string` | — | — |
+| `dataton-base-digital` | `fuente_archivo` | `string` | — | — |
+| `dataton-base-digital` | `fuente_catalogo_id` | `string` | — | — |
+| `dataton-base-digital` | `indicador` | `string` | — | — |
+| `dataton-base-digital` | `indicador_u4ssc` | `string` | — | — |
+| `dataton-base-digital` | `nivel_territorial` | `string` | — | — |
+| `dataton-base-digital` | `notas` | `string` | — | — |
+| `dataton-base-digital` | `periodo` | `string` | — | — |
+| `dataton-base-digital` | `serie_id` | `string` | — | — |
+| `dataton-base-digital` | `tema` | `string` | — | — |
+| `dataton-base-digital` | `unidad` | `string` | — | — |
+| `dataton-base-digital` | `valor` | `number` | — | — |
+| `dataton-desafios-scorecard` | `accesibilidad_actual` | `number` | — | — |
+| `dataton-desafios-scorecard` | `accesibilidad_antes` | `number` | — | — |
+| `dataton-desafios-scorecard` | `brecha` | `integer` | — | — |
+| `dataton-desafios-scorecard` | `completitud_actual` | `number` | — | — |
+| `dataton-desafios-scorecard` | `completitud_antes` | `number` | — | — |
+| `dataton-desafios-scorecard` | `con_datos` | `integer` | — | — |
+| `dataton-desafios-scorecard` | `consistencia_actual` | `number` | — | — |
+| `dataton-desafios-scorecard` | `consistencia_antes` | `number` | — | — |
+| `dataton-desafios-scorecard` | `desafio` | `string` | [desafio-u4ssc.md](desafio-u4ssc.md) | `dct:conformsTo` -> `/classifications/desafios-u4ssc.md`; `skos:exactMatch` -> `/classifications/desafios-u4ssc.md` |
+| `dataton-desafios-scorecard` | `documentacion_actual` | `number` | — | — |
+| `dataton-desafios-scorecard` | `documentacion_antes` | `number` | — | — |
+| `dataton-desafios-scorecard` | `fecha_linea_base` | `date` | — | — |
+| `dataton-desafios-scorecard` | `fuente_candidata` | `integer` | — | — |
+| `dataton-desafios-scorecard` | `nivel_actual` | `integer` | [nivel-preparacion-dataton.md](nivel-preparacion-dataton.md) | — |
+| `dataton-desafios-scorecard` | `nivel_actual_nombre` | `string` | — | — |
+| `dataton-desafios-scorecard` | `nivel_antes` | `integer` | — | — |
+| `dataton-desafios-scorecard` | `nivel_antes_nombre` | `string` | — | — |
+| `dataton-desafios-scorecard` | `responsable` | `string` | — | — |
+| `dataton-desafios-scorecard` | `revision_humana_pendiente` | `boolean` | — | — |
+| `dataton-desafios-scorecard` | `slug` | `string` | — | — |
+| `dataton-desafios-scorecard` | `territorialidad_actual` | `number` | — | — |
+| `dataton-desafios-scorecard` | `territorialidad_antes` | `number` | — | — |
+| `dataton-desafios-scorecard` | `tipo_indicadores` | `string` | — | — |
+| `dataton-desafios-scorecard` | `titulo` | `string` | — | — |
+| `dataton-desafios-scorecard` | `total_indicadores` | `integer` | — | — |
+| `dataton-desafios-scorecard` | `trazabilidad_actual` | `number` | — | — |
+| `dataton-desafios-scorecard` | `trazabilidad_antes` | `number` | — | — |
+| `dataton-desafios-scorecard` | `unicidad_actual` | `number` | — | — |
+| `dataton-desafios-scorecard` | `unicidad_antes` | `number` | — | — |
+| `dataton-desafios-scorecard` | `validez_actual` | `number` | — | — |
+| `dataton-desafios-scorecard` | `validez_antes` | `number` | — | — |
+| `dataton-educacion-urbana` | `acceso_silla_ruedas` | `boolean` | — | — |
+| `dataton-educacion-urbana` | `aulas` | `integer` | — | — |
+| `dataton-educacion-urbana` | `codigo_sie` | `string` | [codigo-sie.md](codigo-sie.md) | — |
+| `dataton-educacion-urbana` | `computadoras_funcionando` | `integer` | — | — |
+| `dataton-educacion-urbana` | `computadoras_total` | `integer` | — | — |
+| `dataton-educacion-urbana` | `distrito_codigo` | `string` | — | — |
+| `dataton-educacion-urbana` | `geo_validado` | `boolean` | — | — |
+| `dataton-educacion-urbana` | `inicial` | `integer` | — | — |
+| `dataton-educacion-urbana` | `lat` | `number` | — | — |
+| `dataton-educacion-urbana` | `lon` | `number` | — | — |
+| `dataton-educacion-urbana` | `macrodistrito_codigo` | `string` | — | — |
+| `dataton-educacion-urbana` | `macrodistrito_nombre` | `string` | — | — |
+| `dataton-educacion-urbana` | `niveles` | `string` | — | — |
+| `dataton-educacion-urbana` | `primaria` | `integer` | — | — |
+| `dataton-educacion-urbana` | `propiedad` | `string` | — | — |
+| `dataton-educacion-urbana` | `reciclaje` | `boolean` | — | — |
+| `dataton-educacion-urbana` | `secundaria` | `integer` | — | — |
+| `dataton-educacion-urbana` | `tiene_agua` | `boolean` | — | — |
+| `dataton-educacion-urbana` | `tiene_electricidad` | `boolean` | — | — |
+| `dataton-educacion-urbana` | `tiene_internet` | `boolean` | — | — |
+| `dataton-educacion-urbana` | `tiene_laboratorio` | `boolean` | — | — |
+| `dataton-educacion-urbana` | `tipo_centro` | `string` | — | — |
+| `dataton-educacion-urbana` | `total_estudiantes` | `integer` | — | — |
+| `dataton-educacion-urbana` | `turno` | `string` | — | — |
+| `dataton-educacion-urbana` | `unidad_educativa` | `string` | — | — |
+| `dataton-educacion-urbana` | `zona` | `string` | — | — |
+| `dataton-metas-u4ssc` | `brecha_convocatoria` | `string` | — | — |
+| `dataton-metas-u4ssc` | `categoria` | `string` | — | — |
+| `dataton-metas-u4ssc` | `desafio` | `string` | — | — |
+| `dataton-metas-u4ssc` | `disponibilidad_bolivia` | `string` | — | — |
+| `dataton-metas-u4ssc` | `disponibilidad_la_paz` | `string` | — | — |
+| `dataton-metas-u4ssc` | `enlace_parametro` | `string` | — | — |
+| `dataton-metas-u4ssc` | `enlace_vista` | `string` | — | — |
+| `dataton-metas-u4ssc` | `estado_cobertura` | `string` | [estado-cobertura-u4ssc.md](estado-cobertura-u4ssc.md) | — |
+| `dataton-metas-u4ssc` | `fuente_resumen` | `string` | — | — |
+| `dataton-metas-u4ssc` | `fuentes_candidatas` | `string` | — | — |
+| `dataton-metas-u4ssc` | `fuentes_catalogo` | `string` | — | — |
+| `dataton-metas-u4ssc` | `meta_id` | `string` | — | — |
+| `dataton-metas-u4ssc` | `nivel_actual` | `integer` | — | — |
+| `dataton-metas-u4ssc` | `nivel_antes` | `integer` | — | — |
+| `dataton-metas-u4ssc` | `nombre` | `string` | — | — |
+| `dataton-metas-u4ssc` | `productor_fuente` | `string` | — | — |
+| `dataton-metas-u4ssc` | `responsable_desafio` | `string` | — | — |
+| `dataton-metas-u4ssc` | `revision_humana_pendiente` | `boolean` | — | — |
+| `dataton-metas-u4ssc` | `tipo` | `string` | — | — |
+| `desafios-u4ssc` | `code` | `string` | — | — |
+| `desafios-u4ssc` | `label` | `string` | — | — |
+| `desafios-u4ssc` | `nivel_actual` | `integer` | — | — |
+| `desafios-u4ssc` | `notes` | `string` | — | — |
+| `desafios-u4ssc` | `parent_code` | `string` | — | — |
+| `desafios-u4ssc` | `slug` | `string` | — | — |
+| `desafios-u4ssc` | `tipo_indicadores` | `string` | — | — |
+| `desafios-u4ssc` | `total_indicadores` | `integer` | — | — |
+| `desafios-u4ssc` | `valid_from` | `date` | — | — |
+| `desafios-u4ssc` | `valid_to` | `date` | — | — |
 | `distritos-a-macrodistritos` | `cardinality` | `string` | — | — |
 | `distritos-a-macrodistritos` | `rule_ref` | `string` | — | — |
 | `distritos-a-macrodistritos` | `source_code` | `string` | — | — |
@@ -170,6 +336,7 @@ Variables semánticas selectivas vinculadas a contratos físicos Plane 0 bajo di
 | `territorio-distritos` | `estaciones_aire` | `integer` | — | — |
 | `territorio-distritos` | `estaciones_combustible` | `integer` | — | — |
 | `territorio-distritos` | `estaciones_teleferico` | `integer` | — | — |
+| `territorio-distritos` | `estudiantes_2024` | `integer` | — | — |
 | `territorio-distritos` | `macrodistrito_codigo` | `string` | — | — |
 | `territorio-distritos` | `macrodistrito_nombre` | `string` | — | — |
 | `territorio-distritos` | `ofertas_inmobiliarias` | `integer` | — | — |
@@ -181,10 +348,14 @@ Variables semánticas selectivas vinculadas a contratos físicos Plane 0 bajo di
 | `territorio-distritos` | `subalcaldia` | `string` | — | — |
 | `territorio-distritos` | `superficie_ha` | `number` | — | — |
 | `territorio-distritos` | `tipo` | `string` | — | — |
+| `territorio-distritos` | `ue_con_internet_pct` | `number` | — | — |
+| `territorio-distritos` | `ue_con_laboratorio_pct` | `number` | — | — |
+| `territorio-distritos` | `unidades_educativas` | `integer` | — | — |
 | `territorio-macrodistritos` | `empresas_seprec` | `integer` | — | — |
 | `territorio-macrodistritos` | `estaciones_aire` | `integer` | — | — |
 | `territorio-macrodistritos` | `estaciones_combustible` | `integer` | — | — |
 | `territorio-macrodistritos` | `estaciones_teleferico` | `integer` | — | — |
+| `territorio-macrodistritos` | `estudiantes_2024` | `integer` | — | — |
 | `territorio-macrodistritos` | `macrodistrito_codigo` | `string` | [macrodistrito-codigo.md](macrodistrito-codigo.md) | `dct:conformsTo` -> `/classifications/macrodistritos-lapaz.md`; `skos:exactMatch` -> `/classifications/macrodistritos-lapaz.md` |
 | `territorio-macrodistritos` | `macrodistrito_nombre` | `string` | — | — |
 | `territorio-macrodistritos` | `num_distritos` | `integer` | — | — |
@@ -197,3 +368,6 @@ Variables semánticas selectivas vinculadas a contratos físicos Plane 0 bajo di
 | `territorio-macrodistritos` | `superficie_ha` | `number` | [superficie-geodesica-ha.md](superficie-geodesica-ha.md) | — |
 | `territorio-macrodistritos` | `superficie_ha_raw` | `number` | — | — |
 | `territorio-macrodistritos` | `tipo` | `string` | — | — |
+| `territorio-macrodistritos` | `ue_con_internet_pct` | `number` | — | — |
+| `territorio-macrodistritos` | `ue_con_laboratorio_pct` | `number` | — | — |
+| `territorio-macrodistritos` | `unidades_educativas` | `integer` | — | — |
