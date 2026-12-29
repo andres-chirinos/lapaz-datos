@@ -1399,6 +1399,96 @@ function main() {
     .filter(Boolean)
     .sort((a, b) => b.valor - a.valor);
 
+  const latestMunicipalRow = (indicador) => {
+    const matches = federados.filter(
+      (r) => r.indicador === indicador && r.nivelTipo === 'municipal' && Number.isFinite(r.valor),
+    );
+    if (!matches.length) return null;
+    matches.sort((a, b) => (b.anio ?? 0) - (a.anio ?? 0));
+    return matches[0];
+  };
+
+  const eduBoolStat = (field) => {
+    let yes = 0;
+    let known = 0;
+    for (const row of educacionTabla) {
+      if (row[field] === true || row[field] === false) {
+        known += 1;
+        if (row[field] === true) yes += 1;
+      }
+    }
+    return {
+      yes,
+      known,
+      pct: known > 0 ? Number(((100 * yes) / known).toFixed(1)) : null,
+    };
+  };
+
+  const eduInternetStat = eduBoolStat('tieneInternet');
+  const eduLabStat = eduBoolStat('tieneLaboratorio');
+  const eduSillaStat = eduBoolStat('accesoSillaRuedas');
+  const eduAguaStat = eduBoolStat('tieneAgua');
+  const eduElecStat = eduBoolStat('tieneElectricidad');
+  const eduCompTotal = educacionTabla.reduce((acc, r) => acc + (r.computadorasTotal || 0), 0);
+  const eduCompFunc = educacionTabla.reduce((acc, r) => acc + (r.computadorasFuncionando || 0), 0);
+  const eduCompPct = eduCompTotal > 0 ? Number(((100 * eduCompFunc) / eduCompTotal).toFixed(1)) : null;
+
+  // Latest air quality month across active verified stations
+  const MESES_CORTOS = {
+    1: 'ene.',
+    2: 'feb.',
+    3: 'mar.',
+    4: 'abr.',
+    5: 'may.',
+    6: 'jun.',
+    7: 'jul.',
+    8: 'ago.',
+    9: 'sep.',
+    10: 'oct.',
+    11: 'nov.',
+    12: 'dic.',
+  };
+  const maxAirYm = Math.max(
+    ...calidadAireMensual
+      .filter((r) => Number.isFinite(r.anio) && Number.isFinite(r.mes) && Number.isFinite(r.icaPromedio))
+      .map((r) => r.anio * 100 + r.mes),
+    0,
+  );
+  const latestAirRows = calidadAireMensual.filter(
+    (r) => r.anio * 100 + r.mes === maxAirYm && Number.isFinite(r.icaPromedio),
+  );
+  const latestAirAvg = latestAirRows.length
+    ? Number((latestAirRows.reduce((acc, r) => acc + r.icaPromedio, 0) / latestAirRows.length).toFixed(1))
+    : null;
+  const latestAirCat =
+    latestAirAvg === null ? 'Sin dato' : latestAirAvg <= 50 ? 'Buena' : latestAirAvg <= 100 ? 'Regular' : 'Mala';
+  const latestAirPeriod =
+    latestAirRows.length && latestAirRows[0]
+      ? `${MESES_CORTOS[latestAirRows[0].mes] || ''} ${latestAirRows[0].anio}`.trim()
+      : '';
+
+  const internetHogares = latestMunicipalRow('Hogares con internet móvil o fijo');
+  const telefoniaHogares = latestMunicipalRow('Hogares con telefonía fija o celular');
+  const electricidadHogares = latestMunicipalRow('Hogares con energía eléctrica');
+  const saludCobertura = latestMunicipalRow('Cobertura de salud');
+  const alfabetismo = latestMunicipalRow('Tasa de alfabetismo (15 y más años)');
+  const asistenciaEscolar = latestMunicipalRow('Tasa de asistencia escolar (4–17 años)');
+  const ocupacionLaboral = latestMunicipalRow('Tasa de ocupación');
+  const viviendaPropia = latestMunicipalRow('Hogares con vivienda propia');
+  const aguaCaneria = latestMunicipalRow('Hogares con agua por cañería de red');
+  const saneamientoMejorado = latestMunicipalRow('Población con saneamiento mejorado');
+  const gasCaneria = latestMunicipalRow('Hogares con gas por cañería a domicilio');
+  const tramitesPublicados = latestMunicipalRow('Trámites municipales publicados por el GAMLP');
+  const tramitesVirtuales = latestMunicipalRow('Trámites municipales disponibles en modalidad virtual');
+  const empresasMunicipio = latestMunicipalRow('Empresas registradas en el municipio de La Paz');
+  const robosMunicipio = latestMunicipalRow('Denuncias por robo registradas en el municipio');
+  const violenciaMpMunicipio = latestMunicipalRow('Casos de violencia familiar o doméstica registrados');
+  const telefericoEstaciones = latestMunicipalRow('Estaciones de Mi Teleférico dentro del municipio de La Paz');
+
+  const tramitesTotalNum = tramitesPublicados?.valor ?? 0;
+  const tramitesVirtNum = tramitesVirtuales?.valor ?? 0;
+  const tramitesVirtPct = tramitesTotalNum > 0 ? Number(((100 * tramitesVirtNum) / tramitesTotalNum).toFixed(1)) : 0;
+
   const snisConsultasAnual = federados
     .filter((r) => r.indicador === 'Consultas externas atendidas (SNIS)' && r.anio !== null && r.valor !== null)
     .map((r) => ({ anio: r.anio, valor: r.valor }))
@@ -1406,6 +1496,42 @@ function main() {
 
   const residuosAnual = gamlpSeriesResumen['3.01.01.02.08']?.serie || [];
   const museosAnual = gamlpSeriesResumen['3.04.03.02.07']?.serie || [];
+
+  // Municipal security trends (OBSCD, 2019–2025)
+  const seguridadSpecs = [
+    {
+      indicador: 'LA PAZ: DENUNCIAS DE VIOLENCIA FAMILIAR(1), POR AÑO, SEGÚN MUNICIPIO, 2019 – 2025(p)',
+      categoria: 'Violencia familiar',
+    },
+    {
+      indicador: 'LA PAZ: DENUNCIAS DE DELITOS CONTRA LA PROPIEDAD(1), POR AÑO, SEGÚN MUNICIPIO, 2019 – 2025(p)',
+      categoria: 'Delitos contra la propiedad',
+    },
+    {
+      indicador: 'LA PAZ: DENUNCIAS DE DELITOS CONTRA LAS PERSONAS(1), POR AÑO, SEGÚN MUNICIPIO, 2019 – 2025(p)',
+      categoria: 'Delitos contra las personas',
+    },
+    {
+      indicador: 'LA PAZ: DENUNCIAS DE DELITOS CONTRA LA LIBERTAD SEXUAL(1), POR AÑO, SEGÚN MUNICIPIO, 2019 – 2025(p)',
+      categoria: 'Delitos contra la libertad sexual',
+    },
+  ];
+  const seguridadSerie = [];
+  for (const spec of seguridadSpecs) {
+    const pts = federados
+      .filter((r) => r.indicador === spec.indicador && r.nivelTipo === 'municipal' && r.anio !== null && r.valor !== null)
+      .sort((a, b) => a.anio - b.anio);
+    for (const p of pts) {
+      seguridadSerie.push({
+        anio: p.anio,
+        categoria: spec.categoria,
+        valor: p.valor,
+      });
+    }
+  }
+  const violenciaFamiliarAnual = seguridadSerie
+    .filter((r) => r.categoria === 'Violencia familiar')
+    .map((r) => ({ anio: r.anio, valor: r.valor }));
 
   // Featured new series from SIT catalog (temperatura ambiente promedio, cdr_id=215) & Base Digital (Ciudadanía Digital)
   const temperaturaAnual = (sitObsByCdr.get('215') || [])
@@ -1431,38 +1557,339 @@ function main() {
     .filter((r) => r.indicador.startsWith('Variación interanual del IPC') && r.anio !== null && r.valor !== null)
     .sort((a, b) => a.anio - b.anio);
 
+  const resumenDesafioById = new Map(desafiosU4ssc.map((d) => [d.id, d]));
+  const residuosUltimo = residuosAnual.at(-1);
+
+  const metasTablero = [
+    {
+      id: 'D1',
+      tituloCorto: resumenDesafioById.get('D1')?.tituloCorto || 'Digital',
+      titulo: resumenDesafioById.get('D1')?.titulo || 'Base digital',
+      titularValor: internetHogares ? `${fmtEsDec(internetHogares.valor, 1)} %` : 'Sin dato',
+      titularEtiqueta: `Hogares con internet (${internetHogares?.anio ?? meta.totales.anioCenso})`,
+      titularEstado: 'alto',
+      metricas: [
+        {
+          etiqueta: 'Trámites en línea',
+          valor: `${fmtEsInt(tramitesVirtNum)} de ${fmtEsInt(tramitesTotalNum)}`,
+          alerta: tramitesVirtNum === 0,
+        },
+        {
+          etiqueta: 'Telefonía en hogares',
+          valor: telefoniaHogares ? `${fmtEsDec(telefoniaHogares.valor, 1)} %` : 'Sin dato',
+        },
+        {
+          etiqueta: 'Metas con datos',
+          valor: `${fmtEsInt(resumenDesafioById.get('D1')?.conDatos)} / ${fmtEsInt(resumenDesafioById.get('D1')?.totalIndicadores)}`,
+        },
+      ],
+      conDatos: resumenDesafioById.get('D1')?.conDatos ?? 0,
+      total: resumenDesafioById.get('D1')?.totalIndicadores ?? 0,
+      nivelAntes: resumenDesafioById.get('D1')?.nivelAntes ?? 0,
+      nivelActual: resumenDesafioById.get('D1')?.nivelActual ?? 0,
+      nivelActualNombre: resumenDesafioById.get('D1')?.nivelActualNombre || '',
+    },
+    {
+      id: 'D2',
+      tituloCorto: resumenDesafioById.get('D2')?.tituloCorto || 'Servicios',
+      titulo: resumenDesafioById.get('D2')?.titulo || 'Servicios urbanos',
+      titularValor: eduInternetStat.pct !== null ? `${fmtEsDec(eduInternetStat.pct, 1)} %` : 'Sin dato',
+      titularEtiqueta: `Escuelas con internet (${fmtEsInt(eduInternetStat.yes)}/${fmtEsInt(eduInternetStat.known)})`,
+      titularEstado: 'alerta',
+      metricas: [
+        {
+          etiqueta: 'Con laboratorio',
+          valor: eduLabStat.pct !== null ? `${fmtEsDec(eduLabStat.pct, 1)} %` : 'Sin dato',
+        },
+        {
+          etiqueta: 'Equipos operativos',
+          valor: eduCompPct !== null ? `${fmtEsDec(eduCompPct, 1)} %` : 'Sin dato',
+        },
+        {
+          etiqueta: 'Metas con datos',
+          valor: `${fmtEsInt(resumenDesafioById.get('D2')?.conDatos)} / ${fmtEsInt(resumenDesafioById.get('D2')?.totalIndicadores)}`,
+        },
+      ],
+      conDatos: resumenDesafioById.get('D2')?.conDatos ?? 0,
+      total: resumenDesafioById.get('D2')?.totalIndicadores ?? 0,
+      nivelAntes: resumenDesafioById.get('D2')?.nivelAntes ?? 0,
+      nivelActual: resumenDesafioById.get('D2')?.nivelActual ?? 0,
+      nivelActualNombre: resumenDesafioById.get('D2')?.nivelActualNombre || '',
+    },
+    {
+      id: 'D3',
+      tituloCorto: resumenDesafioById.get('D3')?.tituloCorto || 'Bienestar',
+      titulo: resumenDesafioById.get('D3')?.titulo || 'Oportunidades y bienestar',
+      titularValor: saludCobertura ? `${fmtEsDec(saludCobertura.valor, 1)} %` : 'Sin dato',
+      titularEtiqueta: `Cobertura de salud (${saludCobertura?.anio ?? meta.totales.anioCenso})`,
+      titularEstado: 'medio',
+      metricas: [
+        {
+          etiqueta: 'Energía eléctrica',
+          valor: electricidadHogares ? `${fmtEsDec(electricidadHogares.valor, 1)} %` : 'Sin dato',
+        },
+        {
+          etiqueta: 'Empresas formales',
+          valor: empresasMunicipio ? fmtEsInt(empresasMunicipio.valor) : 'Sin dato',
+        },
+        {
+          etiqueta: `Robos (${robosMunicipio?.anio ?? 2025})`,
+          valor: robosMunicipio ? fmtEsInt(robosMunicipio.valor) : 'Sin dato',
+          alerta: true,
+        },
+      ],
+      conDatos: resumenDesafioById.get('D3')?.conDatos ?? 0,
+      total: resumenDesafioById.get('D3')?.totalIndicadores ?? 0,
+      nivelAntes: resumenDesafioById.get('D3')?.nivelAntes ?? 0,
+      nivelActual: resumenDesafioById.get('D3')?.nivelActual ?? 0,
+      nivelActualNombre: resumenDesafioById.get('D3')?.nivelActualNombre || '',
+    },
+    {
+      id: 'D4',
+      tituloCorto: resumenDesafioById.get('D4')?.tituloCorto || 'Sostenibilidad',
+      titulo: resumenDesafioById.get('D4')?.titulo || 'Sostenibilidad y resiliencia',
+      titularValor: aguaCaneria ? `${fmtEsDec(aguaCaneria.valor, 1)} %` : 'Sin dato',
+      titularEtiqueta: `Agua por cañería (${aguaCaneria?.anio ?? meta.totales.anioCenso})`,
+      titularEstado: 'alto',
+      metricas: [
+        {
+          etiqueta: 'Saneamiento mejorado',
+          valor: saneamientoMejorado ? `${fmtEsDec(saneamientoMejorado.valor, 1)} %` : 'Sin dato',
+        },
+        {
+          etiqueta: `Residuos (${residuosUltimo?.anio ?? 2024})`,
+          valor: residuosUltimo ? `${fmtEsInt(residuosUltimo.valor)} t` : 'Sin dato',
+        },
+        {
+          etiqueta: 'Mi Teleférico',
+          valor: telefericoEstaciones ? `${fmtEsInt(telefericoEstaciones.valor)} est.` : 'Sin dato',
+        },
+      ],
+      conDatos: resumenDesafioById.get('D4')?.conDatos ?? 0,
+      total: resumenDesafioById.get('D4')?.totalIndicadores ?? 0,
+      nivelAntes: resumenDesafioById.get('D4')?.nivelAntes ?? 0,
+      nivelActual: resumenDesafioById.get('D4')?.nivelActual ?? 0,
+      nivelActualNombre: resumenDesafioById.get('D4')?.nivelActualNombre || '',
+    },
+    {
+      id: 'D5',
+      tituloCorto: resumenDesafioById.get('D5')?.tituloCorto || 'Educación',
+      titulo: resumenDesafioById.get('D5')?.titulo || 'Educación urbana',
+      titularValor: fmtEsInt(meta.totales.estudiantes2024),
+      titularEtiqueta: `Estudiantes en ${fmtEsInt(meta.totales.unidadesEducativas)} U.E. (2024)`,
+      titularEstado: 'alto',
+      metricas: [
+        {
+          etiqueta: 'Asistencia (4–17 años)',
+          valor: asistenciaEscolar ? `${fmtEsDec(asistenciaEscolar.valor, 1)} %` : 'Sin dato',
+        },
+        {
+          etiqueta: 'Acceso silla de ruedas',
+          valor: eduSillaStat.pct !== null ? `${fmtEsDec(eduSillaStat.pct, 1)} %` : 'Sin dato',
+          alerta: eduSillaStat.pct !== null && eduSillaStat.pct < 50,
+        },
+        {
+          etiqueta: 'Agua en escuelas',
+          valor: eduAguaStat.pct !== null ? `${fmtEsDec(eduAguaStat.pct, 1)} %` : 'Sin dato',
+        },
+      ],
+      conDatos: resumenDesafioById.get('D5')?.conDatos ?? 0,
+      total: resumenDesafioById.get('D5')?.totalIndicadores ?? 0,
+      nivelAntes: resumenDesafioById.get('D5')?.nivelAntes ?? 0,
+      nivelActual: resumenDesafioById.get('D5')?.nivelActual ?? 0,
+      nivelActualNombre: resumenDesafioById.get('D5')?.nivelActualNombre || '',
+    },
+  ];
+
+  const classifyBenchmark = (val) =>
+    val < 50 ? 'Prioridad (< 50 %)' : val < 80 ? 'En progreso (50–79 %)' : 'Cobertura alta (≥ 80 %)';
+
+  const rawBenchmarks = [
+    {
+      id: 'd1-tramites',
+      desafio: 'D1',
+      desafioCorto: 'Digital',
+      etiqueta: 'D1 · Trámites municipales en línea',
+      valor: tramitesVirtPct,
+      detalle: `${fmtEsInt(tramitesVirtNum)} de ${fmtEsInt(tramitesTotalNum)} trámites publicados (2026)`,
+      fuente: 'Catálogo de Trámites GAMLP',
+    },
+    {
+      id: 'd5-silla',
+      desafio: 'D5',
+      desafioCorto: 'Educación',
+      etiqueta: 'D5 · Escuelas con silla de ruedas',
+      valor: eduSillaStat.pct,
+      detalle: `${fmtEsInt(eduSillaStat.yes)} de ${fmtEsInt(eduSillaStat.known)} escuelas relevadas (2024)`,
+      fuente: 'BD EDU DAT (DEDH)',
+    },
+    {
+      id: 'd2-ue-internet',
+      desafio: 'D2',
+      desafioCorto: 'Servicios',
+      etiqueta: 'D2 · Escuelas con internet',
+      valor: eduInternetStat.pct,
+      detalle: `${fmtEsInt(eduInternetStat.yes)} de ${fmtEsInt(eduInternetStat.known)} escuelas relevadas (2024)`,
+      fuente: 'BD EDU DAT (DEDH)',
+    },
+    {
+      id: 'd4-gas',
+      desafio: 'D4',
+      desafioCorto: 'Sostenibilidad',
+      etiqueta: 'D4 · Hogares con gas por cañería',
+      valor: gasCaneria?.valor ?? null,
+      detalle: `Censo ${gasCaneria?.anio ?? meta.totales.anioCenso} (INE)`,
+      fuente: 'Censo 2024 (INE)',
+    },
+    {
+      id: 'd2-ue-lab',
+      desafio: 'D2',
+      desafioCorto: 'Servicios',
+      etiqueta: 'D2 · Escuelas con laboratorio',
+      valor: eduLabStat.pct,
+      detalle: `${fmtEsInt(eduLabStat.yes)} de ${fmtEsInt(eduLabStat.known)} escuelas relevadas (2024)`,
+      fuente: 'BD EDU DAT (DEDH)',
+    },
+    {
+      id: 'd3-vivienda',
+      desafio: 'D3',
+      desafioCorto: 'Bienestar',
+      etiqueta: 'D3 · Hogares con vivienda propia',
+      valor: viviendaPropia?.valor ?? null,
+      detalle: `Censo ${viviendaPropia?.anio ?? meta.totales.anioCenso} (INE)`,
+      fuente: 'Censo 2024 (INE)',
+    },
+    {
+      id: 'd2-ue-comp',
+      desafio: 'D2',
+      desafioCorto: 'Servicios',
+      etiqueta: 'D2 · Computadoras escolares operativas',
+      valor: eduCompPct,
+      detalle: `${fmtEsInt(eduCompFunc)} de ${fmtEsInt(eduCompTotal)} equipos relevados (2024)`,
+      fuente: 'BD EDU DAT (DEDH)',
+    },
+    {
+      id: 'd3-ocupacion',
+      desafio: 'D3',
+      desafioCorto: 'Bienestar',
+      etiqueta: 'D3 · Tasa de ocupación laboral',
+      valor: ocupacionLaboral?.valor ?? null,
+      detalle: `Censo ${ocupacionLaboral?.anio ?? meta.totales.anioCenso} (INE)`,
+      fuente: 'Censo 2024 (INE)',
+    },
+    {
+      id: 'd3-salud',
+      desafio: 'D3',
+      desafioCorto: 'Bienestar',
+      etiqueta: 'D3 · Cobertura de salud',
+      valor: saludCobertura?.valor ?? null,
+      detalle: `Censo ${saludCobertura?.anio ?? meta.totales.anioCenso} (INE)`,
+      fuente: 'Censo 2024 (INE)',
+    },
+    {
+      id: 'd1-internet',
+      desafio: 'D1',
+      desafioCorto: 'Digital',
+      etiqueta: 'D1 · Hogares con internet',
+      valor: internetHogares?.valor ?? null,
+      detalle: `Censo ${internetHogares?.anio ?? meta.totales.anioCenso} (INE)`,
+      fuente: 'Censo 2024 (INE)',
+    },
+    {
+      id: 'd4-agua',
+      desafio: 'D4',
+      desafioCorto: 'Sostenibilidad',
+      etiqueta: 'D4 · Hogares con agua por cañería',
+      valor: aguaCaneria?.valor ?? null,
+      detalle: `Censo ${aguaCaneria?.anio ?? meta.totales.anioCenso} (INE)`,
+      fuente: 'Censo 2024 (INE)',
+    },
+    {
+      id: 'd4-saneamiento',
+      desafio: 'D4',
+      desafioCorto: 'Sostenibilidad',
+      etiqueta: 'D4 · Saneamiento mejorado',
+      valor: saneamientoMejorado?.valor ?? null,
+      detalle: `Censo ${saneamientoMejorado?.anio ?? meta.totales.anioCenso} (INE)`,
+      fuente: 'Censo 2024 (INE)',
+    },
+    {
+      id: 'd5-asistencia',
+      desafio: 'D5',
+      desafioCorto: 'Educación',
+      etiqueta: 'D5 · Asistencia escolar (4–17 años)',
+      valor: asistenciaEscolar?.valor ?? null,
+      detalle: `Censo ${asistenciaEscolar?.anio ?? meta.totales.anioCenso} (INE)`,
+      fuente: 'Censo 2024 (INE)',
+    },
+    {
+      id: 'd3-electricidad',
+      desafio: 'D3',
+      desafioCorto: 'Bienestar',
+      etiqueta: 'D3 · Hogares con energía eléctrica',
+      valor: electricidadHogares?.valor ?? null,
+      detalle: `Censo ${electricidadHogares?.anio ?? meta.totales.anioCenso} (INE)`,
+      fuente: 'Censo 2024 (INE)',
+    },
+  ];
+
+  const metasBenchmarks = rawBenchmarks
+    .filter((b) => b.valor !== null && Number.isFinite(Number(b.valor)))
+    .map((b) => ({
+      ...b,
+      valor: Number(b.valor),
+      estado: classifyBenchmark(Number(b.valor)),
+    }))
+    .sort((a, b) => a.valor - b.valor || a.etiqueta.localeCompare(b.etiqueta, 'es'));
+
   const resumen = {
     meta,
     kpis: [
       {
-        id: 'poblacion',
-        label: 'Población censada',
-        value: fmtEsInt(meta.totales.poblacionCenso2024),
-        note: `Censo ${meta.totales.anioCenso} (INE) · ${fmtEsInt(meta.totales.viviendasCenso2024)} viviendas · ${fmtEsInt(meta.totales.urbanaPctCenso2024)} % urbana`,
+        id: 'digital',
+        label: 'Internet en hogares',
+        value: internetHogares ? `${fmtEsDec(internetHogares.valor, 1)} %` : 'Sin dato',
+        note: `Meta D1 · ${fmtEsInt(tramitesVirtNum)} de ${fmtEsInt(tramitesTotalNum)} trámites municipales en línea (GAMLP ${tramitesPublicados?.anio ?? 2026})`,
       },
       {
-        id: 'territorio',
-        label: 'Superficie municipal',
-        value: `${fmtEsInt(meta.totales.superficieHa)} ha`,
-        note: `${fmtEsInt(meta.totales.macrodistritos)} macrodistritos y ${fmtEsInt(meta.totales.distritos)} distritos municipales`,
+        id: 'bienestar',
+        label: 'Cobertura de salud',
+        value: saludCobertura ? `${fmtEsDec(saludCobertura.valor, 1)} %` : 'Sin dato',
+        note: `Meta D3 · ${fmtEsInt(meta.totales.poblacionCenso2024)} hab. (Censo ${meta.totales.anioCenso}) · ${alfabetismo ? `${fmtEsDec(alfabetismo.valor, 1)} %` : 'Sin dato'} alfabetismo`,
       },
       {
-        id: 'series',
-        label: 'Anuario municipal',
-        value: fmtEsInt(meta.totales.seriesGamlp),
-        note: `Series oficiales GAMLP (${meta.totales.gamlpAnioMin}–${meta.totales.gamlpAnioMax}) · ${fmtEsInt(meta.totales.observacionesGamlp)} registros`,
+        id: 'sostenibilidad',
+        label: 'Calidad del aire',
+        value: latestAirAvg !== null ? `ICA ${fmtEsDec(latestAirAvg, 1)}` : 'Sin dato',
+        note: `Meta D4 · ${latestAirCat} (${latestAirPeriod}) · ${aguaCaneria ? `${fmtEsDec(aguaCaneria.valor, 1)} %` : 'Sin dato'} agua por cañería`,
       },
       {
-        id: 'aire',
-        label: 'Monitoreo del aire',
-        value: fmtEsInt(meta.totales.observacionesAire),
-        note: `Lecturas ICA en ${fmtEsInt(meta.totales.estacionesAire)} estaciones verificadas (${meta.totales.aireAnioMin}–${meta.totales.aireAnioMax})`,
+        id: 'educacion',
+        label: 'Escuelas con internet',
+        value: eduInternetStat.pct !== null ? `${fmtEsDec(eduInternetStat.pct, 1)} %` : 'Sin dato',
+        note: `Metas D2 y D5 · ${fmtEsInt(eduInternetStat.yes)} de ${fmtEsInt(eduInternetStat.known)} relevadas · ${fmtEsInt(meta.totales.estudiantes2024)} estudiantes`,
       },
     ],
+    aireUltimoResumen: {
+      icaPromedio: latestAirAvg,
+      calidad: latestAirCat,
+      periodo: latestAirPeriod,
+      estacionesActivas: latestAirRows.length,
+    },
+    seguridadResumen: {
+      anioUltimo: Math.max(...seguridadSerie.map((r) => r.anio), 2025),
+      violenciaFamiliarUltimo: violenciaFamiliarAnual.at(-1)?.valor ?? null,
+      violenciaMpUltimo: violenciaMpMunicipio?.valor ?? null,
+      robosMpUltimo: robosMunicipio?.valor ?? null,
+    },
+    seguridadSerie,
+    metasTablero,
+    metasBenchmarks,
     evolucionSeries: [
       {
         id: 'residuos',
-        label: 'Residuos sólidos recolectados (toneladas/año)',
+        metaId: 'D4',
+        label: 'D4 · Residuos sólidos recolectados (toneladas/año)',
         fuente: 'Anuario Estadístico Municipal GAMLP',
         unidad: 'toneladas',
         ambito: 'Municipal',
@@ -1470,15 +1897,30 @@ function main() {
       },
       {
         id: 'snis',
-        label: 'Consultas externas atendidas en salud (SNIS)',
+        metaId: 'D3',
+        label: 'D3 · Consultas externas atendidas en salud (SNIS)',
         fuente: 'Sistema Nacional de Información en Salud (SNIS)',
         unidad: 'consultas',
         ambito: 'Municipal',
         puntos: snisConsultasAnual,
       },
+      ...(violenciaFamiliarAnual.length
+        ? [
+            {
+              id: 'violenciaFamiliar',
+              metaId: 'D3',
+              label: 'D3 · Denuncias de violencia familiar (OBSCD)',
+              fuente: 'Observatorio Boliviano de Seguridad Ciudadana (OBSCD)',
+              unidad: 'denuncias',
+              ambito: 'Municipal',
+              puntos: violenciaFamiliarAnual,
+            },
+          ]
+        : []),
       {
         id: 'museos',
-        label: 'Visitas a museos municipales (GAMLP)',
+        metaId: 'D5',
+        label: 'D5 · Visitas a museos municipales (GAMLP)',
         fuente: 'Anuario Estadístico Municipal GAMLP',
         unidad: 'visitas',
         ambito: 'Municipal',
@@ -1488,7 +1930,8 @@ function main() {
         ? [
             {
               id: 'temperatura',
-              label: 'Temperatura ambiente promedio anual (°C)',
+              metaId: 'D4',
+              label: 'D4 · Temperatura ambiente promedio anual (°C)',
               fuente: 'SENAMHI · Catálogo Estadístico GAMLP',
               unidad: '°C',
               ambito: 'Municipal',
@@ -1500,7 +1943,8 @@ function main() {
         ? [
             {
               id: 'ciudadaniaDigital',
-              label: 'Aprobaciones en Ciudadanía Digital (contexto nacional)',
+              metaId: 'D1',
+              label: 'D1 · Aprobaciones en Ciudadanía Digital (contexto nacional)',
               fuente: 'AGETIC · Base Digital',
               unidad: 'aprobaciones',
               ambito: 'Contexto nacional',
@@ -1510,12 +1954,13 @@ function main() {
         : []),
     ],
     macroSeries: [
-      { id: 'poblacionProyectada', label: 'Población proyectada (2025)', unit: 'hab.', decimals: 0 },
-      { id: 'empresas', label: 'Empresas formales (SEPREC)', unit: 'empresas', decimals: 0 },
-      { id: 'robos2025', label: 'Denuncias por robo (2025)', unit: 'casos', decimals: 0 },
-      { id: 'precioM2Usd', label: 'Precio mediano (USD/m²)', unit: 'USD/m²', decimals: 0 },
-      { id: 'estudiantes2024', label: 'Estudiantes inscritos (2024)', unit: 'estudiantes', decimals: 0 },
-      { id: 'ueInternetPct', label: 'Unidades educativas con internet (%)', unit: '%', decimals: 1 },
+      { id: 'empresas', metaId: 'D3', label: 'D3 · Empresas formales (SEPREC)', unit: 'empresas', decimals: 0 },
+      { id: 'robos2025', metaId: 'D3', label: 'D3 · Denuncias por robo (2025)', unit: 'casos', decimals: 0 },
+      { id: 'estudiantes2024', metaId: 'D5', label: 'D5 · Estudiantes inscritos (2024)', unit: 'estudiantes', decimals: 0 },
+      { id: 'ueInternetPct', metaId: 'D2', label: 'D2 · Unidades educativas con internet (%)', unit: '%', decimals: 1 },
+      { id: 'ueLaboratorioPct', metaId: 'D2', label: 'D2 · Unidades educativas con laboratorio (%)', unit: '%', decimals: 1 },
+      { id: 'precioM2Usd', metaId: 'D3', label: 'D3 · Precio mediano de vivienda (USD/m²)', unit: 'USD/m²', decimals: 0 },
+      { id: 'poblacionProyectada', metaId: 'D3', label: 'D3 · Población proyectada (2025)', unit: 'hab.', decimals: 0 },
     ],
     macrodistritos: macrodistritos.map((m) => ({
       codigo: m.codigo,

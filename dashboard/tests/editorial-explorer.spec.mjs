@@ -166,7 +166,7 @@ test.describe('Explorador Editorial de La Paz (Offline-First)', () => {
       await expect(page.locator('.observablehq--inspect:visible')).toHaveCount(0);
 
       if (route.title === 'Resumen') {
-        // Verify dynamic KPI parity against synced meta.json & resumen.json
+        // Verify dynamic Meta-based citizen/authority KPI parity against synced resumen.json
         const [metaResp, resumenResp] = await Promise.all([
           page.request.get(`${BASE_PATH}data/meta.json`),
           page.request.get(`${BASE_PATH}data/resumen.json`),
@@ -175,23 +175,37 @@ test.describe('Explorador Editorial de La Paz (Offline-First)', () => {
         expect(resumenResp.status()).toBe(200);
         const metaJson = await metaResp.json();
         const resumenJson = await resumenResp.json();
-        const esFmt = new Intl.NumberFormat('es-BO', { maximumFractionDigits: 0 });
 
-        expect(resumenJson.kpis[0].value).toBe(esFmt.format(Math.round(metaJson.totales.poblacionCenso2024)));
-        expect(resumenJson.kpis[1].value).toBe(`${esFmt.format(Math.round(metaJson.totales.superficieHa))} ha`);
-        expect(resumenJson.kpis[2].value).toBe(esFmt.format(metaJson.totales.seriesGamlp));
-        expect(resumenJson.kpis[3].value).toBe(esFmt.format(metaJson.totales.observacionesAire));
+        expect(resumenJson.kpis).toHaveLength(4);
+        expect(resumenJson.kpis.map((k) => k.id)).toEqual(['digital', 'bienestar', 'sostenibilidad', 'educacion']);
+        expect(resumenJson.kpis[0].value).toMatch(/%$/);
+        expect(resumenJson.kpis[1].value).toMatch(/%$/);
+        expect(resumenJson.kpis[2].value).toMatch(/^ICA /);
+        expect(resumenJson.kpis[3].value).toMatch(/%$/);
+        expect(resumenJson.metasTablero).toHaveLength(5);
+        expect(resumenJson.metasBenchmarks.length).toBeGreaterThanOrEqual(10);
+        expect(resumenJson.seguridadSerie.length).toBeGreaterThanOrEqual(20);
+        expect(metaJson.totales.metasTotal).toBe(94);
         await expect(page.locator('.kpi-item .kpi-value')).toHaveText(resumenJson.kpis.map((k) => k.value));
 
-        // Verify all 5 Resumen charts mount via Observable Inspector (incl. compact Metas card)
+        // Verify all 5 Resumen charts mount via Observable Inspector (Metas, Evolución, Macrodistritos, Aire, Seguridad)
         await expect(page.locator('.chart-host > .observablehq svg[viewBox]')).toHaveCount(5);
         await expect(page.locator('#chart-resumen-metas > .observablehq svg[viewBox]')).toBeVisible();
+        await expect(page.locator('#chart-resumen-seguridad > .observablehq svg[viewBox]')).toBeVisible();
         await expect(page.locator('main a.editorial-btn[href$="metas/"]')).toHaveText('Ver metas');
-        await expect(page.locator('main .scorecard-grid a[href*="metas/?desafio="]')).toHaveCount(5);
+        await expect(page.locator('main .metas-citizen-grid a.meta-citizen-card[href*="metas/?desafio="]')).toHaveCount(5);
 
-        // Evolución switches incl. new temperatura & ciudadaniaDigital series
+        // Metas benchmark filter switches cleanly (D1, D5, back to todas)
+        for (const desafioId of ['D1', 'D5', 'todas']) {
+          await page.selectOption('#resumen-metas-filter', desafioId);
+          await expect(page.locator('#chart-resumen-metas > .observablehq svg[viewBox]')).toBeVisible();
+          await assertZeroPlotWarnings(page, `Resumen Metas ${desafioId}`);
+        }
+
+        // Evolución switches incl. violenciaFamiliar, snis, temperatura & ciudadaniaDigital series
         for (const [evoId, expectedBadge] of [
           ['snis', 'Municipal'],
+          ['violenciaFamiliar', 'Municipal'],
           ['temperatura', 'Municipal'],
           ['ciudadaniaDigital', 'Contexto nacional'],
         ]) {
@@ -201,8 +215,8 @@ test.describe('Explorador Editorial de La Paz (Offline-First)', () => {
           await assertZeroPlotWarnings(page, `Resumen Evolución ${evoId}`);
         }
 
-        // Macrodistritos switches incl. D5 estudiantes2024
-        for (const macroId of ['empresas', 'estudiantes2024']) {
+        // Macrodistritos switches incl. D5 estudiantes2024 & D2 ueLaboratorioPct
+        for (const macroId of ['robos2025', 'estudiantes2024', 'ueLaboratorioPct']) {
           await page.selectOption('#resumen-macro-select', macroId);
           await expect(page.locator('#chart-resumen-macro > .observablehq svg[viewBox]')).toBeVisible();
           await assertZeroPlotWarnings(page, `Resumen Macrodistritos ${macroId}`);
