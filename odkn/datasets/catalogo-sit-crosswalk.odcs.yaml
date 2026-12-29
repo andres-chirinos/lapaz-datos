@@ -1,0 +1,79 @@
+apiVersion: v3.2.0
+kind: DataContract
+id: catalogo-sit-crosswalk-v1
+name: Tabla de Emparejamiento y Deduplicación SIT vs Anuario Estadístico GAMLP
+version: 1.0.0
+status: active
+domain: gobernanza-catalogo
+dataProduct: lapaz-datos-020101
+schema:
+- name: catalogo-sit-crosswalk
+  physicalType: csv
+  description: Registro auditable de 57 pares equivalentes entre cuadros del Portal Estadístico SIT GAMLP y series del Anuario Estadístico Municipal con cobertura comparada y ganador.
+  properties:
+  - name: cdr_id
+    logicalType: string
+    required: true
+    description: Identificador único del cuadro en el Portal Estadístico SIT GAMLP.
+    primaryKey: true
+  - name: codigo_tabla
+    logicalType: string
+    required: true
+    description: Código jerárquico oficial del cuadro homólogo en el Anuario Estadístico GAMLP.
+  - name: serie_id
+    logicalType: string
+    required: true
+    description: Identificador canónico de la serie en gamlp_catalogo.
+  - name: dab_id
+    logicalType: string
+    required: true
+    description: Identificador numérico dab_id del recurso del Anuario Estadístico vinculado.
+  - name: match_method
+    logicalType: string
+    required: true
+    description: Método determinista de emparejamiento (dab_id o titulo_normalizado).
+  - name: dedup_fuente_ganadora
+    logicalType: string
+    required: true
+    description: Fuente ganadora de la deduplicación para este par (sit o anuario).
+  - name: sit_anio_min
+    logicalType: integer
+    required: false
+    description: Primer año disponible en la versión del Portal Estadístico SIT.
+  - name: sit_anio_max
+    logicalType: integer
+    required: false
+    description: Último año disponible en la versión del Portal Estadístico SIT.
+  - name: sit_anios_distintos
+    logicalType: integer
+    required: true
+    description: Cantidad de años distintos disponibles en SIT.
+  - name: sit_filas
+    logicalType: integer
+    required: true
+    description: Cantidad de filas normalizadas en la versión SIT.
+  - name: anuario_anio_min
+    logicalType: integer
+    required: true
+    description: Primer año disponible en la versión del Anuario Estadístico GAMLP.
+  - name: anuario_anio_max
+    logicalType: integer
+    required: true
+    description: Último año disponible en la versión del Anuario Estadístico GAMLP.
+  - name: anuario_anios_distintos
+    logicalType: integer
+    required: true
+    description: Cantidad de años distintos disponibles en el Anuario.
+  - name: anuario_filas
+    logicalType: integer
+    required: true
+    description: Cantidad de filas normalizadas en la versión del Anuario.
+  - name: motivo
+    logicalType: string
+    required: true
+    description: Justificación detallada de la decisión de deduplicación entre SIT y Anuario.
+slaProperties:
+- property: freshness
+  value: P7D
+  unit: ISO8601
+  description: Refresco automatizado semanal mediante GitHub Actions con preservación transaccional de instantáneas normalizadas.

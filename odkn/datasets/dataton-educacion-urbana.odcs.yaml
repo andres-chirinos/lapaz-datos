@@ -1,0 +1,122 @@
+apiVersion: v3.2.0
+kind: DataContract
+id: dataton-educacion-urbana-v1
+name: Unidades Educativas de La Paz — Desafío D5 (BD EDU DAT)
+version: 1.0.0
+status: active
+domain: educacion-urbana
+dataProduct: lapaz-datos-020101
+schema:
+- name: dataton-educacion-urbana
+  physicalType: csv
+  description: Directorio normalizado de 435 establecimientos educativos de La Paz (infraestructura 2024 y relevamiento UE) con geocodificación validada, jerarquía reconciliada y cero PII.
+  properties:
+  - name: codigo_sie
+    logicalType: string
+    required: false
+    description: Código único del Sistema de Información Educativa (SIE); cadena con ceros preservados (vacío en 15 UEs sin SIE).
+  - name: unidad_educativa
+    logicalType: string
+    required: true
+    description: Denominación oficial de la Unidad Educativa urbana o rural en La Paz.
+  - name: tipo_centro
+    logicalType: string
+    required: false
+    description: Tipo de centro o establecimiento educativo reportado en BD EDU DAT.
+  - name: propiedad
+    logicalType: string
+    required: false
+    description: Titularidad o dependencia administrativa del establecimiento (ej. GAMLP).
+  - name: macrodistrito_codigo
+    logicalType: string
+    required: true
+    description: Código oficial (1 a 9) del Macrodistrito reconciliado jerárquicamente desde Distrito.
+  - name: macrodistrito_nombre
+    logicalType: string
+    required: true
+    description: Nombre canónico del Macrodistrito reconciliado.
+  - name: distrito_codigo
+    logicalType: string
+    required: false
+    description: Código oficial (1 a 23) del Distrito Municipal (Ley 166/2016) cuando está reportado.
+  - name: zona
+    logicalType: string
+    required: false
+    description: Nombre del barrio o zona donde se ubica el establecimiento.
+  - name: turno
+    logicalType: string
+    required: false
+    description: Turno(s) de funcionamiento de la Unidad Educativa.
+  - name: niveles
+    logicalType: string
+    required: false
+    description: Niveles educativos atendidos (Inicial, Primaria, Secundaria).
+  - name: total_estudiantes
+    logicalType: integer
+    required: true
+    description: Matrícula total de estudiantes reportada para la gestión 2024.
+  - name: inicial
+    logicalType: integer
+    required: false
+    description: Estudiantes matriculados en nivel inicial.
+  - name: primaria
+    logicalType: integer
+    required: false
+    description: Estudiantes matriculados en nivel primaria.
+  - name: secundaria
+    logicalType: integer
+    required: false
+    description: Estudiantes matriculados en nivel secundaria.
+  - name: aulas
+    logicalType: integer
+    required: false
+    description: Cantidad de aulas físicas registradas en infraestructura 2024.
+  - name: tiene_internet
+    logicalType: boolean
+    required: false
+    description: Indicador booleano de disponibilidad de conexión a Internet (vacío si no reportado).
+  - name: tiene_laboratorio
+    logicalType: boolean
+    required: false
+    description: Indicador booleano de disponibilidad de laboratorio (vacío si no reportado).
+  - name: computadoras_total
+    logicalType: integer
+    required: false
+    description: Número total de computadoras registradas en el establecimiento.
+  - name: computadoras_funcionando
+    logicalType: integer
+    required: false
+    description: Número de computadoras en estado operativo.
+  - name: acceso_silla_ruedas
+    logicalType: boolean
+    required: false
+    description: Indicador booleano de accesibilidad física para silla de ruedas (vacío si no reportado).
+  - name: tiene_agua
+    logicalType: boolean
+    required: false
+    description: Indicador booleano de acceso a servicio de agua (vacío si no reportado).
+  - name: tiene_electricidad
+    logicalType: boolean
+    required: false
+    description: Indicador booleano de acceso a energía eléctrica (vacío si no reportado).
+  - name: reciclaje
+    logicalType: boolean
+    required: false
+    description: Indicador booleano de práctica o programa de reciclaje en el establecimiento.
+  - name: lat
+    logicalType: number
+    required: false
+    description: Latitud geográfica WGS84 (EPSG:4326) convertida desde DMS/decimal dentro del bbox municipal.
+  - name: lon
+    logicalType: number
+    required: false
+    description: Longitud geográfica WGS84 (EPSG:4326) convertida desde DMS/decimal dentro del bbox municipal.
+  - name: geo_validado
+    logicalType: boolean
+    required: true
+    description: Indica si la coordenada cae estrictamente dentro de un polígono oficial TopoJSON de La Paz.
+slaProperties:
+- property: freshness
+  value: P7D
+  unit: ISO8601
+  description: Refresco automatizado semanal mediante GitHub Actions con preservación transaccional de instantáneas normalizadas.

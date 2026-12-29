@@ -1,0 +1,62 @@
+apiVersion: v3.2.0
+kind: DataContract
+id: catalogo-sit-observaciones-v1
+name: Observaciones Normalizadas del Catálogo Estadístico SIT GAMLP
+version: 1.0.0
+status: active
+domain: estadisticas-municipales
+dataProduct: lapaz-datos-020101
+schema:
+- name: catalogo-sit-observaciones
+  physicalType: csv
+  description: Tabla larga normalizada con 66.671 observaciones numéricas del Portal Estadístico SIT del GAMLP tras deduplicación estricta frente al Anuario Estadístico Municipal.
+  properties:
+  - name: cdr_id
+    logicalType: string
+    required: true
+    description: Identificador numérico del cuadro en el Portal Estadístico SIT GAMLP (clave de unión con catalogo_sit_indice).
+  - name: codigo_tabla
+    logicalType: string
+    required: false
+    description: Código jerárquico del Anuario GAMLP presente únicamente en los cuadros donde gana SIT.
+  - name: anio
+    logicalType: integer
+    required: true
+    description: Año calendario de referencia de la observación (incluye proyecciones oficiales hasta 2034 en cdr_id=628).
+  - name: periodo
+    logicalType: string
+    required: true
+    description: Etiqueta temporal o corte del registro (año, mes o periodo reportado).
+  - name: nivel_territorial
+    logicalType: string
+    required: true
+    description: Nivel geográfico explícito (municipal, macrodistrito, distrito_municipal, distrito_catastral, estacion, departamental o nacional).
+  - name: macrodistrito_codigo
+    logicalType: string
+    required: false
+    description: Código oficial (1 a 9) del Macrodistrito cuando aplica; vacío en niveles no macrodistritales o residuos.
+  - name: distrito_codigo
+    logicalType: string
+    required: false
+    description: Código oficial (1 a 23) del Distrito Municipal (Ley 166/2016); vacío en series catastrales.
+  - name: unidad_territorial_raw
+    logicalType: string
+    required: false
+    description: Etiqueta territorial original preservada textualmente desde el cuadro de origen.
+  - name: dimension
+    logicalType: string
+    required: false
+    description: Nombre de la dimensión categórica principal o eje de desagregación de la fila.
+  - name: categoria
+    logicalType: string
+    required: false
+    description: Valor o etiqueta de la categoría dimensional asociada a la observación.
+  - name: valor
+    logicalType: number
+    required: true
+    description: Valor numérico decimal normalizado (puntos decimales verificados sin inflación 1000x).
+slaProperties:
+- property: freshness
+  value: P7D
+  unit: ISO8601
+  description: Refresco automatizado semanal mediante GitHub Actions con preservación transaccional de instantáneas normalizadas.

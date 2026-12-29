@@ -1,0 +1,216 @@
+{
+  "$schema": "https://specs.frictionlessdata.io/schemas/table-schema.json",
+  "missingValues": [
+    ""
+  ],
+  "fields": [
+    {
+      "name": "codigo_sie",
+      "type": "string",
+      "description": "Código único del Sistema de Información Educativa (SIE); cadena con ceros preservados (vacío en 15 UEs sin SIE).",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "unidad_educativa",
+      "type": "string",
+      "description": "Denominación oficial de la Unidad Educativa urbana o rural en La Paz.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "tipo_centro",
+      "type": "string",
+      "description": "Tipo de centro o establecimiento educativo reportado en BD EDU DAT.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "propiedad",
+      "type": "string",
+      "description": "Titularidad o dependencia administrativa del establecimiento (ej. GAMLP).",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "macrodistrito_codigo",
+      "type": "string",
+      "description": "Código oficial (1 a 9) del Macrodistrito reconciliado jerárquicamente desde Distrito.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "macrodistrito_nombre",
+      "type": "string",
+      "description": "Nombre canónico del Macrodistrito reconciliado.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "distrito_codigo",
+      "type": "string",
+      "description": "Código oficial (1 a 23) del Distrito Municipal (Ley 166/2016) cuando está reportado.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "zona",
+      "type": "string",
+      "description": "Nombre del barrio o zona donde se ubica el establecimiento.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "turno",
+      "type": "string",
+      "description": "Turno(s) de funcionamiento de la Unidad Educativa.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "niveles",
+      "type": "string",
+      "description": "Niveles educativos atendidos (Inicial, Primaria, Secundaria).",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "total_estudiantes",
+      "type": "integer",
+      "description": "Matrícula total de estudiantes reportada para la gestión 2024.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "inicial",
+      "type": "integer",
+      "description": "Estudiantes matriculados en nivel inicial.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "primaria",
+      "type": "integer",
+      "description": "Estudiantes matriculados en nivel primaria.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "secundaria",
+      "type": "integer",
+      "description": "Estudiantes matriculados en nivel secundaria.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "aulas",
+      "type": "integer",
+      "description": "Cantidad de aulas físicas registradas en infraestructura 2024.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "tiene_internet",
+      "type": "boolean",
+      "description": "Indicador booleano de disponibilidad de conexión a Internet (vacío si no reportado).",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "tiene_laboratorio",
+      "type": "boolean",
+      "description": "Indicador booleano de disponibilidad de laboratorio (vacío si no reportado).",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "computadoras_total",
+      "type": "integer",
+      "description": "Número total de computadoras registradas en el establecimiento.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "computadoras_funcionando",
+      "type": "integer",
+      "description": "Número de computadoras en estado operativo.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "acceso_silla_ruedas",
+      "type": "boolean",
+      "description": "Indicador booleano de accesibilidad física para silla de ruedas (vacío si no reportado).",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "tiene_agua",
+      "type": "boolean",
+      "description": "Indicador booleano de acceso a servicio de agua (vacío si no reportado).",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "tiene_electricidad",
+      "type": "boolean",
+      "description": "Indicador booleano de acceso a energía eléctrica (vacío si no reportado).",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "reciclaje",
+      "type": "boolean",
+      "description": "Indicador booleano de práctica o programa de reciclaje en el establecimiento.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "lat",
+      "type": "number",
+      "description": "Latitud geográfica WGS84 (EPSG:4326) convertida desde DMS/decimal dentro del bbox municipal.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "lon",
+      "type": "number",
+      "description": "Longitud geográfica WGS84 (EPSG:4326) convertida desde DMS/decimal dentro del bbox municipal.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "geo_validado",
+      "type": "boolean",
+      "description": "Indica si la coordenada cae estrictamente dentro de un polígono oficial TopoJSON de La Paz.",
+      "constraints": {
+        "required": true
+      }
+    }
+  ]
+}

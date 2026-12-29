@@ -1,7 +1,7 @@
 ---
 type: Dataset
 title: Catálogo Auditado de Fuentes del Ecosistema de Datos de La Paz
-description: Registro transparente de las 32 fuentes auditadas del ecosistema datos-bo, GAMLP y repositorios hermanos, distinguiendo fuentes ingestadas, contexto departamental y solo catálogo.
+description: Registro transparente de las 37 fuentes auditadas del ecosistema datos-bo, GAMLP y repositorios hermanos, distinguiendo fuentes ingestadas, contexto departamental y solo catálogo.
 resource: /datasets/fuentes_catalogo.csv
 tags:
 - dataset
@@ -14,7 +14,7 @@ status: draft
 sources:
 - id: csv-local
   resource: /datasets/fuentes_catalogo.csv
-  title: Instantánea CSV normalizada (32 filas, UTF-8 sin BOM, LF)
+  title: Instantánea CSV normalizada (37 filas, UTF-8 sin BOM, LF)
 - id: dp-datasets
   resource: /datasets/datapackage.yaml
   title: Data Package Frictionless v2 de datasets de La Paz Datos
@@ -23,12 +23,12 @@ sources:
   title: Contrato ODCS v3.2.0 de catalogo-fuentes-ecosistema
 generated:
   by: lapaz-datos/build-odkn
-  at: '2026-12-28T17:29:18Z'
+  at: '2026-12-29T12:49:24Z'
 x-odkn:
   coverage:
     temporal:
       start: '1975-01-01'
-      end: '2026-12-31'
+      end: '2034-12-31'
       accrual_periodicity: P1W
     spatial_bbox:
     - -68.261104
@@ -38,7 +38,7 @@ x-odkn:
   metadata:
   - standard: datapackage/2.0
     path: /datasets/datapackage.yaml
-    sha256: 19f91aaea11ed65cc95f5407b821adf3a497dfff5c21b3582ea693c8eefa23d8
+    sha256: 80049d89aaf947b89b8c2f6cd1a65130d7c177766400e470c52059457afcefea
   contracts:
   - standard: tableschema/2.0
     path: /datasets/catalogo-fuentes-ecosistema.schema.json
@@ -46,13 +46,13 @@ x-odkn:
     format: csv
   - standard: odcs/3.2
     path: /datasets/catalogo-fuentes-ecosistema.odcs.yaml
-    sha256: 66674e7c9e157940ec4659138e9cd72a8b9df6f5b57bf231c9ca2163907ddc3b
+    sha256: f6fa1189295c1de319b26d980aa9d4c818124c685fe08634b263d31ddaec7269
   distributions:
   - path: /datasets/fuentes_catalogo.csv
-    sha256: 31fa2f243a39c73a972784335fa438ab3eea94a5cbdaa96ec0417b8a59d77640
+    sha256: ba9551ece6eabe561bd51e7f6f14d51fbf2746aa70e73894b7f08e16354b1eb1
     format: csv
     media_type: text/csv
-    byte_size: 6932
+    byte_size: 8268
   - ref: https://raw.githubusercontent.com/andres-chirinos/lapaz-datos/main/data/normalized/fuentes_catalogo.parquet
     format: parquet
     media_type: application/vnd.apache.parquet
@@ -72,7 +72,7 @@ x-odkn:
 
 # Catálogo Auditado de Fuentes del Ecosistema de Datos de La Paz
 
-Documenta con transparencia el estado de disponibilidad de las **32 fuentes** relevantes para La Paz (22 `ingestado`, 2 `contexto_departamental` y 8 `solo_catalogo`), incluyendo enlaces externos y motivo técnico cuando una fuente requiere autenticación externa o presenta indisponibilidad upstream, garantizando cero datos simulados.[^csv-local]
+Documenta con transparencia el estado de disponibilidad de las **37 fuentes** relevantes para La Paz (26 `ingestado`, 3 `contexto_departamental` y 8 `solo_catalogo`), incluyendo enlaces externos y motivo técnico cuando una fuente requiere autenticación externa o presenta indisponibilidad upstream, garantizando cero datos simulados.[^csv-local]
 
 El esquema físico y las reglas de frescura se declaran en `datapackage.yaml`, `catalogo-fuentes-ecosistema.schema.json` y `catalogo-fuentes-ecosistema.odcs.yaml` (ver índice derivado en [Variables](../variables/index.md)).[^dp-datasets][^contrato-odcs]
 
@@ -83,6 +83,6 @@ El esquema físico y las reglas de frescura se declaran en `datapackage.yaml`, `
 - [Variable Identificador de Fuente del Ecosistema](../variables/fuente-ecosistema-id.md)
 - [Índice de Variables](../variables/index.md)
 
-[^csv-local]: Archivo CSV local normalizado (`datasets/fuentes_catalogo.csv`, `32` filas).
+[^csv-local]: Archivo CSV local normalizado (`datasets/fuentes_catalogo.csv`, `37` filas).
 [^dp-datasets]: Descriptor Frictionless v2 (`datasets/datapackage.yaml`).
 [^contrato-odcs]: Contrato ODCS v3.2.0 con SLA de frescura (`datasets/catalogo-fuentes-ecosistema.odcs.yaml`).

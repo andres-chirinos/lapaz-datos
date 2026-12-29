@@ -23,7 +23,7 @@ sources:
   title: Contrato ODCS v3.2.0 de territorio-macrodistritos
 generated:
   by: lapaz-datos/build-odkn
-  at: '2026-12-28T17:29:18Z'
+  at: '2026-12-29T12:49:24Z'
 x-odkn:
   coverage:
     temporal:
@@ -38,21 +38,21 @@ x-odkn:
   metadata:
   - standard: datapackage/2.0
     path: /datasets/datapackage.yaml
-    sha256: 19f91aaea11ed65cc95f5407b821adf3a497dfff5c21b3582ea693c8eefa23d8
+    sha256: 80049d89aaf947b89b8c2f6cd1a65130d7c177766400e470c52059457afcefea
   contracts:
   - standard: tableschema/2.0
     path: /datasets/territorio-macrodistritos.schema.json
-    sha256: 6b8c8f13c54761d876251e750e53935c7d7fa060350d6b40fc29ea3915fd57e3
+    sha256: b08d80b289994cfd01d8e70c0c31079160b094df842637854c625a03b6728974
     format: csv
   - standard: odcs/3.2
     path: /datasets/territorio-macrodistritos.odcs.yaml
-    sha256: a2802945f4eec58ed92fac156eede8089bac2e39237c8d3ec4f82814079ba540
+    sha256: 66a42804cf0393ca64802194eb63d2aed318648e75238521ee69ec47e6c9347e
   distributions:
   - path: /datasets/territorio_macrodistritos.csv
-    sha256: f9791289ebe57b2b522a988689e529d4f5b35e9ed8e9dcecfd78a256c4ba8f13
+    sha256: e9960fbd8f270f0c588d5216f7080e9aa1be4bc5d470de68955fa535f492b271
     format: csv
     media_type: text/csv
-    byte_size: 918
+    byte_size: 1157
   - ref: https://raw.githubusercontent.com/andres-chirinos/lapaz-datos/main/data/normalized/territorio_macrodistritos.parquet
     format: parquet
     media_type: application/vnd.apache.parquet
@@ -75,7 +75,7 @@ x-odkn:
 
 # Indicadores y Superficie Geodésica de los 9 Macrodistritos de La Paz
 
-Integra atributos oficiales de los **9 Macrodistritos** (`lapaz:macrodistritos_2020`), superficie geodésica real calculada sobre geometrías WGS84 sin simplificar (corrigiendo el atributo bruto de Sur de 2.305 ha a 4.784,77 ha) y agregados espaciales verificados por punto en polígono (SEPREC, ASFI, robos 2025, estaciones de combustible, Mi Teleférico, oficinas de justicia, ofertas inmobiliarias y monitoreo de aire). La capa vectorial estática correspondiente se referencia como distribución remota TopoJSON (`EPSG:4326`).[^csv-local]
+Integra atributos oficiales de los **9 Macrodistritos** (`lapaz:macrodistritos_2020`), superficie geodésica real calculada sobre geometrías WGS84 sin simplificar (corrigiendo el atributo bruto de Sur de 2.305 ha a 4.784,77 ha), agregados espaciales verificados por punto en polígono (SEPREC, ASFI, robos 2025, estaciones de combustible, Mi Teleférico, oficinas de justicia, ofertas inmobiliarias y monitoreo de aire) e indicadores educativos D5 (430 UEs activas, 147.658 estudiantes 2024, cobertura de internet y laboratorio). La capa vectorial estática correspondiente se referencia como distribución remota TopoJSON (`EPSG:4326`).[^csv-local]
 
 El esquema físico y las reglas de frescura se declaran en `datapackage.yaml`, `territorio-macrodistritos.schema.json` y `territorio-macrodistritos.odcs.yaml` (ver índice derivado en [Variables](../variables/index.md)).[^dp-datasets][^contrato-odcs]
 

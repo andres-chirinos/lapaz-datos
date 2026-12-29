@@ -1,7 +1,7 @@
 ---
 type: Variable
 title: Identificador de Fuente del Ecosistema (`fuente_id`)
-description: Clave estable que identifica cada una de las 32 fuentes auditadas del ecosistema datos-bo, GAMLP y repositorios hermanos para La Paz.
+description: Clave estable que identifica cada una de las 37 fuentes auditadas del ecosistema datos-bo, GAMLP y repositorios hermanos para La Paz.
 resource: /datasets/datapackage.yaml#catalogo-fuentes-ecosistema/fuente_id
 tags:
 - variable
@@ -19,7 +19,7 @@ sources:
   title: Clasificación de Fuentes del Ecosistema
 generated:
   by: lapaz-datos/build-odkn
-  at: '2026-12-28T17:29:18Z'
+  at: '2026-12-29T12:49:24Z'
 x-odkn:
   relations:
   - predicate: dct:conformsTo

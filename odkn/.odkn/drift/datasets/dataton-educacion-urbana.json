@@ -1,0 +1,17 @@
+{
+  "checked_at": "2026-12-29T12:49:24Z",
+  "concept_id": "datasets/dataton-educacion-urbana",
+  "distributions": [
+    {
+      "observed_profile": {
+        "byte_size": 52794,
+        "profiled_at": "2026-12-29T12:49:24Z",
+        "row_count": 435
+      },
+      "target_ref": "datasets/dataton_educacion_urbana.csv",
+      "target_sha256": "6da274d66d3214ea6b5dc34b38fbe76cff054b1a84b3d80f3ca0b529afc4991e"
+    }
+  ],
+  "evidence_class": "observed_attestation",
+  "status": "ok"
+}

@@ -80,6 +80,22 @@ schema:
     logicalType: integer
     required: true
     description: Cantidad de estaciones verificadas de monitoreo de calidad del aire asignadas al Distrito.
+  - name: unidades_educativas
+    logicalType: integer
+    required: true
+    description: Cantidad de Unidades Educativas activas (D5 BD EDU DAT, excluyendo cerradas/límite) en el Distrito Municipal.
+  - name: estudiantes_2024
+    logicalType: integer
+    required: true
+    description: Matrícula estudiantil total 2024 agregada de las Unidades Educativas activas del Distrito Municipal.
+  - name: ue_con_internet_pct
+    logicalType: number
+    required: false
+    description: Porcentaje de Unidades Educativas activas con dato reportado que cuentan con conexión a Internet.
+  - name: ue_con_laboratorio_pct
+    logicalType: number
+    required: false
+    description: Porcentaje de Unidades Educativas activas con dato reportado que disponen de laboratorio.
 slaProperties:
 - property: freshness
   value: P7D

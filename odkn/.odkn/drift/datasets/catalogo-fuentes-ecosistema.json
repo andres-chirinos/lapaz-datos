@@ -1,15 +1,15 @@
 {
-  "checked_at": "2026-12-28T17:29:18Z",
+  "checked_at": "2026-12-29T12:49:24Z",
   "concept_id": "datasets/catalogo-fuentes-ecosistema",
   "distributions": [
     {
       "observed_profile": {
-        "byte_size": 6932,
-        "profiled_at": "2026-12-28T17:29:18Z",
-        "row_count": 32
+        "byte_size": 8268,
+        "profiled_at": "2026-12-29T12:49:24Z",
+        "row_count": 37
       },
       "target_ref": "datasets/fuentes_catalogo.csv",
-      "target_sha256": "31fa2f243a39c73a972784335fa438ab3eea94a5cbdaa96ec0417b8a59d77640"
+      "target_sha256": "ba9551ece6eabe561bd51e7f6f14d51fbf2746aa70e73894b7f08e16354b1eb1"
     }
   ],
   "evidence_class": "observed_attestation",

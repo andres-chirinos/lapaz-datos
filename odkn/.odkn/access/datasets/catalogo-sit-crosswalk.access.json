@@ -1,0 +1,18 @@
+{
+  "schema_version": "0.4",
+  "concept_id": "datasets/catalogo-sit-crosswalk",
+  "resources": [
+    {
+      "id": "catalogo-sit-crosswalk-csv",
+      "access_kind": "tabular-descriptor",
+      "distribution_ref": "datasets/catalogo_sit_crosswalk.csv",
+      "contract_ref": "datasets/catalogo-sit-crosswalk.schema.json",
+      "connector_id": "duckdb-tabular",
+      "capabilities": [
+        "select",
+        "filter"
+      ],
+      "max_bytes_hint": 1048576
+    }
+  ]
+}

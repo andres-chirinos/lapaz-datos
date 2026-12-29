@@ -1,0 +1,18 @@
+{
+  "schema_version": "0.4",
+  "concept_id": "datasets/catalogo-sit-observaciones",
+  "resources": [
+    {
+      "id": "catalogo-sit-observaciones-csv",
+      "access_kind": "tabular-descriptor",
+      "distribution_ref": "datasets/catalogo_sit_observaciones.csv",
+      "contract_ref": "datasets/catalogo-sit-observaciones.schema.json",
+      "connector_id": "duckdb-tabular",
+      "capabilities": [
+        "select",
+        "filter"
+      ],
+      "max_bytes_hint": 6291456
+    }
+  ]
+}

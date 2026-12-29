@@ -1,0 +1,18 @@
+{
+  "schema_version": "0.4",
+  "concept_id": "classifications/desafios-u4ssc",
+  "resources": [
+    {
+      "id": "desafios-u4ssc-csv",
+      "access_kind": "tabular-descriptor",
+      "distribution_ref": "classifications/desafios-u4ssc.csv",
+      "contract_ref": "classifications/desafios-u4ssc.schema.json",
+      "connector_id": "duckdb-tabular",
+      "capabilities": [
+        "select",
+        "filter"
+      ],
+      "max_bytes_hint": 1048576
+    }
+  ]
+}

@@ -21,12 +21,12 @@ sources:
   title: Data Package Frictionless v2 de correspondencias XKOS
 generated:
   by: lapaz-datos/build-odkn
-  at: '2026-12-28T17:29:18Z'
+  at: '2026-12-29T12:49:24Z'
 x-odkn:
   metadata:
   - standard: datapackage/2.0
     path: /crosswalks/datapackage.yaml
-    sha256: bdaf04834d8ba7dd8bdf43a4a4396bcca6d1a3442d17241685fbefda440fc6a5
+    sha256: ebec1836a758e46ffe913fca9609d835ed428f82e8c6c4697e1d7b082b2e4826
   contracts:
   - standard: tableschema/2.0
     path: /crosswalks/distritos-a-macrodistritos.schema.json

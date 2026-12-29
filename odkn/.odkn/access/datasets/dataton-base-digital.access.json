@@ -1,0 +1,18 @@
+{
+  "schema_version": "0.4",
+  "concept_id": "datasets/dataton-base-digital",
+  "resources": [
+    {
+      "id": "dataton-base-digital-csv",
+      "access_kind": "tabular-descriptor",
+      "distribution_ref": "datasets/dataton_base_digital.csv",
+      "contract_ref": "datasets/dataton-base-digital.schema.json",
+      "connector_id": "duckdb-tabular",
+      "capabilities": [
+        "select",
+        "filter"
+      ],
+      "max_bytes_hint": 1048576
+    }
+  ]
+}

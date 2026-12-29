@@ -1,0 +1,25 @@
+{
+  "checked_at": "2026-12-29T12:49:24Z",
+  "concept_id": "crosswalks/cuadros-sit-a-anuario",
+  "distributions": [
+    {
+      "observed_profile": {
+        "byte_size": 4288,
+        "checks": [
+          {
+            "affected_count": 0,
+            "rule_id": "crosswalk-integrity",
+            "severity": "info",
+            "status": "pass"
+          }
+        ],
+        "profiled_at": "2026-12-29T12:49:24Z",
+        "row_count": 57
+      },
+      "target_ref": "crosswalks/cuadros-sit-a-anuario.csv",
+      "target_sha256": "9b6b0582239b65239c26c632b592cb08f96b7fe90a0f3e3d3f72e701ff6ba294"
+    }
+  ],
+  "evidence_class": "observed_attestation",
+  "status": "ok"
+}

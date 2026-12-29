@@ -1,0 +1,90 @@
+{
+  "$schema": "https://specs.frictionlessdata.io/schemas/table-schema.json",
+  "primaryKey": "code",
+  "missingValues": [
+    ""
+  ],
+  "fields": [
+    {
+      "name": "code",
+      "type": "string",
+      "description": "Código canónico del desafío (D1 a D5).",
+      "constraints": {
+        "required": true,
+        "unique": true
+      }
+    },
+    {
+      "name": "label",
+      "type": "string",
+      "description": "Título oficial en español del desafío.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "parent_code",
+      "type": "string",
+      "description": "Código padre (vacío en taxonomía plana D1–D5).",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "slug",
+      "type": "string",
+      "description": "Identificador estable de URL del desafío.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "tipo_indicadores",
+      "type": "string",
+      "description": "Tipo de marco de indicadores del desafío.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "total_indicadores",
+      "type": "integer",
+      "description": "Cantidad total de metas o fichas del desafío.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "nivel_actual",
+      "type": "integer",
+      "description": "Nivel actual de preparación calculado automáticamente (0 a 5).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "valid_from",
+      "type": "date",
+      "description": "Fecha de inicio de vigencia de la línea base (ISO 8601).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "valid_to",
+      "type": "date",
+      "description": "Fin exclusivo del intervalo de vigencia (vacío si vigente).",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "notes",
+      "type": "string",
+      "description": "Resumen de cobertura, nivel nominal, responsable y revisión humana pendiente.",
+      "constraints": {
+        "required": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+cdr_id,codigo_tabla,serie_id,dab_id,match_method,dedup_fuente_ganadora,sit_anio_min,sit_anio_max,sit_anios_distintos,sit_filas,anuario_anio_min,anuario_anio_max,anuario_anios_distintos,anuario_filas,motivo
+220,2.01.02.csv,gamlp_2_01_02,144,dab_id,anuario,1992,2025,4,144,1992,2025,4,144,"empate_prioriza_anuario (1992-2025, 144 filas)"
+221,2.01.03.csv,gamlp_2_01_03,156,dab_id,anuario,1992,2025,3,27,1992,2025,3,69,"empate_prioriza_anuario (1992-2025, 69 filas)"
+223,2.01.05.csv,gamlp_2_01_05,108,titulo_normalizado,anuario,1992,2023,3,99,1992,2024,3,69,anuario_mas_reciente (1992-2024 vs 1992-2023)
+225,2.02.01.csv,gamlp_2_02_01,168,dab_id,anuario,2010,2025,16,94,2010,2023,14,84,anuario_reconciliado (sit con incidencia: etiqueta_anio_en_dimension)
+227,2.02.03.csv,gamlp_2_02_03,138,dab_id,anuario,,,0,0,2018,2024,2,230,sit_sin_observaciones_numericas
+232,2.03.01.csv,gamlp_2_03_01,135,dab_id,anuario,,,0,0,1992,2023,4,1224,sit_sin_observaciones_numericas
+254,2.07.01.csv,gamlp_2_07_01,137,dab_id,anuario,,,0,0,2010,2023,14,350,sit_sin_observaciones_numericas
+255,2.07.02.csv,gamlp_2_07_02,136,dab_id,anuario,,,0,0,2010,2023,14,350,sit_sin_observaciones_numericas
+504,3.01.01.01.07.csv,gamlp_3_01_01_01_07,145,dab_id,sit,2010,2025,16,55,2010,2024,15,60,sit_mas_reciente (2010-2025 vs 2010-2024)
+507,3.01.01.02.03.csv,gamlp_3_01_01_02_03,147,dab_id,sit,2010,2025,16,55,2010,2024,15,91,sit_mas_reciente (2010-2025 vs 2010-2024)
+510,3.01.01.02.06.csv,gamlp_3_01_01_02_06,176,titulo_normalizado,sit,2011,2025,15,180,2011,2024,14,168,sit_mas_reciente (2011-2025 vs 2011-2024)
+511,3.01.01.02.07.csv,gamlp_3_01_01_02_07,171,titulo_normalizado,sit,2011,2025,15,180,2011,2024,14,168,sit_mas_reciente (2011-2025 vs 2011-2024)
+512,3.01.01.02.08.csv,gamlp_3_01_01_02_08,160,dab_id,sit,2010,2025,16,192,2010,2024,15,180,sit_mas_reciente (2010-2025 vs 2010-2024)
+513,3.01.01.02.09.csv,gamlp_3_01_01_02_09,166,dab_id,sit,2010,2025,16,192,2010,2024,15,180,sit_mas_reciente (2010-2025 vs 2010-2024)
+487,3.01.01.02.10.csv,gamlp_3_01_01_02_10,149,dab_id,sit,2015,2025,11,67,2015,2024,10,60,sit_mas_reciente (2015-2025 vs 2015-2024)
+491,3.01.01.03.01.csv,gamlp_3_01_01_03_01,163,dab_id,sit,2010,2025,16,203,2010,2024,15,225,sit_mas_reciente (2010-2025 vs 2010-2024)
+492,3.01.01.03.02.csv,gamlp_3_01_01_03_02,174,dab_id,sit,2010,2025,16,202,2010,2024,15,225,sit_mas_reciente (2010-2025 vs 2010-2024)
+493,3.01.01.03.03.csv,gamlp_3_01_01_03_03,169,dab_id,sit,2010,2025,16,59,2010,2024,15,60,sit_mas_reciente (2010-2025 vs 2010-2024)
+494,3.01.01.03.04.csv,gamlp_3_01_01_03_04,157,titulo_normalizado,sit,2010,2025,16,56,2010,2024,15,60,sit_mas_reciente (2010-2025 vs 2010-2024)
+375,3.02.02.01.02.csv,gamlp_3_02_02_01_02,134,dab_id,anuario,,,0,0,2010,2024,15,600,sit_sin_observaciones_numericas
+383,3.02.02.02.06.csv,gamlp_3_02_02_02_06,133,dab_id,anuario,,,0,0,2010,2024,15,630,sit_sin_observaciones_numericas
+282,3.02.02.04.08.csv,gamlp_3_02_02_04_08,152,dab_id,sit,2010,2025,16,144,2010,2024,15,330,sit_mas_reciente (2010-2025 vs 2010-2024)
+84,3.02.02.04.11.csv,gamlp_3_02_02_04_11,172,dab_id,anuario,2010,2025,16,80,2010,2024,15,75,anuario_reconciliado (sit con incidencia: etiqueta_anio_en_dimension)
+284,3.02.02.04.14.csv,gamlp_3_02_02_04_14,131,dab_id,anuario,2011,2016,4,40,2011,2016,4,108,anuario_mayor_desagregacion (3 cats / 108 filas vs 0 / 40)
+452,3.02.03.01.03.csv,gamlp_3_02_03_01_03,130,dab_id,sit,2010,2025,16,114,2010,2024,15,120,sit_mas_reciente (2010-2025 vs 2010-2024)
+456,3.02.03.01.07.csv,gamlp_3_02_03_01_07,151,dab_id,anuario,,,0,0,2010,2023,13,546,sit_sin_observaciones_numericas
+457,3.02.03.01.08.csv,gamlp_3_02_03_01_08,150,dab_id,sit,2010,2025,16,257,2010,2024,15,360,sit_mas_reciente (2010-2025 vs 2010-2024)
+458,3.02.03.01.09.csv,gamlp_3_02_03_01_09,146,dab_id,sit,2010,2025,16,214,2010,2024,15,360,sit_mas_reciente (2010-2025 vs 2010-2024)
+459,3.02.03.01.10.csv,gamlp_3_02_03_01_10,129,dab_id,sit,2010,2025,16,485,2010,2024,15,600,sit_mas_reciente (2010-2025 vs 2010-2024)
+197,3.02.03.03.01.csv,gamlp_3_02_03_03_01,179,titulo_normalizado,sit,2010,2025,16,144,2010,2024,15,135,sit_mas_reciente (2010-2025 vs 2010-2024)
+199,3.02.03.03.03.csv,gamlp_3_02_03_03_03,162,dab_id,sit,2010,2025,16,256,2010,2024,15,270,sit_mas_reciente (2010-2025 vs 2010-2024)
+200,3.02.03.03.04.csv,gamlp_3_02_03_03_04,180,titulo_normalizado,sit,2010,2025,16,144,2010,2024,15,135,sit_mas_reciente (2010-2025 vs 2010-2024)
+201,3.02.03.03.05.csv,gamlp_3_02_03_03_05,181,dab_id,sit,2010,2025,16,128,2010,2024,15,120,sit_mas_reciente (2010-2025 vs 2010-2024)
+348,3.03.01.01.01.csv,gamlp_3_03_01_01_01,182,dab_id,sit,2010,2025,16,672,2010,2024,15,630,sit_mas_reciente (2010-2025 vs 2010-2024)
+294,3.03.01.01.02.csv,gamlp_3_03_01_01_02,126,dab_id,sit,2010,2025,16,567,2010,2024,15,630,sit_mas_reciente (2010-2025 vs 2010-2024)
+349,3.03.01.01.03.csv,gamlp_3_03_01_01_03,127,dab_id,sit,2010,2025,16,672,2010,2024,15,630,sit_mas_reciente (2010-2025 vs 2010-2024)
+295,3.03.01.01.06.csv,gamlp_3_03_01_01_06,167,dab_id,sit,2010,2025,16,426,2010,2024,15,630,sit_mas_reciente (2010-2025 vs 2010-2024)
+353,3.03.01.01.09.csv,gamlp_3_03_01_01_09,123,dab_id,sit,2010,2025,16,112,2010,2024,15,105,sit_mas_reciente (2010-2025 vs 2010-2024)
+354,3.03.01.01.10.csv,gamlp_3_03_01_01_10,161,dab_id,sit,2013,2025,13,87,2013,2024,12,84,sit_mas_reciente (2013-2025 vs 2013-2024)
+356,3.03.01.01.12.csv,gamlp_3_03_01_01_12,155,dab_id,sit,2010,2025,15,61,2010,2023,14,112,sit_mas_reciente (2010-2025 vs 2010-2023)
+357,3.03.01.01.13.csv,gamlp_3_03_01_01_13,124,dab_id,sit,2010,2025,16,95,2010,2024,15,105,sit_mas_reciente (2010-2025 vs 2010-2024)
+358,3.03.01.01.14.csv,gamlp_3_03_01_01_14,125,dab_id,sit,2010,2025,16,95,2010,2024,15,105,sit_mas_reciente (2010-2025 vs 2010-2024)
+558,3.03.01.03.01.csv,gamlp_3_03_01_03_01,164,dab_id,sit,2010,2025,16,79,2010,2024,15,75,sit_mas_reciente (2010-2025 vs 2010-2024)
+202,3.03.01.04.01.csv,gamlp_3_03_01_04_01,177,dab_id,sit,2010,2025,16,143,2010,2024,15,135,sit_mas_reciente (2010-2025 vs 2010-2024)
+208,3.03.01.06.33.csv,gamlp_3_03_01_06_33,178,dab_id,anuario,,,0,0,2015,2024,10,720,sit_sin_observaciones_numericas
+140,3.03.01.06.34.csv,gamlp_3_03_01_06_34,153,dab_id,anuario,,,0,0,2012,2024,13,1300,sit_sin_observaciones_numericas
+562,3.03.02.01.06.csv,gamlp_3_03_02_01_06,143,dab_id,sit,2010,2025,16,133,2010,2024,15,121,sit_mas_reciente (2010-2025 vs 2010-2024)
+205,3.03.02.01.07.csv,gamlp_3_03_02_01_07,142,dab_id,sit,2014,2025,12,168,2014,2024,11,154,sit_mas_reciente (2014-2025 vs 2014-2024)
+563,3.03.02.01.08.csv,gamlp_3_03_02_01_08,141,dab_id,sit,2012,2025,14,103,2012,2024,13,104,sit_mas_reciente (2012-2025 vs 2012-2024)
+568,3.03.02.01.14.csv,gamlp_3_03_02_01_14,154,dab_id,sit,2010,2025,16,144,2010,2024,15,135,sit_mas_reciente (2010-2025 vs 2010-2024)
+146,3.04.01.02.01.csv,gamlp_3_04_01_02_01,173,dab_id,sit,2010,2025,16,172,2010,2024,15,390,sit_mas_reciente (2010-2025 vs 2010-2024)
+320,3.04.03.01.02.csv,gamlp_3_04_03_01_02,158,dab_id,anuario,2010,2025,16,32,2010,2024,15,30,anuario_reconciliado (sit con incidencia: etiqueta_anio_en_dimension)
+414,3.04.03.02.07.csv,gamlp_3_04_03_02_07,159,dab_id,sit,2010,2025,16,63,2010,2024,15,60,sit_mas_reciente (2010-2025 vs 2010-2024)
+415,3.04.03.02.08.csv,gamlp_3_04_03_02_08,170,dab_id,sit,2010,2025,16,57,2010,2024,15,122,sit_mas_reciente (2010-2025 vs 2010-2024)
+418,3.04.03.02.13.csv,gamlp_3_04_03_02_13,175,dab_id,sit,2010,2025,16,143,2010,2024,15,150,sit_mas_reciente (2010-2025 vs 2010-2024)
+419,3.04.03.02.14.csv,gamlp_3_04_03_02_14,148,dab_id,sit,2010,2025,16,32,2010,2024,15,135,sit_mas_reciente (2010-2025 vs 2010-2024)
+49,4.04.csv,gamlp_4_04,165,dab_id,anuario,,,0,0,2024,2024,1,19,sit_sin_observaciones_numericas

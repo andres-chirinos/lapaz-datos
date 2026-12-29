@@ -21,3 +21,8 @@ resources:
   format: csv
   mediatype: text/csv
   schema: macrodistritos-variantes-texto.schema.json
+- name: cuadros-sit-a-anuario
+  path: cuadros-sit-a-anuario.csv
+  format: csv
+  mediatype: text/csv
+  schema: cuadros-sit-a-anuario.schema.json

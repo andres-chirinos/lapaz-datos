@@ -1,0 +1,5 @@
+code,label,parent_code,cuadros_sit,valid_from,valid_to,notes
+1,Aspectos Generales,,4,2023-09-20,,4 cuadros en catalogo_sit_indice (tiene_datos=True: 3).
+2,Información General,,61,2023-09-20,,61 cuadros en catalogo_sit_indice (tiene_datos=True: 53).
+3,Grandes Cifras,,526,2023-09-20,,526 cuadros en catalogo_sit_indice (tiene_datos=True: 445).
+4,Anexos,,24,2023-09-20,,24 cuadros en catalogo_sit_indice (tiene_datos=True: 6).

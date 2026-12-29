@@ -1,0 +1,18 @@
+{
+  "schema_version": "0.4",
+  "concept_id": "datasets/dataton-educacion-urbana",
+  "resources": [
+    {
+      "id": "dataton-educacion-urbana-csv",
+      "access_kind": "tabular-descriptor",
+      "distribution_ref": "datasets/dataton_educacion_urbana.csv",
+      "contract_ref": "datasets/dataton-educacion-urbana.schema.json",
+      "connector_id": "duckdb-tabular",
+      "capabilities": [
+        "select",
+        "filter"
+      ],
+      "max_bytes_hint": 1048576
+    }
+  ]
+}

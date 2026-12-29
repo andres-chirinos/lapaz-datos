@@ -14,7 +14,7 @@ status: draft
 sources:
 - id: csv-local
   resource: /datasets/federado_indicadores.csv
-  title: Instantánea CSV normalizada (1191 filas, UTF-8 sin BOM, LF)
+  title: Instantánea CSV normalizada (1293 filas, UTF-8 sin BOM, LF)
 - id: dp-datasets
   resource: /datasets/datapackage.yaml
   title: Data Package Frictionless v2 de datasets de La Paz Datos
@@ -23,11 +23,11 @@ sources:
   title: Contrato ODCS v3.2.0 de indicadores-federados-020101
 generated:
   by: lapaz-datos/build-odkn
-  at: '2026-12-28T17:29:18Z'
+  at: '2026-12-29T12:49:24Z'
 x-odkn:
   coverage:
     temporal:
-      start: '2001-01-01'
+      start: '1996-01-01'
       end: '2026-12-31'
       accrual_periodicity: P1W
     spatial_bbox:
@@ -38,7 +38,7 @@ x-odkn:
   metadata:
   - standard: datapackage/2.0
     path: /datasets/datapackage.yaml
-    sha256: 19f91aaea11ed65cc95f5407b821adf3a497dfff5c21b3582ea693c8eefa23d8
+    sha256: 80049d89aaf947b89b8c2f6cd1a65130d7c177766400e470c52059457afcefea
   contracts:
   - standard: tableschema/2.0
     path: /datasets/indicadores-federados-020101.schema.json
@@ -49,10 +49,10 @@ x-odkn:
     sha256: b7d6e70afebe0a6c2ac5f6f1ff9d022043587f8d9b593cf7988f4119eb58f567
   distributions:
   - path: /datasets/federado_indicadores.csv
-    sha256: 3db6a23fcd416fe4d81c1df6111642fdab11b2ccc3abbc4ad254fb07628890a7
+    sha256: e5dbb5a52754ea081bda769991d8046203755d76457a0a1d3a8bed987cea4c9e
     format: csv
     media_type: text/csv
-    byte_size: 409857
+    byte_size: 442158
   - ref: https://raw.githubusercontent.com/andres-chirinos/lapaz-datos/main/data/normalized/federado_indicadores.parquet
     format: parquet
     media_type: application/vnd.apache.parquet
@@ -107,6 +107,6 @@ El esquema físico y las reglas de frescura se declaran en `datapackage.yaml`, `
 - [Computación de Separación Municipal vs Departamental](../computations/separacion-municipal-vs-departamental.md)
 - [Índice de Variables](../variables/index.md)
 
-[^csv-local]: Archivo CSV local normalizado (`datasets/federado_indicadores.csv`, `1191` filas).
+[^csv-local]: Archivo CSV local normalizado (`datasets/federado_indicadores.csv`, `1293` filas).
 [^dp-datasets]: Descriptor Frictionless v2 (`datasets/datapackage.yaml`).
 [^contrato-odcs]: Contrato ODCS v3.2.0 con SLA de frescura (`datasets/indicadores-federados-020101.odcs.yaml`).

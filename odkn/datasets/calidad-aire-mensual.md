@@ -23,7 +23,7 @@ sources:
   title: Contrato ODCS v3.2.0 de calidad-aire-mensual
 generated:
   by: lapaz-datos/build-odkn
-  at: '2026-12-28T17:29:18Z'
+  at: '2026-12-29T12:49:24Z'
 x-odkn:
   coverage:
     temporal:
@@ -38,7 +38,7 @@ x-odkn:
   metadata:
   - standard: datapackage/2.0
     path: /datasets/datapackage.yaml
-    sha256: 19f91aaea11ed65cc95f5407b821adf3a497dfff5c21b3582ea693c8eefa23d8
+    sha256: 80049d89aaf947b89b8c2f6cd1a65130d7c177766400e470c52059457afcefea
   contracts:
   - standard: tableschema/2.0
     path: /datasets/calidad-aire-mensual.schema.json

@@ -1,0 +1,18 @@
+{
+  "schema_version": "0.4",
+  "concept_id": "crosswalks/cuadros-sit-a-anuario",
+  "resources": [
+    {
+      "id": "cuadros-sit-a-anuario-csv",
+      "access_kind": "tabular-descriptor",
+      "distribution_ref": "crosswalks/cuadros-sit-a-anuario.csv",
+      "contract_ref": "crosswalks/cuadros-sit-a-anuario.schema.json",
+      "connector_id": "duckdb-tabular",
+      "capabilities": [
+        "select",
+        "filter"
+      ],
+      "max_bytes_hint": 1048576
+    }
+  ]
+}

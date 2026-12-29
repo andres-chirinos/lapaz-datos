@@ -1,11 +1,11 @@
 {
-  "checked_at": "2026-12-28T17:29:18Z",
+  "checked_at": "2026-12-29T12:49:24Z",
   "concept_id": "datasets/calidad-aire-mensual",
   "distributions": [
     {
       "observed_profile": {
         "byte_size": 8542,
-        "profiled_at": "2026-12-28T17:29:18Z",
+        "profiled_at": "2026-12-29T12:49:24Z",
         "row_count": 133
       },
       "target_ref": "datasets/calidad_aire_mensual.csv",

@@ -1,0 +1,96 @@
+{
+  "$schema": "https://specs.frictionlessdata.io/schemas/table-schema.json",
+  "missingValues": [
+    ""
+  ],
+  "fields": [
+    {
+      "name": "cdr_id",
+      "type": "string",
+      "description": "Identificador numérico del cuadro en el Portal Estadístico SIT GAMLP (clave de unión con catalogo_sit_indice).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "codigo_tabla",
+      "type": "string",
+      "description": "Código jerárquico del Anuario GAMLP presente únicamente en los cuadros donde gana SIT.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "anio",
+      "type": "integer",
+      "description": "Año calendario de referencia de la observación (incluye proyecciones oficiales hasta 2034 en cdr_id=628).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "periodo",
+      "type": "string",
+      "description": "Etiqueta temporal o corte del registro (año, mes o periodo reportado).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "nivel_territorial",
+      "type": "string",
+      "description": "Nivel geográfico explícito (municipal, macrodistrito, distrito_municipal, distrito_catastral, estacion, departamental o nacional).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "macrodistrito_codigo",
+      "type": "string",
+      "description": "Código oficial (1 a 9) del Macrodistrito cuando aplica; vacío en niveles no macrodistritales o residuos.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "distrito_codigo",
+      "type": "string",
+      "description": "Código oficial (1 a 23) del Distrito Municipal (Ley 166/2016); vacío en series catastrales.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "unidad_territorial_raw",
+      "type": "string",
+      "description": "Etiqueta territorial original preservada textualmente desde el cuadro de origen.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "dimension",
+      "type": "string",
+      "description": "Nombre de la dimensión categórica principal o eje de desagregación de la fila.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "categoria",
+      "type": "string",
+      "description": "Valor o etiqueta de la categoría dimensional asociada a la observación.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "valor",
+      "type": "number",
+      "description": "Valor numérico decimal normalizado (puntos decimales verificados sin inflación 1000x).",
+      "constraints": {
+        "required": true
+      }
+    }
+  ]
+}

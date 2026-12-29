@@ -9,7 +9,7 @@ dataProduct: lapaz-datos-020101
 schema:
 - name: catalogo-fuentes-ecosistema
   physicalType: csv
-  description: Registro transparente de las 32 fuentes auditadas del ecosistema datos-bo, GAMLP y repositorios hermanos, distinguiendo fuentes ingestadas, contexto departamental y solo catálogo.
+  description: Registro transparente de las 37 fuentes auditadas del ecosistema datos-bo, GAMLP y repositorios hermanos, distinguiendo fuentes ingestadas, contexto departamental y solo catálogo.
   properties:
   - name: fuente_id
     logicalType: string
