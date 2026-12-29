@@ -4,12 +4,12 @@ Reads normalized snapshots, geometries, manifest, and reconciliation audit stric
 read-only from ``data/`` and generates a self-descriptive, interlinked ODKN v0.4 /
 OKF v0.3 bundle under ``odkn/`` including:
 
-- Root ``odkn/index.md`` (with 24 federated CURIE prefixes and ``type_map``) and ``odkn/log.md``
-- 8 vendored CSV datasets + Plane 0 Frictionless v2, Table Schema 2.0, and ODCS v3.2 contracts
-- 5 CSV-backed Classifications and 4 standalone XKOS Crosswalks (with ``M:N`` weights & ``1:0`` residuals)
-- 10 selective Contract-First DRY ``Variable`` concepts synchronized via ``odkn schema-index``
-- 7 data-quality ``Rule`` concepts grounded dynamically in ``reconciliation_report.json``
-- 4 sanctioned DuckDB ``Attested Computation`` concepts
+- Root ``odkn/index.md`` (with 26 federated CURIE prefixes and ``type_map``) and ``odkn/log.md``
+- 15 vendored CSV datasets (100% parity with ``data/manifest.json``) + Plane 0 Frictionless v2, Table Schema 2.0, and ODCS v3.2 contracts
+- 7 CSV-backed Classifications and 5 standalone XKOS Crosswalks (with ``M:N`` weights & ``1:0`` residuals)
+- 15 selective Contract-First DRY ``Variable`` concepts synchronized via ``odkn schema-index``
+- 10 data-quality ``Rule`` concepts grounded dynamically in ``reconciliation_report.json``
+- 5 sanctioned DuckDB ``Attested Computation`` concepts
 - Plane 2/3 ``.odkn/{access,policy,drift}/`` sidecars profiled via ``odkn profile --strict``
 
 Agent Trust Boundary: every generated concept sets ``status: draft`` and
@@ -64,6 +64,8 @@ BUNDLE_PREFIXES: dict[str, str] = {
     "datos-bo": "https://datos.bo/bundles/",
     "gamlp": "https://sitservicios.lapaz.bo/portal-estadistico/",
     "gamlp-anuario": "https://andres-chirinos.github.io/datos-abiertos-lapaz/",
+    "catalogo-lapaz": "https://andres-chirinos.github.io/catalogo-lapaz/knowledge/",
+    "dataton-lapaz": "https://github.com/Primero-Los-Datos-de-La-Paz/dataton-lapaz-2026-punto-cero/",
     "geodatos": "https://andres-chirinos.github.io/geodatos/odkn/",
     "obscd": "https://andres-chirinos.github.io/obscd/odkn/",
     "obs-oj": "https://andres-chirinos.github.io/obs-organo-judicial/odkn/",
@@ -263,21 +265,25 @@ def _compute_geojson_points_bbox(geojson_path: Path) -> list[float]:
 
 
 def _arrow_to_tableschema_type(arrow_type: pa.DataType, col_name: str) -> str:
+    if pa.types.is_boolean(arrow_type):
+        return "boolean"
     if pa.types.is_integer(arrow_type):
         return "integer"
     if pa.types.is_floating(arrow_type):
         return "number"
-    if col_name in {"fecha_min", "fecha_max"}:
+    if col_name in {"fecha_min", "fecha_max", "fecha_linea_base"}:
         return "date"
     return "string"
 
 
 def _arrow_to_odcs_type(arrow_type: pa.DataType, col_name: str) -> str:
+    if pa.types.is_boolean(arrow_type):
+        return "boolean"
     if pa.types.is_integer(arrow_type):
         return "integer"
     if pa.types.is_floating(arrow_type):
         return "number"
-    if col_name in {"fecha_min", "fecha_max"}:
+    if col_name in {"fecha_min", "fecha_max", "fecha_linea_base"}:
         return "date"
     return "string"
 
@@ -321,6 +327,157 @@ FIELD_DESCRIPTIONS: dict[str, dict[str, str]] = {
         "valor_raw": "Representación textual original del valor antes de normalización numérica española.",
         "unidad": "Unidad de medida normalizada de la observación.",
     },
+    "catalogo_sit_indice": {
+        "cdr_id": "Identificador numérico del cuadro en el Portal Estadístico SIT GAMLP (vacío solo en registros solo_anuario).",
+        "codigo_tabla": "Código jerárquico del cuadro en el Anuario Estadístico GAMLP cuando existe correspondencia.",
+        "dab_id": "Identificador dab_id en el catálogo del Anuario Estadístico GAMLP vinculado al cuadro SIT.",
+        "capitulo": "Número de capítulo (1 a 4) en la taxonomía editorial del Portal Estadístico SIT GAMLP.",
+        "capitulo_nombre": "Nombre oficial del capítulo SIT (Aspectos Generales, Información General, Grandes Cifras o Anexos).",
+        "cdr_orden": "Posición ordinal editorial del cuadro dentro del índice del Portal Estadístico SIT.",
+        "titulo": "Título normalizado del cuadro estadístico municipal.",
+        "unidad": "Unidad de medida extraída del descriptor datapackage.yaml del bundle de origen.",
+        "fuente": "Institución o dependencia productora declarada en el índice SIT o en el Anuario.",
+        "portal_url": "Enlace público al cuadro en el Portal Estadístico SIT del GAMLP.",
+        "bundle": "Nombre del bundle hermano dentro de catalogo-lapaz que almacena los datos del cuadro.",
+        "tiene_datos": "Indica si el cuadro expone observaciones numéricas estructuradas ingestables (false en directorios o sin bundle).",
+        "anio_min": "Primer año calendario observado o proyectado en la serie del cuadro.",
+        "anio_max": "Último año calendario observado o proyectado en la serie del cuadro.",
+        "anios_distintos": "Cantidad de años distintos cubiertos por el cuadro.",
+        "nivel_territorial": "Nivel territorial predominante de las observaciones del cuadro.",
+        "filas": "Cantidad de filas de observaciones normalizadas emitidas para el cuadro.",
+        "chart_kind": "Tipo de visualización sugerida según la estructura dimensional del cuadro.",
+        "es_tasa_no_aditiva": "Indica si la medida es intensiva/tasa y no debe agregarse por suma simple.",
+        "dedup_fuente_ganadora": "Fuente seleccionada tras deduplicación SIT vs Anuario (sit, anuario, solo_sit o solo_anuario).",
+        "dedup_motivo": "Explicación auditable de la regla que decidió la fuente ganadora.",
+        "notas_calidad": "Etiquetas explícitas de anomalías de origen detectadas (etiqueta_anio_en_dimension, multilista_omitida, etc.).",
+    },
+    "catalogo_sit_observaciones": {
+        "cdr_id": "Identificador numérico del cuadro en el Portal Estadístico SIT GAMLP (clave de unión con catalogo_sit_indice).",
+        "codigo_tabla": "Código jerárquico del Anuario GAMLP presente únicamente en los cuadros donde gana SIT.",
+        "anio": "Año calendario de referencia de la observación (incluye proyecciones oficiales hasta 2034 en cdr_id=628).",
+        "periodo": "Etiqueta temporal o corte del registro (año, mes o periodo reportado).",
+        "nivel_territorial": "Nivel geográfico explícito (municipal, macrodistrito, distrito_municipal, distrito_catastral, estacion, departamental o nacional).",
+        "macrodistrito_codigo": "Código oficial (1 a 9) del Macrodistrito cuando aplica; vacío en niveles no macrodistritales o residuos.",
+        "distrito_codigo": "Código oficial (1 a 23) del Distrito Municipal (Ley 166/2016); vacío en series catastrales.",
+        "unidad_territorial_raw": "Etiqueta territorial original preservada textualmente desde el cuadro de origen.",
+        "dimension": "Nombre de la dimensión categórica principal o eje de desagregación de la fila.",
+        "categoria": "Valor o etiqueta de la categoría dimensional asociada a la observación.",
+        "valor": "Valor numérico decimal normalizado (puntos decimales verificados sin inflación 1000x).",
+    },
+    "catalogo_sit_crosswalk": {
+        "cdr_id": "Identificador único del cuadro en el Portal Estadístico SIT GAMLP.",
+        "codigo_tabla": "Código jerárquico oficial del cuadro homólogo en el Anuario Estadístico GAMLP.",
+        "serie_id": "Identificador canónico de la serie en gamlp_catalogo.",
+        "dab_id": "Identificador numérico dab_id del recurso del Anuario Estadístico vinculado.",
+        "match_method": "Método determinista de emparejamiento (dab_id o titulo_normalizado).",
+        "dedup_fuente_ganadora": "Fuente ganadora de la deduplicación para este par (sit o anuario).",
+        "sit_anio_min": "Primer año disponible en la versión del Portal Estadístico SIT.",
+        "sit_anio_max": "Último año disponible en la versión del Portal Estadístico SIT.",
+        "sit_anios_distintos": "Cantidad de años distintos disponibles en SIT.",
+        "sit_filas": "Cantidad de filas normalizadas en la versión SIT.",
+        "anuario_anio_min": "Primer año disponible en la versión del Anuario Estadístico GAMLP.",
+        "anuario_anio_max": "Último año disponible en la versión del Anuario Estadístico GAMLP.",
+        "anuario_anios_distintos": "Cantidad de años distintos disponibles en el Anuario.",
+        "anuario_filas": "Cantidad de filas normalizadas en la versión del Anuario.",
+        "motivo": "Justificación detallada de la decisión de deduplicación entre SIT y Anuario.",
+    },
+    "dataton_base_digital": {
+        "serie_id": "Identificador canónico de la serie de conectividad, ciudadanía digital o indicadores CPV 2012.",
+        "fuente_catalogo_id": "Identificador de referencia en el catálogo de fuentes del Datatón (ej. F005, F012).",
+        "indicador_u4ssc": "Código(s) de meta U4SSC relacionados con la serie (ej. D1-02, D3-11; separados por ';' si aplica).",
+        "tema": "Eje temático de la serie (Infraestructura TIC, Ciudadanía Digital o Demografía y Educación).",
+        "indicador": "Nombre descriptivo en español del indicador reportado.",
+        "anio": "Año calendario de referencia del dato.",
+        "periodo": "Etiqueta de corte temporal o periodo específico de publicación.",
+        "nivel_territorial": "Ámbito geográfico explícito (nacional, departamental o municipal 020101).",
+        "desagregacion": "Estrato, departamento, sistema u operador al que corresponde el valor.",
+        "valor": "Valor numérico normalizado del indicador.",
+        "unidad": "Unidad de medida de la observación.",
+        "fuente_archivo": "Nombre exacto del archivo CSV fuente dentro del repositorio dataton-lapaz-2026-punto-cero.",
+        "notas": "Advertencias metodológicas sobre alcance territorial, OCR, solapamiento o comparabilidad.",
+    },
+    "dataton_educacion_urbana": {
+        "codigo_sie": "Código único del Sistema de Información Educativa (SIE); cadena con ceros preservados (vacío en 15 UEs sin SIE).",
+        "unidad_educativa": "Denominación oficial de la Unidad Educativa urbana o rural en La Paz.",
+        "tipo_centro": "Tipo de centro o establecimiento educativo reportado en BD EDU DAT.",
+        "propiedad": "Titularidad o dependencia administrativa del establecimiento (ej. GAMLP).",
+        "macrodistrito_codigo": "Código oficial (1 a 9) del Macrodistrito reconciliado jerárquicamente desde Distrito.",
+        "macrodistrito_nombre": "Nombre canónico del Macrodistrito reconciliado.",
+        "distrito_codigo": "Código oficial (1 a 23) del Distrito Municipal (Ley 166/2016) cuando está reportado.",
+        "zona": "Nombre del barrio o zona donde se ubica el establecimiento.",
+        "turno": "Turno(s) de funcionamiento de la Unidad Educativa.",
+        "niveles": "Niveles educativos atendidos (Inicial, Primaria, Secundaria).",
+        "total_estudiantes": "Matrícula total de estudiantes reportada para la gestión 2024.",
+        "inicial": "Estudiantes matriculados en nivel inicial.",
+        "primaria": "Estudiantes matriculados en nivel primaria.",
+        "secundaria": "Estudiantes matriculados en nivel secundaria.",
+        "aulas": "Cantidad de aulas físicas registradas en infraestructura 2024.",
+        "tiene_internet": "Indicador booleano de disponibilidad de conexión a Internet (vacío si no reportado).",
+        "tiene_laboratorio": "Indicador booleano de disponibilidad de laboratorio (vacío si no reportado).",
+        "computadoras_total": "Número total de computadoras registradas en el establecimiento.",
+        "computadoras_funcionando": "Número de computadoras en estado operativo.",
+        "acceso_silla_ruedas": "Indicador booleano de accesibilidad física para silla de ruedas (vacío si no reportado).",
+        "tiene_agua": "Indicador booleano de acceso a servicio de agua (vacío si no reportado).",
+        "tiene_electricidad": "Indicador booleano de acceso a energía eléctrica (vacío si no reportado).",
+        "reciclaje": "Indicador booleano de práctica o programa de reciclaje en el establecimiento.",
+        "lat": "Latitud geográfica WGS84 (EPSG:4326) convertida desde DMS/decimal dentro del bbox municipal.",
+        "lon": "Longitud geográfica WGS84 (EPSG:4326) convertida desde DMS/decimal dentro del bbox municipal.",
+        "geo_validado": "Indica si la coordenada cae estrictamente dentro de un polígono oficial TopoJSON de La Paz.",
+    },
+    "dataton_metas_u4ssc": {
+        "meta_id": "Identificador único de la meta o ficha del Datatón Urbano Punto Cero (D1-01..D5-03).",
+        "desafio": "Código del desafío temático contenedor (D1 a D5).",
+        "categoria": "Subcategoría temática U4SSC o educativa dentro del desafío.",
+        "tipo": "Tipo de indicador según el marco del Datatón (ej. SMART o ficha educativa).",
+        "nombre": "Nombre descriptivo de la meta o indicador evaluado.",
+        "disponibilidad_bolivia": "Evaluación cualitativa de disponibilidad nacional en la convocatoria del Datatón.",
+        "disponibilidad_la_paz": "Evaluación cualitativa de disponibilidad local en La Paz reportada por la convocatoria.",
+        "fuentes_candidatas": "Fuentes públicas candidatas identificadas originalmente en el inventario del Datatón.",
+        "fuentes_catalogo": "Códigos de catálogo (Fxxx) asociados a la meta.",
+        "productor_fuente": "Entidad(es) productora(s) de la fuente candidata o vigente.",
+        "responsable_desafio": "Unidad municipal designada como responsable institucional del desafío.",
+        "brecha_convocatoria": "Descripción textual de la brecha técnica declarada en la convocatoria.",
+        "estado_cobertura": "Estado auditado de cobertura en el paquete (con_datos, fuente_candidata o brecha).",
+        "nivel_antes": "Nivel inicial de preparación de datos (0 a 7) en la línea base del Datatón.",
+        "nivel_actual": "Nivel actual de preparación auditado automáticamente con tope estricto 0 a 5.",
+        "revision_humana_pendiente": "Bandera booleana que exige revisión institucional humana para cualquier nivel 6 o 7.",
+        "enlace_vista": "Identificador de vista destino sugerida en el explorador editorial.",
+        "enlace_parametro": "Cadena de parámetros de consulta para enlazar la meta con la vista correspondiente.",
+        "fuente_resumen": "Resumen verificable de la evidencia o cuadro candidato (Anuario GAMLP o Catálogo SIT).",
+    },
+    "dataton_desafios_scorecard": {
+        "desafio": "Código canónico del desafío del Datatón Urbano Punto Cero (D1 a D5).",
+        "slug": "Identificador URL estable del desafío.",
+        "titulo": "Título oficial en español del desafío.",
+        "tipo_indicadores": "Clasificación del conjunto de indicadores del desafío.",
+        "total_indicadores": "Número total de metas o fichas asociadas al desafío.",
+        "con_datos": "Cantidad de metas con datos normalizados efectivamente integrados en este paquete.",
+        "fuente_candidata": "Cantidad de metas con fuente candidata identificada (incluyendo cruces con Catálogo SIT).",
+        "brecha": "Cantidad de metas sin datos ni fuente candidata automatizada verificada.",
+        "nivel_antes": "Nivel de preparación inicial del desafío (escala 0 a 7).",
+        "nivel_antes_nombre": "Etiqueta nominal del nivel de preparación inicial.",
+        "nivel_actual": "Nivel actual de preparación calculado automáticamente (tope estricto 0 a 5).",
+        "nivel_actual_nombre": "Etiqueta nominal del nivel actual (Identificado, Documentado, Depurado, etc.).",
+        "revision_humana_pendiente": "Indica que el avance hacia niveles 6 o 7 requiere revisión humana institucional.",
+        "responsable": "Dependencia municipal responsable según los anexos del Datatón.",
+        "fecha_linea_base": "Fecha ISO (YYYY-MM-DD) de corte de la línea base del desafío.",
+        "completitud_antes": "Proporción de completitud en línea base (0 a 1).",
+        "completitud_actual": "Proporción de completitud tras normalización (0 a 1).",
+        "validez_antes": "Proporción de validez en línea base (0 a 1).",
+        "validez_actual": "Proporción de validez tras normalización (0 a 1).",
+        "unicidad_antes": "Proporción de unicidad en línea base (0 a 1).",
+        "unicidad_actual": "Proporción de unicidad tras normalización (0 a 1).",
+        "consistencia_antes": "Proporción de consistencia en línea base (0 a 1).",
+        "consistencia_actual": "Proporción de consistencia tras normalización (0 a 1).",
+        "territorialidad_antes": "Proporción de territorialidad municipal en línea base (0 a 1).",
+        "territorialidad_actual": "Proporción de territorialidad municipal tras normalización (0 a 1).",
+        "documentacion_antes": "Proporción de documentación estructurada en línea base (0 a 1).",
+        "documentacion_actual": "Proporción de documentación estructurada actual (0 a 1).",
+        "trazabilidad_antes": "Proporción de trazabilidad documental en línea base (0 a 1).",
+        "trazabilidad_actual": "Proporción de trazabilidad documental actual (0 a 1).",
+        "accesibilidad_antes": "Proporción de accesibilidad abierta en línea base (0 a 1).",
+        "accesibilidad_actual": "Proporción de accesibilidad abierta actual (0 a 1).",
+    },
     "territorio_macrodistritos": {
         "macrodistrito_codigo": "Código oficial del Macrodistrito de Nuestra Señora de La Paz (1 a 9).",
         "macrodistrito_nombre": "Nombre canónico en español del Macrodistrito.",
@@ -338,6 +495,10 @@ FIELD_DESCRIPTIONS: dict[str, dict[str, str]] = {
         "ofertas_inmobiliarias": "Cantidad de ofertas inmobiliarias activas (inmobiliaria-bo) geolocalizadas en el Macrodistrito.",
         "precio_m2_venta_usd_mediana": "Mediana del precio de venta por metro cuadrado en dólares estadounidenses (USD/m²).",
         "estaciones_aire": "Cantidad de estaciones verificadas de monitoreo de calidad del aire asignadas al Macrodistrito.",
+        "unidades_educativas": "Cantidad de Unidades Educativas activas (D5 BD EDU DAT, excluyendo cerradas/límite) en el Macrodistrito.",
+        "estudiantes_2024": "Matrícula estudiantil total 2024 agregada de las Unidades Educativas activas del Macrodistrito.",
+        "ue_con_internet_pct": "Porcentaje de Unidades Educativas activas con dato reportado que cuentan con conexión a Internet.",
+        "ue_con_laboratorio_pct": "Porcentaje de Unidades Educativas activas con dato reportado que disponen de laboratorio.",
     },
     "territorio_distritos": {
         "distrito_codigo": "Código oficial del Distrito Municipal de La Paz (1 a 23, Ley Municipal Autonómica 166/2016).",
@@ -357,6 +518,10 @@ FIELD_DESCRIPTIONS: dict[str, dict[str, str]] = {
         "ofertas_inmobiliarias": "Cantidad de ofertas inmobiliarias activas geolocalizadas en el Distrito.",
         "precio_m2_venta_usd_mediana": "Mediana del precio de venta inmobiliaria por metro cuadrado en USD/m².",
         "estaciones_aire": "Cantidad de estaciones verificadas de monitoreo de calidad del aire asignadas al Distrito.",
+        "unidades_educativas": "Cantidad de Unidades Educativas activas (D5 BD EDU DAT, excluyendo cerradas/límite) en el Distrito Municipal.",
+        "estudiantes_2024": "Matrícula estudiantil total 2024 agregada de las Unidades Educativas activas del Distrito Municipal.",
+        "ue_con_internet_pct": "Porcentaje de Unidades Educativas activas con dato reportado que cuentan con conexión a Internet.",
+        "ue_con_laboratorio_pct": "Porcentaje de Unidades Educativas activas con dato reportado que disponen de laboratorio.",
     },
     "calidad_aire_estaciones": {
         "estacion_id": "Identificador único estable de la estación de monitoreo de calidad del aire en La Paz.",
@@ -794,6 +959,304 @@ DATASET_CONFIGS: list[DatasetConfig] = [
             "[Índice de Variables](../variables/index.md)",
         ],
     ),
+    DatasetConfig(
+        dataset_id="catalogo_sit_indice",
+        slug="catalogo-sit-indice",
+        csv_name="catalogo_sit_indice.csv",
+        parquet_name="catalogo_sit_indice.parquet",
+        title="Índice Normalizado del Catálogo Estadístico SIT GAMLP",
+        description=(
+            "Inventario canónico de los cuadros del Portal Estadístico SIT del GAMLP "
+            "conciliado contra el Anuario Estadístico Municipal con banderas de calidad y deduplicación."
+        ),
+        domain="catalogo-estadistico",
+        accrual_periodicity="P1M",
+        tags=["dataset", "catalogo", "sit", "gamlp", "lapaz", "TLP:CLEAR"],
+        primary_key=None,
+        lineage=[
+            {"relation": "prov:wasDerivedFrom", "ref": "catalogo-lapaz:index"},
+            {
+                "relation": "prov:wasDerivedFrom",
+                "ref": "gamlp-anuario:datasets/catalogo-anuario-estadistico",
+            },
+            {"relation": "prov:wasDerivedFrom", "path": "/datasets/gamlp-anuario-catalogo.md"},
+        ],
+        relations=[
+            {"predicate": "dct:spatial", "ref": "wd:Q1491"},
+            {"predicate": "dct:spatial", "ref": "ine-dpa:municipios"},
+            {"predicate": "skos:related", "path": "/classifications/capitulos-sit.md"},
+            {"predicate": "skos:related", "path": "/crosswalks/cuadros-sit-a-anuario.md"},
+        ],
+        extra_remote_distributions=[],
+        summary_prose=(
+            "Consolida el índice completo del Portal Estadístico SIT del GAMLP "
+            "(`catalogo-lapaz`) junto con los registros exclusivos del Anuario Estadístico "
+            "(`solo_anuario`), exponiendo capítulo editorial, unidad, estado de ingestión, "
+            "bandera de tasa no aditiva y decisión auditable de deduplicación."
+        ),
+        related_links_md=[
+            "[Observaciones del Catálogo SIT](catalogo-sit-observaciones.md)",
+            "[Emparejamiento SIT vs Anuario](catalogo-sit-crosswalk.md)",
+            "[Clasificación de Capítulos SIT](../classifications/capitulos-sit.md)",
+            "[Crosswalk Cuadros SIT a Anuario](../crosswalks/cuadros-sit-a-anuario.md)",
+            "[Regla de Deduplicación SIT vs Anuario](../rules/deduplicacion-sit-anuario.md)",
+            "[Variable `cdr_id`](../variables/cdr-id.md)",
+            "[Índice de Variables](../variables/index.md)",
+        ],
+    ),
+    DatasetConfig(
+        dataset_id="catalogo_sit_observaciones",
+        slug="catalogo-sit-observaciones",
+        csv_name="catalogo_sit_observaciones.csv",
+        parquet_name="catalogo_sit_observaciones.parquet",
+        title="Observaciones Normalizadas del Catálogo Estadístico SIT GAMLP",
+        description=(
+            "Tabla larga normalizada con las observaciones numéricas del Portal Estadístico SIT "
+            "del GAMLP tras deduplicación estricta frente al Anuario Estadístico Municipal."
+        ),
+        domain="estadisticas-municipales",
+        accrual_periodicity="P1M",
+        tags=["dataset", "observaciones", "sit", "gamlp", "lapaz", "TLP:CLEAR"],
+        primary_key=None,
+        lineage=[
+            {"relation": "prov:wasDerivedFrom", "path": "/datasets/catalogo-sit-indice.md"},
+            {"relation": "prov:wasDerivedFrom", "ref": "catalogo-lapaz:index"},
+        ],
+        relations=[
+            {"predicate": "dct:spatial", "ref": "wd:Q1491"},
+            {"predicate": "dct:spatial", "ref": "ine-dpa:municipios"},
+            {"predicate": "skos:related", "path": "/classifications/capitulos-sit.md"},
+            {"predicate": "skos:related", "path": "/classifications/macrodistritos-lapaz.md"},
+            {"predicate": "skos:related", "path": "/classifications/distritos-municipales-lapaz.md"},
+        ],
+        extra_remote_distributions=[],
+        summary_prose=(
+            "Contiene las series históricas y proyecciones oficiales en formato largo (`tidy`) "
+            "extraídas del Portal Estadístico SIT del GAMLP (`catalogo-lapaz`), unibles al índice "
+            "por `cdr_id`. Incluye únicamente los cuadros exclusivos de SIT (`solo_sit`) y las "
+            "actualizaciones donde SIT supera limpiamente al Anuario (`codigo_tabla` poblado), "
+            "evitando duplicación de observaciones."
+        ),
+        related_links_md=[
+            "[Índice del Catálogo SIT](catalogo-sit-indice.md)",
+            "[Emparejamiento SIT vs Anuario](catalogo-sit-crosswalk.md)",
+            "[Observaciones del Anuario GAMLP](gamlp-anuario-observaciones.md)",
+            "[Regla de Deduplicación SIT vs Anuario](../rules/deduplicacion-sit-anuario.md)",
+            "[Variable `cdr_id`](../variables/cdr-id.md)",
+            "[Índice de Variables](../variables/index.md)",
+        ],
+    ),
+    DatasetConfig(
+        dataset_id="catalogo_sit_crosswalk",
+        slug="catalogo-sit-crosswalk",
+        csv_name="catalogo_sit_crosswalk.csv",
+        parquet_name="catalogo_sit_crosswalk.parquet",
+        title="Tabla de Emparejamiento y Deduplicación SIT vs Anuario Estadístico GAMLP",
+        description=(
+            "Registro auditable de los pares equivalentes entre cuadros del Portal Estadístico "
+            "SIT GAMLP y series del Anuario Estadístico Municipal con cobertura comparada y ganador."
+        ),
+        domain="gobernanza-catalogo",
+        accrual_periodicity="P1M",
+        tags=["dataset", "crosswalk", "deduplicacion", "sit", "gamlp", "lapaz", "TLP:CLEAR"],
+        primary_key="cdr_id",
+        lineage=[
+            {"relation": "prov:wasDerivedFrom", "path": "/datasets/catalogo-sit-indice.md"},
+            {"relation": "prov:wasDerivedFrom", "path": "/datasets/gamlp-anuario-catalogo.md"},
+            {"relation": "prov:wasDerivedFrom", "ref": "catalogo-lapaz:index"},
+            {
+                "relation": "prov:wasDerivedFrom",
+                "ref": "gamlp-anuario:datasets/catalogo-anuario-estadistico",
+            },
+        ],
+        relations=[
+            {"predicate": "dct:spatial", "ref": "wd:Q1491"},
+            {"predicate": "dct:spatial", "ref": "ine-dpa:municipios"},
+            {"predicate": "skos:related", "path": "/crosswalks/cuadros-sit-a-anuario.md"},
+            {"predicate": "skos:related", "path": "/rules/deduplicacion-sit-anuario.md"},
+        ],
+        extra_remote_distributions=[],
+        summary_prose=(
+            "Documenta con detalle de cobertura temporal, número de filas, método de emparejamiento "
+            "(`dab_id` o `titulo_normalizado`) y motivo de resolución todos los pares equivalentes "
+            "entre el Catálogo SIT y el Anuario Estadístico Municipal. La vista formal XKOS reside "
+            "en [Crosswalk Cuadros SIT a Anuario](../crosswalks/cuadros-sit-a-anuario.md)."
+        ),
+        related_links_md=[
+            "[Crosswalk XKOS Cuadros SIT a Anuario](../crosswalks/cuadros-sit-a-anuario.md)",
+            "[Regla de Deduplicación SIT vs Anuario](../rules/deduplicacion-sit-anuario.md)",
+            "[Índice del Catálogo SIT](catalogo-sit-indice.md)",
+            "[Catálogo del Anuario GAMLP](gamlp-anuario-catalogo.md)",
+            "[Índice de Variables](../variables/index.md)",
+        ],
+    ),
+    DatasetConfig(
+        dataset_id="dataton_base_digital",
+        slug="dataton-base-digital",
+        csv_name="dataton_base_digital.csv",
+        parquet_name="dataton_base_digital.parquet",
+        title="Base Digital, Conectividad y Censos 2012 del Datatón Urbano Punto Cero",
+        description=(
+            "Series normalizadas de telefonía fija, fibra óptica, kioscos electrónicos, ciudadanía "
+            "digital y CPV 2012 del Datatón La Paz Punto Cero con separación territorial estricta."
+        ),
+        domain="conectividad-digital",
+        accrual_periodicity="P1Y",
+        tags=["dataset", "dataton", "digital", "conectividad", "cpv-2012", "lapaz", "TLP:CLEAR"],
+        primary_key=None,
+        lineage=[
+            {"relation": "prov:wasDerivedFrom", "ref": "dataton-lapaz:README.md"},
+        ],
+        relations=[
+            {"predicate": "dct:spatial", "ref": "wd:Q1491"},
+            {"predicate": "dct:spatial", "ref": "ine-dpa:municipios"},
+            {"predicate": "skos:related", "path": "/classifications/desafios-u4ssc.md"},
+            {"predicate": "skos:related", "path": "/datasets/dataton-metas-u4ssc.md"},
+        ],
+        extra_remote_distributions=[],
+        summary_prose=(
+            "Integra series de infraestructura TIC y Ciudadanía Digital (contexto `nacional` y "
+            "`departamental`, explicitando la ausencia de desagregación municipal `020101` en las "
+            "fuentes crudas D1) junto con indicadores municipales `020101` del Censo 2012 (D3). "
+            "Corrige errores OCR y decimales con coma preservando las advertencias de comparabilidad."
+        ),
+        related_links_md=[
+            "[Metas U4SSC del Datatón](dataton-metas-u4ssc.md)",
+            "[Scorecard de Desafíos D1–D5](dataton-desafios-scorecard.md)",
+            "[Clasificación de Desafíos U4SSC](../classifications/desafios-u4ssc.md)",
+            "[Computación de Cobertura de Metas U4SSC](../computations/cobertura-metas-u4ssc.md)",
+            "[Índice de Variables](../variables/index.md)",
+        ],
+    ),
+    DatasetConfig(
+        dataset_id="dataton_educacion_urbana",
+        slug="dataton-educacion-urbana",
+        csv_name="dataton_educacion_urbana.csv",
+        parquet_name="dataton_educacion_urbana.parquet",
+        title="Unidades Educativas de La Paz — Desafío D5 (BD EDU DAT)",
+        description=(
+            "Directorio normalizado de establecimientos educativos de La Paz (infraestructura 2024 "
+            "y relevamiento UE) con geocodificación validada, jerarquía reconciliada y cero PII."
+        ),
+        domain="educacion-urbana",
+        accrual_periodicity="P1Y",
+        tags=["dataset", "dataton", "educacion", "d5", "geoespacial", "lapaz", "TLP:CLEAR"],
+        primary_key=None,
+        lineage=[
+            {"relation": "prov:wasDerivedFrom", "ref": "dataton-lapaz:README.md"},
+            {"relation": "prov:used", "path": "/datasets/territorio-distritos.md"},
+        ],
+        relations=[
+            {"predicate": "dct:spatial", "ref": "wd:Q1491"},
+            {"predicate": "dct:spatial", "ref": "ine-dpa:municipios"},
+            {"predicate": "skos:related", "path": "/classifications/desafios-u4ssc.md"},
+            {"predicate": "skos:related", "path": "/classifications/macrodistritos-lapaz.md"},
+            {"predicate": "skos:related", "path": "/classifications/distritos-municipales-lapaz.md"},
+        ],
+        extra_remote_distributions=[
+            {
+                "ref": f"{RAW_REPO_BASE_URL}/data/geo/unidades_educativas.geojson",
+                "format": "geojson",
+                "media_type": "application/geo+json",
+            }
+        ],
+        summary_prose=(
+            "Fusiona las tablas `infraestructuras_2024` y `relevamiento_ue` del Desafío D5 del "
+            "Datatón Urbano Punto Cero con **cero datos personales (PII)**, normalización de "
+            "coordenadas DMS/decimales, validación estricta punto en polígono (`geo_validado`) y "
+            "reconciliación jerárquica Macrodistrito→Distrito. La capa puntual segura se publica "
+            "como distribución remota GeoJSON (`EPSG:4326`, coordenadas redondeadas a 5 decimales)."
+        ),
+        related_links_md=[
+            "[Regla de Privacidad y Reconciliación D5](../rules/privacidad-educacion-d5.md)",
+            "[Variable Código SIE](../variables/codigo-sie.md)",
+            "[Territorio Macrodistritos](territorio-macrodistritos.md)",
+            "[Territorio Distritos Municipales](territorio-distritos.md)",
+            "[Scorecard de Desafíos D1–D5](dataton-desafios-scorecard.md)",
+            "[Índice de Variables](../variables/index.md)",
+        ],
+    ),
+    DatasetConfig(
+        dataset_id="dataton_metas_u4ssc",
+        slug="dataton-metas-u4ssc",
+        csv_name="dataton_metas_u4ssc.csv",
+        parquet_name="dataton_metas_u4ssc.parquet",
+        title="Matriz de Metas U4SSC y Fichas Educativas del Datatón Punto Cero",
+        description=(
+            "Seguimiento normalizado de las metas U4SSC (D1–D4) y fichas educativas (D5) cruzadas "
+            "contra el Anuario GAMLP y el Catálogo SIT con tope automático de preparación 0..5."
+        ),
+        domain="metas-u4ssc",
+        accrual_periodicity="P1M",
+        tags=["dataset", "dataton", "u4ssc", "metas", "gobernanza", "lapaz", "TLP:CLEAR"],
+        primary_key="meta_id",
+        lineage=[
+            {"relation": "prov:wasDerivedFrom", "ref": "dataton-lapaz:README.md"},
+            {"relation": "prov:used", "path": "/datasets/gamlp-anuario-catalogo.md"},
+            {"relation": "prov:used", "path": "/datasets/catalogo-sit-indice.md"},
+        ],
+        relations=[
+            {"predicate": "dct:spatial", "ref": "wd:Q1491"},
+            {"predicate": "dct:spatial", "ref": "ine-dpa:municipios"},
+            {"predicate": "dct:conformsTo", "path": "/classifications/desafios-u4ssc.md"},
+            {"predicate": "skos:related", "path": "/rules/escala-preparacion-dataton.md"},
+        ],
+        extra_remote_distributions=[],
+        summary_prose=(
+            "Evalúa cada meta del Datatón Urbano Punto Cero (`D1-01..D5-03`) en tres estados "
+            "explícitos (`con_datos`, `fuente_candidata` o `brecha`) cruzando tanto el Anuario "
+            "Estadístico GAMLP como el índice completo del Catálogo SIT. Todos los niveles "
+            "automáticos cumplen `nivel_actual <= 5` y mantienen `revision_humana_pendiente=True`."
+        ),
+        related_links_md=[
+            "[Scorecard de Desafíos D1–D5](dataton-desafios-scorecard.md)",
+            "[Clasificación de Desafíos U4SSC](../classifications/desafios-u4ssc.md)",
+            "[Regla de Escala de Preparación Datatón](../rules/escala-preparacion-dataton.md)",
+            "[Computación de Cobertura de Metas U4SSC](../computations/cobertura-metas-u4ssc.md)",
+            "[Variable Estado de Cobertura U4SSC](../variables/estado-cobertura-u4ssc.md)",
+            "[Índice de Variables](../variables/index.md)",
+        ],
+    ),
+    DatasetConfig(
+        dataset_id="dataton_desafios_scorecard",
+        slug="dataton-desafios-scorecard",
+        csv_name="dataton_desafios_scorecard.csv",
+        parquet_name="dataton_desafios_scorecard.parquet",
+        title="Scorecard de Preparación de Datos por Desafío D1–D5 (Datatón Punto Cero)",
+        description=(
+            "Tablero resumen de los 5 desafíos del Datatón Urbano Punto Cero con conteos de "
+            "cobertura, 8 dimensiones de calidad antes/después y tope automático de nivel 0..5."
+        ),
+        domain="metas-u4ssc",
+        accrual_periodicity="P1M",
+        tags=["dataset", "dataton", "u4ssc", "scorecard", "calidad-datos", "lapaz", "TLP:CLEAR"],
+        primary_key="desafio",
+        lineage=[
+            {"relation": "prov:wasDerivedFrom", "path": "/datasets/dataton-metas-u4ssc.md"},
+            {"relation": "prov:wasDerivedFrom", "ref": "dataton-lapaz:README.md"},
+        ],
+        relations=[
+            {"predicate": "dct:spatial", "ref": "wd:Q1491"},
+            {"predicate": "dct:spatial", "ref": "ine-dpa:municipios"},
+            {"predicate": "dct:conformsTo", "path": "/classifications/desafios-u4ssc.md"},
+            {"predicate": "skos:related", "path": "/rules/escala-preparacion-dataton.md"},
+        ],
+        extra_remote_distributions=[],
+        summary_prose=(
+            "Resume el progreso verificable de los **5 desafíos** (`D1..D5`) en ocho dimensiones "
+            "medidas (`completitud`, `validez`, `unicidad`, `consistencia`, `territorialidad`, "
+            "`documentación`, `trazabilidad` y `accesibilidad`), comparando línea base vs corte "
+            "actual con tope automático `0..5` y revisión humana obligatoria para `6..7`."
+        ),
+        related_links_md=[
+            "[Metas U4SSC del Datatón](dataton-metas-u4ssc.md)",
+            "[Clasificación de Desafíos U4SSC](../classifications/desafios-u4ssc.md)",
+            "[Regla de Escala de Preparación Datatón](../rules/escala-preparacion-dataton.md)",
+            "[Computación de Cobertura de Metas U4SSC](../computations/cobertura-metas-u4ssc.md)",
+            "[Variable Nivel de Preparación Datatón](../variables/nivel-preparacion-dataton.md)",
+            "[Índice de Variables](../variables/index.md)",
+        ],
+    ),
 ]
 
 
@@ -810,16 +1273,170 @@ def _resolve_dataset_texts(
         geo_ha = float(sur0.get("geodesic_ha", 4784.77))
         raw_str = _fmt_es_int(int(raw_ha)) if raw_ha.is_integer() else _fmt_es_float(raw_ha, 2)
         geo_str = _fmt_es_float(geo_ha, 2)
-        n_macros = len(csv_rows_by_id.get("territorio_macrodistritos", [])) or 9
+        macro_rows = csv_rows_by_id.get("territorio_macrodistritos", [])
+        n_macros = len(macro_rows) or 9
+        ue_total = sum(
+            int(r["unidades_educativas"]) for r in macro_rows if r.get("unidades_educativas")
+        )
+        est_total = sum(
+            int(r["estudiantes_2024"]) for r in macro_rows if r.get("estudiantes_2024")
+        )
+        edu_clause = (
+            f" e indicadores educativos D5 ({_fmt_es_int(ue_total)} UEs activas, "
+            f"{_fmt_es_int(est_total)} estudiantes 2024, cobertura de internet y laboratorio)"
+            if ue_total > 0
+            else ""
+        )
         summary = (
             f"Integra atributos oficiales de los **{n_macros} Macrodistritos** (`lapaz:macrodistritos_2020`), "
             "superficie geodésica real calculada sobre geometrías WGS84 sin simplificar (corrigiendo "
-            f"el atributo bruto de Sur de {raw_str} ha a {geo_str} ha) y agregados espaciales verificados "
+            f"el atributo bruto de Sur de {raw_str} ha a {geo_str} ha), agregados espaciales verificados "
             "por punto en polígono (SEPREC, ASFI, robos 2025, estaciones de combustible, Mi Teleférico, "
-            "oficinas de justicia, ofertas inmobiliarias y monitoreo de aire). La capa vectorial "
+            f"oficinas de justicia, ofertas inmobiliarias y monitoreo de aire){edu_clause}. La capa vectorial "
             "estática correspondiente se referencia como distribución remota TopoJSON (`EPSG:4326`)."
         )
         return cfg.description, summary
+
+    if cfg.dataset_id == "territorio_distritos":
+        dist_rows = csv_rows_by_id.get("territorio_distritos", [])
+        n_dist = len(dist_rows) or 23
+        ue_total = sum(
+            int(r["unidades_educativas"]) for r in dist_rows if r.get("unidades_educativas")
+        )
+        est_total = sum(
+            int(r["estudiantes_2024"]) for r in dist_rows if r.get("estudiantes_2024")
+        )
+        edu_clause = (
+            f", incluyendo agregados educativos D5 ({_fmt_es_int(ue_total)} UEs activas, "
+            f"{_fmt_es_int(est_total)} estudiantes 2024, porcentaje con internet y laboratorio)"
+            if ue_total > 0
+            else ""
+        )
+        summary = (
+            f"Documenta los **{n_dist} Distritos Municipales** oficiales (`sit:distritos2016`, Ley 166/2016), "
+            "su relación jerárquica con los 9 Macrodistritos y Subalcaldías, su superficie geodésica "
+            f"real en hectáreas y los conteos espaciales federados{edu_clause}. No debe confundirse con los "
+            "distritos catastrales de 42 zonas registrados en las series catastrales del GAMLP."
+        )
+        return cfg.description, summary
+
+    if cfg.dataset_id == "catalogo_sit_indice":
+        idx_rows = csv_rows_by_id.get("catalogo_sit_indice", [])
+        total = len(idx_rows)
+        winners = Counter(r.get("dedup_fuente_ganadora", "").strip() for r in idx_rows)
+        tasas = sum(1 for r in idx_rows if r.get("es_tasa_no_aditiva", "").lower() == "true")
+        desc = (
+            f"Inventario canónico de {total} cuadros del Portal Estadístico SIT GAMLP "
+            "conciliado contra el Anuario Estadístico Municipal con banderas de calidad y deduplicación."
+        )
+        summary = (
+            f"Consolida **{total} cuadros** (`solo_sit={winners.get('solo_sit', 0)}`, "
+            f"`sit={winners.get('sit', 0)}`, `anuario={winners.get('anuario', 0)}`, "
+            f"`solo_anuario={winners.get('solo_anuario', 0)}`), identificando **{tasas}** cuadros "
+            "con medidas no aditivas (`es_tasa_no_aditiva=True`) y exponiendo la trazabilidad de "
+            "calidad y capítulo editorial del portal SIT."
+        )
+        return desc, summary
+
+    if cfg.dataset_id == "catalogo_sit_observaciones":
+        obs_rows = csv_rows_by_id.get("catalogo_sit_observaciones", [])
+        n_obs = len(obs_rows)
+        sit_winners = len({r["codigo_tabla"] for r in obs_rows if r.get("codigo_tabla")})
+        desc = (
+            f"Tabla larga normalizada con {_fmt_es_int(n_obs)} observaciones numéricas del Portal "
+            "Estadístico SIT del GAMLP tras deduplicación estricta frente al Anuario Estadístico Municipal."
+        )
+        summary = (
+            f"Contiene **{_fmt_es_int(n_obs)} observaciones** normalizadas en formato largo (`tidy`) "
+            "extraídas de `catalogo-lapaz`, unibles al índice por `cdr_id`. Incluye los cuadros "
+            f"exclusivos de SIT (`solo_sit`) y las **{sit_winners}** actualizaciones limpias donde "
+            "SIT supera al Anuario (`codigo_tabla` poblado), sin duplicar observaciones."
+        )
+        return desc, summary
+
+    if cfg.dataset_id == "catalogo_sit_crosswalk":
+        cw_rows = csv_rows_by_id.get("catalogo_sit_crosswalk", [])
+        total = len(cw_rows)
+        winners = Counter(r.get("dedup_fuente_ganadora", "").strip() for r in cw_rows)
+        methods = Counter(r.get("match_method", "").strip() for r in cw_rows)
+        desc = (
+            f"Registro auditable de {total} pares equivalentes entre cuadros del Portal Estadístico "
+            "SIT GAMLP y series del Anuario Estadístico Municipal con cobertura comparada y ganador."
+        )
+        summary = (
+            f"Documenta los **{total} pares equivalentes** entre el Catálogo SIT y el Anuario "
+            f"Estadístico (`dab_id={methods.get('dab_id', 0)}`, "
+            f"`titulo_normalizado={methods.get('titulo_normalizado', 0)}`), con ganadores "
+            f"`sit={winners.get('sit', 0)}` y `anuario={winners.get('anuario', 0)}`. La tabla "
+            "formal XKOS reside en [Crosswalk Cuadros SIT a Anuario](../crosswalks/cuadros-sit-a-anuario.md)."
+        )
+        return desc, summary
+
+    if cfg.dataset_id == "dataton_base_digital":
+        bd_rows = csv_rows_by_id.get("dataton_base_digital", [])
+        total = len(bd_rows)
+        levels = Counter(r.get("nivel_territorial", "").strip() for r in bd_rows)
+        desc = (
+            f"Series normalizadas ({total} filas) de conectividad TIC, ciudadanía digital y CPV 2012 "
+            "del Datatón La Paz Punto Cero con separación territorial estricta."
+        )
+        summary = (
+            f"Integra **{total} observaciones** separadas explícitamente por ámbito territorial "
+            f"(`nacional={levels.get('nacional', 0)}`, `departamental={levels.get('departamental', 0)}`, "
+            f"`municipal={levels.get('municipal', 0)}`), explicitando que los registros D1 crudos no "
+            "presentan desagregación municipal `020101`."
+        )
+        return desc, summary
+
+    if cfg.dataset_id == "dataton_educacion_urbana":
+        ed_rows = csv_rows_by_id.get("dataton_educacion_urbana", [])
+        total = len(ed_rows)
+        d5_geo = recon.get("dataton", {}).get("d5_geocoding", {})
+        pii_hits = int(recon.get("dataton", {}).get("pii_check", {}).get("total_hits", 0))
+        geo_ok = int(d5_geo.get("geo_validado_count", sum(1 for r in ed_rows if r.get("geo_validado", "").lower() == "true")))
+        reconciled = int(d5_geo.get("macro_dist_reconciled", 0))
+        desc = (
+            f"Directorio normalizado de {total} establecimientos educativos de La Paz (infraestructura 2024 "
+            "y relevamiento UE) con geocodificación validada, jerarquía reconciliada y cero PII."
+        )
+        summary = (
+            f"Fusiona `infraestructuras_2024` y `relevamiento_ue` en **{total} establecimientos** con "
+            f"`{pii_hits}` hallazgos PII, **{geo_ok}** ubicaciones estrictamente dentro de polígonos "
+            f"oficiales TopoJSON (`geo_validado=True`) y **{reconciled}** discrepancias Macrodistrito→Distrito "
+            "reconciliadas. La capa puntual segura se publica como distribución remota GeoJSON (`EPSG:4326`)."
+        )
+        return desc, summary
+
+    if cfg.dataset_id == "dataton_metas_u4ssc":
+        m_rows = csv_rows_by_id.get("dataton_metas_u4ssc", [])
+        total = len(m_rows)
+        counts = Counter(r.get("estado_cobertura", "").strip() for r in m_rows)
+        desc = (
+            f"Seguimiento normalizado de {total} metas U4SSC (D1–D4) y fichas educativas (D5) cruzadas "
+            "contra el Anuario GAMLP y el Catálogo SIT con tope automático de preparación 0..5."
+        )
+        summary = (
+            f"Evalúa las **{total} metas** del Datatón Urbano Punto Cero (`con_datos={counts.get('con_datos', 0)}`, "
+            f"`fuente_candidata={counts.get('fuente_candidata', 0)}`, `brecha={counts.get('brecha', 0)}`) "
+            "cruzando tanto `gamlp_catalogo` como `catalogo_sit_indice`. Todos los niveles automáticos "
+            "respetan el tope `nivel_actual <= 5` con `revision_humana_pendiente=True`."
+        )
+        return desc, summary
+
+    if cfg.dataset_id == "dataton_desafios_scorecard":
+        sc_rows = csv_rows_by_id.get("dataton_desafios_scorecard", [])
+        total = len(sc_rows)
+        max_lvl = max((int(r["nivel_actual"]) for r in sc_rows if r.get("nivel_actual")), default=0)
+        desc = (
+            f"Tablero resumen de los {total} desafíos del Datatón Urbano Punto Cero con conteos de "
+            "cobertura, 8 dimensiones de calidad antes/después y tope automático de nivel 0..5."
+        )
+        summary = (
+            f"Resume el avance verificable de los **{total} desafíos** (`D1..D5`) en ocho dimensiones "
+            f"de calidad (nivel máximo automático actual `{max_lvl} <= 5`; los niveles `6..7` exigen "
+            "revisión institucional humana)."
+        )
+        return desc, summary
 
     if cfg.dataset_id == "calidad_aire_estaciones":
         est_rows = csv_rows_by_id.get("calidad_aire_estaciones", [])
@@ -903,13 +1520,34 @@ def _derive_dataset_temporal_bounds(
 ) -> tuple[str, str]:
     end_year = generated_at_iso[:4]
     default_end = f"{end_year}-12-31"
-    if dataset_id == "gamlp_catalogo":
+    if dataset_id in {"gamlp_catalogo", "catalogo_sit_indice"}:
         mins = [int(r["anio_min"]) for r in rows if r.get("anio_min")]
         maxs = [int(r["anio_max"]) for r in rows if r.get("anio_max")]
         return f"{min(mins):04d}-01-01", f"{max(maxs):04d}-12-31"
-    if dataset_id == "gamlp_observaciones":
+    if dataset_id in {"gamlp_observaciones", "catalogo_sit_observaciones", "dataton_base_digital"}:
         years = [int(r["anio"]) for r in rows if r.get("anio")]
         return f"{min(years):04d}-01-01", f"{max(years):04d}-12-31"
+    if dataset_id == "catalogo_sit_crosswalk":
+        mins = [
+            int(r[col])
+            for r in rows
+            for col in ("sit_anio_min", "anuario_anio_min")
+            if r.get(col)
+        ]
+        maxs = [
+            int(r[col])
+            for r in rows
+            for col in ("sit_anio_max", "anuario_anio_max")
+            if r.get(col)
+        ]
+        return f"{min(mins):04d}-01-01", f"{max(maxs):04d}-12-31"
+    if dataset_id == "dataton_educacion_urbana":
+        return "2024-01-01", "2024-12-31"
+    if dataset_id == "dataton_metas_u4ssc":
+        return "2026-01-01", default_end
+    if dataset_id == "dataton_desafios_scorecard":
+        dates = sorted(r["fecha_linea_base"] for r in rows if r.get("fecha_linea_base"))
+        return (dates[0] if dates else "2026-01-01"), default_end
     if dataset_id == "territorio_macrodistritos":
         return "2020-01-01", default_end
     if dataset_id == "territorio_distritos":
@@ -964,6 +1602,18 @@ def _build_dataset_schema_json(
         elif name == "mes":
             constraints["minimum"] = 1
             constraints["maximum"] = 12
+        elif name == "capitulo":
+            constraints["minimum"] = 1
+            constraints["maximum"] = 4
+        elif name in {"nivel_antes", "nivel_actual"}:
+            constraints["minimum"] = 0
+            constraints["maximum"] = 7
+        elif name == "estado_cobertura":
+            constraints["enum"] = ["con_datos", "fuente_candidata", "brecha"]
+        elif name == "dedup_fuente_ganadora":
+            constraints["enum"] = ["sit", "anuario", "solo_sit", "solo_anuario"]
+        elif name == "match_method":
+            constraints["enum"] = ["dab_id", "titulo_normalizado"]
         fields.append(
             {
                 "name": name,
@@ -1081,6 +1731,8 @@ def _build_classification_specs(
     dist_rows: list[dict[str, str]],
     gamlp_cat_rows: list[dict[str, str]],
     fuentes_cat_rows: list[dict[str, str]],
+    dataton_desafios_rows: list[dict[str, str]] | None = None,
+    catalogo_sit_indice_rows: list[dict[str, str]] | None = None,
 ) -> list[dict[str, Any]]:
     # 1. macrodistritos-lapaz (9 rows)
     cls_macro_rows: list[dict[str, Any]] = []
@@ -1411,6 +2063,120 @@ def _build_classification_specs(
                 "fuentes registradas como `solo_catalogo` con enlace externo y cero datos inventados."
             ),
         },
+        {
+            "slug": "desafios-u4ssc",
+            "title": "Clasificación de Desafíos U4SSC y Educación del Datatón Punto Cero (D1–D5)",
+            "description": (
+                "Lista controlada de los 5 desafíos (D1 a D5) del Datatón Urbano Punto Cero La Paz "
+                "con metas asociadas, nivel de preparación automático (tope 0..5) y responsable municipal."
+            ),
+            "tags": ["classification", "dataton", "u4ssc", "desafios", "lapaz", "TLP:CLEAR"],
+            "fields": [
+                ("code", "string", True, "Código canónico del desafío (D1 a D5)."),
+                ("label", "string", True, "Título oficial en español del desafío."),
+                ("parent_code", "string", False, "Código padre (vacío en taxonomía plana D1–D5)."),
+                ("slug", "string", True, "Identificador estable de URL del desafío."),
+                ("tipo_indicadores", "string", True, "Tipo de marco de indicadores del desafío."),
+                ("total_indicadores", "integer", True, "Cantidad total de metas o fichas del desafío."),
+                ("nivel_actual", "integer", True, "Nivel actual de preparación calculado automáticamente (0 a 5)."),
+                ("valid_from", "date", True, "Fecha de inicio de vigencia de la línea base (ISO 8601)."),
+                ("valid_to", "date", False, "Fin exclusivo del intervalo de vigencia (vacío si vigente)."),
+                ("notes", "string", True, "Resumen de cobertura, nivel nominal, responsable y revisión humana pendiente."),
+            ],
+            "rows": [
+                {
+                    "code": r["desafio"],
+                    "label": r["titulo"],
+                    "parent_code": "",
+                    "slug": r["slug"],
+                    "tipo_indicadores": r["tipo_indicadores"],
+                    "total_indicadores": r["total_indicadores"],
+                    "nivel_actual": r["nivel_actual"],
+                    "valid_from": r.get("fecha_linea_base") or "2026-10-26",
+                    "valid_to": "",
+                    "notes": (
+                        f"con_datos={r['con_datos']}, fuente_candidata={r['fuente_candidata']}, "
+                        f"brecha={r['brecha']}; nivel {r['nivel_antes']}→{r['nivel_actual']} "
+                        f"({r['nivel_actual_nombre']}); responsable: {r['responsable']}; "
+                        f"revision_humana_pendiente={r['revision_humana_pendiente']}."
+                    ),
+                }
+                for r in sorted(dataton_desafios_rows or [], key=lambda x: x["desafio"])
+            ],
+            "lineage": [
+                {"relation": "prov:wasDerivedFrom", "path": "/datasets/dataton-desafios-scorecard.md"},
+                {"relation": "prov:used", "ref": "dataton-lapaz:README.md"},
+            ],
+            "relations": [
+                {"predicate": "dct:spatial", "ref": "wd:Q1491"},
+                {"predicate": "skos:related", "path": "/rules/escala-preparacion-dataton.md"},
+            ],
+            "prose": (
+                "Estandariza los **5 desafíos** (`D1..D5`) del Datatón Urbano Punto Cero La Paz: "
+                "D1 (*Base digital*), D2 (*Servicios urbanos inteligentes*), D3 (*Oportunidades y bienestar*), "
+                "D4 (*Sostenibilidad y resiliencia*) y D5 (*Educación urbana*). Todos los niveles "
+                "automáticos respetan el tope `0..5` (ver [Regla de Escala de Preparación](../rules/escala-preparacion-dataton.md))."
+            ),
+        },
+        {
+            "slug": "capitulos-sit",
+            "title": "Clasificación de Capítulos Editoriales del Portal Estadístico SIT GAMLP",
+            "description": (
+                "Lista controlada de los 4 capítulos (1 a 4) que organizan los cuadros del "
+                "Portal Estadístico SIT del GAMLP (catalogo-lapaz)."
+            ),
+            "tags": ["classification", "sit", "capitulos", "gamlp", "lapaz", "TLP:CLEAR"],
+            "fields": [
+                ("code", "string", True, "Código entero del capítulo SIT (1 a 4)."),
+                ("label", "string", True, "Nombre oficial en español del capítulo editorial SIT."),
+                ("parent_code", "string", False, "Código padre (vacío en taxonomía plana de primer nivel)."),
+                ("cuadros_sit", "integer", True, "Cantidad de cuadros SIT asignados al capítulo."),
+                ("valid_from", "date", True, "Inicio inclusivo del intervalo de vigencia (ISO 8601)."),
+                ("valid_to", "date", False, "Fin exclusivo del intervalo de vigencia (vacío si vigente)."),
+                ("notes", "string", True, "Notas de cobertura y desglose de fuentes ganadoras."),
+            ],
+            "rows": [
+                {
+                    "code": cap_code,
+                    "label": cap_name,
+                    "parent_code": "",
+                    "cuadros_sit": sum(
+                        1
+                        for row in (catalogo_sit_indice_rows or [])
+                        if row.get("capitulo", "").strip() == cap_code
+                    ),
+                    "valid_from": "2023-09-20",
+                    "valid_to": "",
+                    "notes": (
+                        f"{sum(1 for row in (catalogo_sit_indice_rows or []) if row.get('capitulo', '').strip() == cap_code)} "
+                        f"cuadros en catalogo_sit_indice "
+                        f"(tiene_datos=True: {sum(1 for row in (catalogo_sit_indice_rows or []) if row.get('capitulo', '').strip() == cap_code and row.get('tiene_datos', '').lower() == 'true')})."
+                    ),
+                }
+                for cap_code, cap_name in sorted(
+                    {
+                        (row["capitulo"].strip(), row["capitulo_nombre"].strip())
+                        for row in (catalogo_sit_indice_rows or [])
+                        if row.get("capitulo", "").strip()
+                    },
+                    key=lambda pair: int(pair[0]),
+                )
+            ],
+            "lineage": [
+                {"relation": "prov:wasDerivedFrom", "path": "/datasets/catalogo-sit-indice.md"},
+                {"relation": "prov:used", "ref": "catalogo-lapaz:index"},
+            ],
+            "relations": [
+                {"predicate": "dct:spatial", "ref": "wd:Q1491"},
+                {"predicate": "skos:related", "path": "/crosswalks/cuadros-sit-a-anuario.md"},
+            ],
+            "prose": (
+                "Codifica los **4 capítulos editoriales** del Portal Estadístico SIT del GAMLP "
+                "(`1` Aspectos Generales, `2` Información General, `3` Grandes Cifras y `4` Anexos), "
+                "diferenciándolos de las 9 categorías temáticas del Anuario Estadístico "
+                "([Categorías Temáticas](categorias-tematicas.md))."
+            ),
+        },
     ]
 
 
@@ -1419,6 +2185,7 @@ def _build_crosswalk_specs(
     dist_rows: list[dict[str, str]],
     gamlp_cat_rows: list[dict[str, str]],
     gamlp_obs_rows: list[dict[str, str]],
+    catalogo_sit_cw_rows: list[dict[str, str]] | None = None,
 ) -> list[dict[str, Any]]:
     # 1. distritos-a-macrodistritos (23 rows)
     macro_district_counts = Counter(r["macrodistrito_codigo"] for r in dist_rows)
@@ -1741,7 +2508,65 @@ def _build_crosswalk_specs(
                 "garantizar cero pérdidas silenciosas (ver [Regla de Residuos Territoriales](../rules/residuos-territoriales.md))."
             ),
         },
+        _build_sit_anuario_crosswalk_spec(catalogo_sit_cw_rows or []),
     ]
+
+
+def _build_sit_anuario_crosswalk_spec(cw_rows: list[dict[str, str]]) -> dict[str, Any]:
+    src_counts = Counter(r["cdr_id"].strip() for r in cw_rows if r.get("cdr_id", "").strip())
+    tgt_counts = Counter(r["codigo_tabla"].strip() for r in cw_rows if r.get("codigo_tabla", "").strip())
+    winners = Counter(r.get("dedup_fuente_ganadora", "").strip() for r in cw_rows)
+    methods = Counter(r.get("match_method", "").strip() for r in cw_rows)
+
+    rows: list[dict[str, str]] = []
+    for r in sorted(cw_rows, key=lambda x: (int(x["cdr_id"]) if x.get("cdr_id", "").isdigit() else 0, x.get("codigo_tabla", ""))):
+        src = r["cdr_id"].strip()
+        tgt = r["codigo_tabla"].strip()
+        card = "1:1" if src_counts[src] == 1 and tgt_counts[tgt] == 1 else "N:1"
+        rows.append(
+            {
+                "source_code": src,
+                "target_code": tgt,
+                "valid_from": "2023-09-20",
+                "valid_to": "",
+                "cardinality": card,
+                "weight": "",
+                "rule_ref": "/rules/deduplicacion-sit-anuario.md",
+            }
+        )
+
+    n_1_1 = sum(1 for r in rows if r["cardinality"] == "1:1")
+    n_n_1 = sum(1 for r in rows if r["cardinality"] == "N:1")
+    return {
+        "slug": "cuadros-sit-a-anuario",
+        "title": "Correspondencia XKOS de Cuadros del Portal SIT GAMLP al Anuario Estadístico",
+        "description": (
+            f"Tabla de correspondencia XKOS que empareja {len(rows)} cuadros del Portal Estadístico "
+            f"SIT (cdr_id) con sus cuadros homólogos del Anuario Estadístico Municipal (codigo_tabla)."
+        ),
+        "tags": ["crosswalk", "xkos", "sit", "gamlp", "deduplicacion", "lapaz", "TLP:CLEAR"],
+        "rows": rows,
+        "lineage": [
+            {"relation": "prov:used", "path": "/classifications/capitulos-sit.md"},
+            {"relation": "prov:used", "path": "/datasets/gamlp-anuario-catalogo.md"},
+            {"relation": "prov:used", "path": "/datasets/catalogo-sit-indice.md"},
+        ],
+        "relations": [
+            {"predicate": "dct:spatial", "ref": "wd:Q1491"},
+            {"predicate": "skos:related", "path": "/rules/deduplicacion-sit-anuario.md"},
+            {"predicate": "skos:related", "path": "/datasets/catalogo-sit-crosswalk.md"},
+        ],
+        "prose": (
+            f"Empareja los **{len(rows)} cuadros equivalentes** entre el Portal Estadístico SIT "
+            f"(`cdr_id`) y el Anuario Estadístico Municipal (`codigo_tabla`): `{n_1_1}` correspondencias "
+            f"`1:1` y `{n_n_1}` `N:1` (emparejados por `dab_id={methods.get('dab_id', 0)}` y "
+            f"`titulo_normalizado={methods.get('titulo_normalizado', 0)}`). Tras aplicar "
+            "[Regla de Deduplicación SIT vs Anuario](../rules/deduplicacion-sit-anuario.md), "
+            f"gana `sit` en **{winners.get('sit', 0)}** cuadros y `anuario` en "
+            f"**{winners.get('anuario', 0)}** cuadros. El detalle completo de cobertura comparada y "
+            "motivos se publica en [Emparejamiento SIT vs Anuario](../datasets/catalogo-sit-crosswalk.md)."
+        ),
+    }
 
 
 def _build_crosswalk_schema_json() -> dict[str, Any]:
@@ -2173,10 +2998,186 @@ def _build_variable_specs(
                 "[^rule-sur]: Regla de auditoría `rules/correccion-superficie-sur.md`."
             ),
         },
+        {
+            "slug": "cdr-id",
+            "title": "Identificador de Cuadro del Portal Estadístico SIT (`cdr_id`)",
+            "description": (
+                "Clave numérica del cuadro en el Portal Estadístico SIT GAMLP (catalogo-lapaz) "
+                "que vincula el índice editorial con sus observaciones largas y el crosswalk al Anuario."
+            ),
+            "resource": "/datasets/datapackage.yaml#catalogo-sit-indice/cdr_id",
+            "tags": ["variable", "sit", "catalogo", "gamlp", "lapaz", "TLP:CLEAR"],
+            "sources": [
+                {
+                    "id": "dp-ds",
+                    "resource": "/datasets/datapackage.yaml",
+                    "title": "Data Package Frictionless de Datasets",
+                },
+                {
+                    "id": "cw-sit",
+                    "resource": "/crosswalks/cuadros-sit-a-anuario.md",
+                    "title": "Crosswalk Cuadros SIT a Anuario",
+                },
+            ],
+            "relations": [
+                {"predicate": "skos:related", "path": "/classifications/capitulos-sit.md"},
+                {"predicate": "skos:related", "path": "/crosswalks/cuadros-sit-a-anuario.md"},
+            ],
+            "prose": (
+                "Identifica de forma única cada cuadro originado en el Portal Estadístico SIT GAMLP "
+                "dentro de [Índice del Catálogo SIT](../datasets/catalogo-sit-indice.md) y permite unir "
+                "sus series en [Observaciones SIT](../datasets/catalogo-sit-observaciones.md). "
+                "Permanece vacío exclusivamente en los registros `solo_anuario` que no existen en SIT "
+                "(ver [Crosswalk Cuadros SIT a Anuario](../crosswalks/cuadros-sit-a-anuario.md)).[^dp-ds][^cw-sit]\n\n"
+                "[^dp-ds]: Definición física en `datasets/datapackage.yaml#catalogo-sit-indice/cdr_id`.\n"
+                "[^cw-sit]: Correspondencia XKOS `crosswalks/cuadros-sit-a-anuario.md`."
+            ),
+        },
+        {
+            "slug": "desafio-u4ssc",
+            "title": "Código de Desafío U4SSC del Datatón Punto Cero (`desafio`)",
+            "description": (
+                "Identificador controlado (D1 a D5) de los desafíos temáticos del Datatón Urbano "
+                "Punto Cero La Paz alineado con la clasificación desafios-u4ssc."
+            ),
+            "resource": "/datasets/datapackage.yaml#dataton-desafios-scorecard/desafio",
+            "tags": ["variable", "dataton", "u4ssc", "desafios", "lapaz", "TLP:CLEAR"],
+            "sources": [
+                {
+                    "id": "dp-ds",
+                    "resource": "/datasets/datapackage.yaml",
+                    "title": "Data Package Frictionless de Datasets",
+                },
+                {
+                    "id": "cls-des",
+                    "resource": "/classifications/desafios-u4ssc.md",
+                    "title": "Clasificación de Desafíos U4SSC",
+                },
+            ],
+            "relations": [
+                {"predicate": "dct:conformsTo", "path": "/classifications/desafios-u4ssc.md"},
+                {"predicate": "skos:exactMatch", "path": "/classifications/desafios-u4ssc.md"},
+            ],
+            "prose": (
+                "Conecta [Scorecard de Desafíos D1–D5](../datasets/dataton-desafios-scorecard.md) y "
+                "[Metas U4SSC](../datasets/dataton-metas-u4ssc.md) con la taxonomía oficial "
+                "[Desafíos U4SSC](../classifications/desafios-u4ssc.md).[^dp-ds][^cls-des]\n\n"
+                "[^dp-ds]: Definición física en `datasets/datapackage.yaml#dataton-desafios-scorecard/desafio`.\n"
+                "[^cls-des]: Clasificación controlada `classifications/desafios-u4ssc.md`."
+            ),
+        },
+        {
+            "slug": "estado-cobertura-u4ssc",
+            "title": "Estado de Cobertura de Meta U4SSC (`estado_cobertura`)",
+            "description": (
+                "Clasificación controlada (con_datos, fuente_candidata o brecha) de cada meta "
+                "evaluada frente al Anuario GAMLP y al Catálogo SIT."
+            ),
+            "resource": "/datasets/datapackage.yaml#dataton-metas-u4ssc/estado_cobertura",
+            "tags": ["variable", "dataton", "u4ssc", "cobertura", "lapaz", "TLP:CLEAR"],
+            "sources": [
+                {
+                    "id": "dp-ds",
+                    "resource": "/datasets/datapackage.yaml",
+                    "title": "Data Package Frictionless de Datasets",
+                },
+                {
+                    "id": "ds-metas",
+                    "resource": "/datasets/dataton-metas-u4ssc.md",
+                    "title": "Matriz de Metas U4SSC",
+                },
+            ],
+            "relations": [
+                {"predicate": "skos:related", "path": "/classifications/desafios-u4ssc.md"},
+                {"predicate": "skos:related", "path": "/computations/cobertura-metas-u4ssc.md"},
+            ],
+            "prose": (
+                "Distingue de forma auditable en [Metas U4SSC](../datasets/dataton-metas-u4ssc.md) "
+                "si una meta cuenta con datos normalizados (`con_datos`), una fuente pública o cuadro "
+                "SIT identificado sin extracción específica (`fuente_candidata`), o carece de fuente "
+                "verificada (`brecha`). Su agregación por desafío se reproduce en "
+                "[Cobertura de Metas U4SSC](../computations/cobertura-metas-u4ssc.md).[^dp-ds][^ds-metas]\n\n"
+                "[^dp-ds]: Definición física en `datasets/datapackage.yaml#dataton-metas-u4ssc/estado_cobertura`.\n"
+                "[^ds-metas]: Concepto de dataset `datasets/dataton-metas-u4ssc.md`."
+            ),
+        },
+        {
+            "slug": "nivel-preparacion-dataton",
+            "title": "Nivel de Preparación de Datos del Datatón (`nivel_actual`)",
+            "description": (
+                "Escala ordinal 0..7 de madurez de datos del Datatón Punto Cero con tope "
+                "automático estricto en 0..5 y revisión humana obligatoria para los niveles 6 y 7."
+            ),
+            "resource": "/datasets/datapackage.yaml#dataton-desafios-scorecard/nivel_actual",
+            "tags": ["variable", "dataton", "calidad-datos", "gobernanza", "lapaz", "TLP:CLEAR"],
+            "sources": [
+                {
+                    "id": "dp-ds",
+                    "resource": "/datasets/datapackage.yaml",
+                    "title": "Data Package Frictionless de Datasets",
+                },
+                {
+                    "id": "rule-esc",
+                    "resource": "/rules/escala-preparacion-dataton.md",
+                    "title": "Regla de Escala de Preparación Datatón",
+                },
+            ],
+            "relations": [
+                {"predicate": "skos:related", "path": "/rules/escala-preparacion-dataton.md"},
+            ],
+            "prose": (
+                "Mide la madurez operativa de cada desafío y meta en "
+                "[Scorecard de Desafíos D1–D5](../datasets/dataton-desafios-scorecard.md) y "
+                "[Metas U4SSC](../datasets/dataton-metas-u4ssc.md). El pipeline automatizado "
+                "restringe estrictamente el valor al rango `0..5`; los niveles `6` y `7` exigen "
+                "validación humana institucional (ver "
+                "[Regla de Escala de Preparación](../rules/escala-preparacion-dataton.md)).[^dp-ds][^rule-esc]\n\n"
+                "[^dp-ds]: Definición física en `datasets/datapackage.yaml#dataton-desafios-scorecard/nivel_actual`.\n"
+                "[^rule-esc]: Regla de gobernanza `rules/escala-preparacion-dataton.md`."
+            ),
+        },
+        {
+            "slug": "codigo-sie",
+            "title": "Código Único de Unidad Educativa SIE (`codigo_sie`)",
+            "description": (
+                "Identificador del Sistema de Información Educativa (SIE) tratado como texto "
+                "para preservar ceros iniciales en las Unidades Educativas de La Paz."
+            ),
+            "resource": "/datasets/datapackage.yaml#dataton-educacion-urbana/codigo_sie",
+            "tags": ["variable", "educacion", "d5", "sie", "lapaz", "TLP:CLEAR"],
+            "sources": [
+                {
+                    "id": "dp-ds",
+                    "resource": "/datasets/datapackage.yaml",
+                    "title": "Data Package Frictionless de Datasets",
+                },
+                {
+                    "id": "rule-d5",
+                    "resource": "/rules/privacidad-educacion-d5.md",
+                    "title": "Regla de Privacidad y Reconciliación D5",
+                },
+            ],
+            "relations": [
+                {"predicate": "skos:related", "path": "/rules/privacidad-educacion-d5.md"},
+            ],
+            "prose": (
+                "Clave de emparejamiento entre `infraestructuras_2024` y `relevamiento_ue` en "
+                "[Educación Urbana D5](../datasets/dataton-educacion-urbana.md). Debe conservarse "
+                "como cadena (`all_varchar=true` en DuckDB); permanece vacío en establecimientos sin "
+                "código SIE declarado y preserva la trazabilidad de anomalías auditadas en "
+                "[Regla de Privacidad y Reconciliación D5](../rules/privacidad-educacion-d5.md).[^dp-ds][^rule-d5]\n\n"
+                "[^dp-ds]: Definición física en `datasets/datapackage.yaml#dataton-educacion-urbana/codigo_sie`.\n"
+                "[^rule-d5]: Salvaguarda en `rules/privacidad-educacion-d5.md`."
+            ),
+        },
     ]
 
 
-def _build_rule_specs(recon: dict[str, Any], gamlp_obs_rows: list[dict[str, str]]) -> list[dict[str, Any]]:
+def _build_rule_specs(
+    recon: dict[str, Any],
+    gamlp_obs_rows: list[dict[str, str]],
+    catalogo_sit_indice_rows: list[dict[str, str]] | None = None,
+) -> list[dict[str, Any]]:
     g = recon.get("gamlp", {})
     geo = recon.get("geo", {})
     air = recon.get("air_quality", {})
@@ -2514,6 +3515,168 @@ def _build_rule_specs(recon: dict[str, Any], gamlp_obs_rows: list[dict[str, str]
                 "[^obs-gamlp]: Concepto de dataset `datasets/gamlp-anuario-observaciones.md`."
             ),
         },
+        *_build_sit_and_dataton_rule_specs(recon, catalogo_sit_indice_rows or []),
+    ]
+
+
+def _build_sit_and_dataton_rule_specs(
+    recon: dict[str, Any],
+    catalogo_sit_indice_rows: list[dict[str, str]],
+) -> list[dict[str, Any]]:
+    sit = recon.get("catalogo_sit", {})
+    dt = recon.get("dataton", {})
+
+    # 1. deduplicacion-sit-anuario
+    sit_index_total = int(sit.get("sit_index_total", 0))
+    bundle_nodes = int(sit.get("bundle_nodes_found", 0))
+    indice_total = int(sit.get("indice_rows_total", len(catalogo_sit_indice_rows)))
+    obs_total = int(sit.get("observaciones_rows_total", 0))
+    cw_total = int(sit.get("crosswalk_pairs_total", 0))
+    winners = sit.get("dedup_winner_counts", {})
+    cap_counts = sit.get("capitulo_counts", {})
+    issues = sit.get("issues_counter", {})
+    non_add_count = sum(
+        1 for r in catalogo_sit_indice_rows if r.get("es_tasa_no_aditiva", "").lower() == "true"
+    )
+    cap_summary = ", ".join(
+        f"Cap. {k}: `{v}`" for k, v in sorted(cap_counts.items(), key=lambda kv: int(kv[0]))
+    ) or "sin desglose"
+    issues_bullets = "\n".join(
+        f"- `{k}`: **{v}** cuadros/incidencias auditadas."
+        for k, v in sorted(issues.items())
+    ) or "- Sin incidencias registradas."
+
+    # 2. escala-preparacion-dataton
+    metas_sum = dt.get("metas_summary", {})
+    desafios = dt.get("desafios", {})
+    max_nivel = int(dt.get("readiness_max_nivel", metas_sum.get("max_nivel_actual", 0)))
+    all_le_5 = bool(dt.get("all_readiness_levels_le_5", max_nivel <= 5))
+    desafios_bullets = "\n".join(
+        f"- **{did}** (*{info.get('titulo', '')}*): total=`{info.get('total_indicadores', 0)}`, "
+        f"`con_datos={info.get('con_datos', 0)}`, `fuente_candidata={info.get('fuente_candidata', 0)}`, "
+        f"`brecha={info.get('brecha', 0)}`, nivel `{info.get('nivel_antes', 0)}`→`{info.get('nivel_actual', 0)}` "
+        f"(`{info.get('nivel_actual_nombre', '')}`, `revision_humana_pendiente={str(info.get('revision_humana_pendiente', True)).lower()}`)."
+        for did, info in sorted(desafios.items())
+    ) or "- Sin desafíos registrados."
+
+    # 3. privacidad-educacion-d5
+    pii = dt.get("pii_check", {})
+    pii_total = int(pii.get("total_hits", 0))
+    pii_scrubbed = int(pii.get("scrubbed_in_d5", 0))
+    pii_tables = pii.get("by_table", {})
+    pii_tables_str = ", ".join(
+        f"`{k}`: `{v}`" for k, v in sorted(pii_tables.items())
+    ) or "sin tablas auditadas"
+    d5_geo = dt.get("d5_geocoding", {})
+    dt_stats = dt.get("stats", {})
+
+    return [
+        {
+            "slug": "deduplicacion-sit-anuario",
+            "title": "Regla de Deduplicación y Auditoría de Anomalías SIT vs Anuario GAMLP",
+            "description": (
+                f"Prioriza entre {cw_total} pares equivalentes del Catálogo SIT y el Anuario GAMLP "
+                f"(sit={winners.get('sit', 0)}, anuario={winners.get('anuario', 0)}) sin duplicar observaciones."
+            ),
+            "tags": ["rule", "deduplicacion", "sit", "gamlp", "calidad-datos", "lapaz", "TLP:CLEAR"],
+            "sources": [
+                {
+                    "id": "cw-sit",
+                    "resource": "/crosswalks/cuadros-sit-a-anuario.md",
+                    "title": "Crosswalk Cuadros SIT a Anuario",
+                },
+                {
+                    "id": "ds-sit-idx",
+                    "resource": "/datasets/catalogo-sit-indice.md",
+                    "title": "Índice del Catálogo SIT GAMLP",
+                },
+            ],
+            "prose": (
+                f"Reconcilia los **{sit_index_total}** cuadros del índice SIT (`{bundle_nodes}` bundles "
+                f"descubiertos; {cap_summary}) con las 60 series del Anuario Estadístico GAMLP, emitiendo "
+                f"**{indice_total}** registros en [Índice del Catálogo SIT](../datasets/catalogo-sit-indice.md), "
+                f"**{_fmt_es_int(obs_total)}** observaciones en [Observaciones SIT](../datasets/catalogo-sit-observaciones.md) "
+                f"y **{cw_total}** correspondencias en [Crosswalk Cuadros SIT a Anuario](../crosswalks/cuadros-sit-a-anuario.md):[^cw-sit][^ds-sit-idx]\n\n"
+                f"- **Ganadores de deduplicación**: `sit={winners.get('sit', 0)}` (actualizaciones limpias más recientes incluidas en `catalogo_sit_observaciones` con `codigo_tabla` poblado), "
+                f"`anuario={winners.get('anuario', 0)}` (empates, ediciones más recientes del Anuario o cuadros SIT con etiqueta de año corrupta; excluidos de `catalogo_sit_observaciones`), "
+                f"`solo_sit={winners.get('solo_sit', 0)}` y `solo_anuario={winners.get('solo_anuario', 0)}`.\n"
+                f"- **Medidas no aditivas**: **{non_add_count}** cuadros marcados con `es_tasa_no_aditiva=True` para impedir sumas indebidas sobre tasas, porcentajes o índices.\n\n"
+                "### Anomalías upstream auditadas en SIT\n\n"
+                f"{issues_bullets}\n\n"
+                "[^cw-sit]: Correspondencia XKOS `crosswalks/cuadros-sit-a-anuario.md`.\n"
+                "[^ds-sit-idx]: Concepto de dataset `datasets/catalogo-sit-indice.md`."
+            ),
+        },
+        {
+            "slug": "escala-preparacion-dataton",
+            "title": "Regla de Escala de Preparación 0..7 del Datatón con Tope Automático 0..5",
+            "description": (
+                f"Impone un tope automático estricto 0..5 (máximo actual {max_nivel}) sobre las "
+                f"{metas_sum.get('total', 0)} metas U4SSC/D5 y reserva los niveles 6..7 para revisión humana."
+            ),
+            "tags": ["rule", "dataton", "u4ssc", "gobernanza", "revision-humana", "lapaz", "TLP:CLEAR"],
+            "sources": [
+                {
+                    "id": "ds-metas",
+                    "resource": "/datasets/dataton-metas-u4ssc.md",
+                    "title": "Matriz de Metas U4SSC",
+                },
+                {
+                    "id": "ds-sc",
+                    "resource": "/datasets/dataton-desafios-scorecard.md",
+                    "title": "Scorecard de Desafíos D1–D5",
+                },
+            ],
+            "prose": (
+                "La escala institucional del Datatón Urbano Punto Cero abarca ocho niveles (`0..7`): "
+                "`0` Sin datos, `1` Identificado, `2` Documentado, `3` Depurado, `4` Estandarizado/Georreferenciado, "
+                "`5` Integrado/Publicable, `6` Validado por institución y `7` Oficializado/En producción.\n\n"
+                "**Política estricta de automatización**: el pipeline `lapaz-datos` aplica un **tope automático "
+                "duro en `0..5`** (`nivel_actual <= 5`). Los niveles **`6..7` están prohibidos para generación "
+                "automática** porque exigen **revisión humana institucional** formal, por lo que todas las filas "
+                "mantienen `revision_humana_pendiente=True`. En el corte actual: "
+                f"`readiness_max_nivel={max_nivel}`, `all_readiness_levels_le_5={str(all_le_5).lower()}`, "
+                f"total=**{metas_sum.get('total', 0)}** metas (`con_datos={metas_sum.get('con_datos', 0)}`, "
+                f"`fuente_candidata={metas_sum.get('fuente_candidata', 0)}`, `brecha={metas_sum.get('brecha', 0)}`).[^ds-metas][^ds-sc]\n\n"
+                "### Resumen actual por desafío (D1–D5)\n\n"
+                f"{desafios_bullets}\n\n"
+                "Ver verificación reproducible en DuckDB: [Cobertura de Metas U4SSC](../computations/cobertura-metas-u4ssc.md).\n\n"
+                "[^ds-metas]: Concepto de dataset `datasets/dataton-metas-u4ssc.md`.\n"
+                "[^ds-sc]: Concepto de dataset `datasets/dataton-desafios-scorecard.md`."
+            ),
+        },
+        {
+            "slug": "privacidad-educacion-d5",
+            "title": "Regla de Cero PII, Validación DMS y Reconciliación Jerárquica de Educación D5",
+            "description": (
+                f"Certifica {pii_total} hallazgos PII en las tablas del Datatón, {d5_geo.get('geo_validado_count', 0)} "
+                f"UEs validadas dentro de polígonos y {d5_geo.get('macro_dist_reconciled', 0)} reconciliaciones jerárquicas D5."
+            ),
+            "tags": ["rule", "privacidad", "pii", "educacion", "d5", "geodesia", "lapaz", "TLP:CLEAR"],
+            "sources": [
+                {
+                    "id": "ds-edu",
+                    "resource": "/datasets/dataton-educacion-urbana.md",
+                    "title": "Unidades Educativas D5",
+                },
+                {
+                    "id": "ds-dist",
+                    "resource": "/datasets/territorio-distritos.md",
+                    "title": "Territorio Distritos Municipales",
+                },
+            ],
+            "prose": (
+                "Regula la ingestión pública segura del conjunto BD EDU DAT (`infraestructuras_2024` y "
+                "`relevamiento_ue`) en [Unidades Educativas D5](../datasets/dataton-educacion-urbana.md) "
+                "bajo clasificación `TLP:CLEAR` (`has_personal_data: false`):[^ds-edu][^ds-dist]\n\n"
+                f"- **Cero datos personales (PII)**: lista blanca estricta de columnas y saneamiento por expresiones regulares (correos, CI y teléfonos). Resultado auditado: **`pii_check.total_hits = {pii_total}`**, `scrubbed_in_d5 = {pii_scrubbed}` ({pii_tables_str}).\n"
+                f"- **Consolidación por `codigo_sie`**: `{dt_stats.get('infra_raw_rows', 0)}` filas de infraestructura + `{dt_stats.get('rel_raw_nonblank_rows', 0)}` filas no vacías de relevamiento → **{d5_geo.get('educacion_total_rows', 0)}** establecimientos (`joined_both={dt_stats.get('joined_both', 0)}`, `only_infra={dt_stats.get('only_infra', 0)}`, `only_rel={dt_stats.get('only_rel', 0)}`, `infra_sie_merged_disjoint={dt_stats.get('infra_sie_merged_disjoint', 0)}`, `infra_without_sie={dt_stats.get('infra_without_sie', 0)}`, `rel_orphan_rows_skipped={dt_stats.get('rel_orphan_rows_skipped', 0)}`).\n"
+                f"- **Normalización DMS/decimal y validación espacial**: `{d5_geo.get('coords_parsed', 0)}` coordenadas parseadas (incluyendo variantes `O`, comillas faltantes y pares decimales), **`{d5_geo.get('coords_rejected', 0)}`** rechazada fuera de caja delimitadora municipal, **`{d5_geo.get('geo_validado_count', 0)}`** estrictamente dentro de polígonos TopoJSON oficiales y `{d5_geo.get('schools_geojson_features', 0)}` puntos publicados en `data/geo/unidades_educativas.geojson` redondeados a 5 decimales.\n"
+                f"- **Reconciliación jerárquica Macrodistrito→Distrito**: **{d5_geo.get('macro_dist_reconciled', 0)}** discrepancias corregidas según [Territorio Distritos](../datasets/territorio-distritos.md) (excluyendo `{d5_geo.get('closed_or_limit_rows', 0)}` establecimientos cerrados o limítrofes de los totales activos: `{d5_geo.get('active_ue_by_macro', 0)}` UEs / `{_fmt_es_int(int(d5_geo.get('active_estudiantes_by_macro', 0)))}` estudiantes por macrodistrito y `{d5_geo.get('active_ue_by_distrito', 0)}` UEs / `{_fmt_es_int(int(d5_geo.get('active_estudiantes_by_distrito', 0)))}` estudiantes por distrito).\n\n"
+                "[^ds-edu]: Concepto de dataset `datasets/dataton-educacion-urbana.md`.\n"
+                "[^ds-dist]: Concepto de dataset `datasets/territorio-distritos.md`."
+            ),
+        },
     ]
 
 
@@ -2792,6 +3955,83 @@ ORDER BY 1;""",
             "footnotes": (
                 "[^ds-fed]: Concepto de dataset `datasets/indicadores-federados-020101.md`.\n"
                 "[^ds-cat]: Concepto de dataset `datasets/catalogo-fuentes-ecosistema.md`."
+            ),
+        },
+        {
+            "slug": "cobertura-metas-u4ssc",
+            "title": "Cobertura de Metas U4SSC y Verificación del Tope Automático 0..5 por Desafío (D1–D5)",
+            "description": (
+                "Consulta DuckDB sancionada que agrega con_datos, fuente_candidata y brecha para "
+                "los 5 desafíos del Datatón Punto Cero y asegura que todo nivel_actual cumpla <= 5."
+            ),
+            "tags": ["computation", "duckdb", "dataton", "u4ssc", "metas", "lapaz", "TLP:CLEAR"],
+            "sources": [
+                {
+                    "id": "ds-metas",
+                    "resource": "/datasets/dataton-metas-u4ssc.md",
+                    "title": "Matriz de Metas U4SSC",
+                },
+                {
+                    "id": "ds-sc",
+                    "resource": "/datasets/dataton-desafios-scorecard.md",
+                    "title": "Scorecard de Desafíos D1–D5",
+                },
+            ],
+            "lineage": [
+                {"relation": "prov:used", "path": "/datasets/dataton-metas-u4ssc.md"},
+                {"relation": "prov:used", "path": "/datasets/dataton-desafios-scorecard.md"},
+                {"relation": "prov:used", "path": "/classifications/desafios-u4ssc.md"},
+            ],
+            "intro": (
+                "Reconcilia [Metas U4SSC](../datasets/dataton-metas-u4ssc.md) contra "
+                "[Scorecard de Desafíos D1–D5](../datasets/dataton-desafios-scorecard.md) leyendo "
+                "ambos CSV con `all_varchar=true`, resume `con_datos`, `fuente_candidata` y `brecha` "
+                "y **aborta con `error()`** si algún `nivel_actual` supera el tope automático `5` "
+                "(ver [Regla de Escala de Preparación](../rules/escala-preparacion-dataton.md)).[^ds-metas][^ds-sc]"
+            ),
+            "sql": """WITH metas AS (
+  SELECT
+    TRIM(meta_id) AS meta_id,
+    TRIM(desafio) AS desafio,
+    TRIM(estado_cobertura) AS estado_cobertura,
+    TRY_CAST(nivel_antes AS INTEGER) AS nivel_antes,
+    TRY_CAST(nivel_actual AS INTEGER) AS nivel_actual,
+    LOWER(TRIM(revision_humana_pendiente)) = 'true' AS revision_humana_pendiente
+  FROM read_csv('datasets/dataton_metas_u4ssc.csv', header=true, all_varchar=true)
+),
+scorecard AS (
+  SELECT
+    TRIM(desafio) AS desafio,
+    titulo,
+    TRY_CAST(nivel_antes AS INTEGER) AS sc_nivel_antes,
+    TRY_CAST(nivel_actual AS INTEGER) AS sc_nivel_actual,
+    nivel_actual_nombre
+  FROM read_csv('datasets/dataton_desafios_scorecard.csv', header=true, all_varchar=true)
+)
+SELECT
+  s.desafio,
+  s.titulo,
+  COUNT(m.meta_id) AS total_metas,
+  SUM(CASE WHEN m.estado_cobertura = 'con_datos' THEN 1 ELSE 0 END) AS con_datos,
+  SUM(CASE WHEN m.estado_cobertura = 'fuente_candidata' THEN 1 ELSE 0 END) AS fuente_candidata,
+  SUM(CASE WHEN m.estado_cobertura = 'brecha' THEN 1 ELSE 0 END) AS brecha,
+  s.sc_nivel_antes AS nivel_antes,
+  s.sc_nivel_actual AS nivel_actual,
+  s.nivel_actual_nombre,
+  MAX(m.nivel_actual) AS max_nivel_meta,
+  SUM(CASE WHEN m.revision_humana_pendiente THEN 1 ELSE 0 END) AS metas_revision_humana_pendiente,
+  CASE
+    WHEN COALESCE(s.sc_nivel_actual, -1) BETWEEN 0 AND 5
+     AND COALESCE(MAX(m.nivel_actual), 0) BETWEEN 0 AND 5 THEN TRUE
+    ELSE error('Tope automático 0..5 violado: nivel_actual > 5 requiere revisión humana')
+  END AS cumple_tope_le_5
+FROM scorecard s
+LEFT JOIN metas m ON s.desafio = m.desafio
+GROUP BY 1, 2, 7, 8, 9
+ORDER BY s.desafio;""",
+            "footnotes": (
+                "[^ds-metas]: Concepto de dataset `datasets/dataton-metas-u4ssc.md`.\n"
+                "[^ds-sc]: Concepto de dataset `datasets/dataton-desafios-scorecard.md`."
             ),
         },
     ]
@@ -3145,7 +4385,7 @@ def build_odkn_package(
         _write_text_lf(ds_dir / "index.md", "\n".join(ds_index_lines))
 
         # ------------------------------------------------------------------
-        # 2. CLASSIFICATIONS (5 CSV-backed concepts + datapackage + schemas + sidecars)
+        # 2. CLASSIFICATIONS (7 CSV-backed concepts + datapackage + schemas + sidecars)
         # ------------------------------------------------------------------
         cls_dir = stage / "classifications"
         cls_dir.mkdir(parents=True, exist_ok=True)
@@ -3154,6 +4394,8 @@ def build_odkn_package(
             dist_rows=csv_rows_by_id["territorio_distritos"],
             gamlp_cat_rows=csv_rows_by_id["gamlp_catalogo"],
             fuentes_cat_rows=csv_rows_by_id["fuentes_catalogo"],
+            dataton_desafios_rows=csv_rows_by_id["dataton_desafios_scorecard"],
+            catalogo_sit_indice_rows=csv_rows_by_id["catalogo_sit_indice"],
         )
 
         cls_dp_resources: list[dict[str, Any]] = []
@@ -3283,7 +4525,7 @@ def build_odkn_package(
         _write_text_lf(cls_dir / "index.md", "\n".join(cls_index_lines))
 
         # ------------------------------------------------------------------
-        # 3. CROSSWALKS (4 standalone XKOS CSV crosswalks + datapackage + schemas + sidecars)
+        # 3. CROSSWALKS (5 standalone XKOS CSV crosswalks + datapackage + schemas + sidecars)
         # ------------------------------------------------------------------
         cw_dir = stage / "crosswalks"
         cw_dir.mkdir(parents=True, exist_ok=True)
@@ -3292,6 +4534,7 @@ def build_odkn_package(
             dist_rows=csv_rows_by_id["territorio_distritos"],
             gamlp_cat_rows=csv_rows_by_id["gamlp_catalogo"],
             gamlp_obs_rows=csv_rows_by_id["gamlp_observaciones"],
+            catalogo_sit_cw_rows=csv_rows_by_id["catalogo_sit_crosswalk"],
         )
 
         cw_columns = [
@@ -3440,11 +4683,15 @@ def build_odkn_package(
         _write_text_lf(cw_dir / "index.md", "\n".join(cw_index_lines))
 
         # ------------------------------------------------------------------
-        # 4. RULES (7 concepts grounded dynamically in reconciliation_report.json)
+        # 4. RULES (10 concepts grounded dynamically in reconciliation_report.json)
         # ------------------------------------------------------------------
         rules_dir = stage / "rules"
         rules_dir.mkdir(parents=True, exist_ok=True)
-        rule_specs = _build_rule_specs(recon, csv_rows_by_id["gamlp_observaciones"])
+        rule_specs = _build_rule_specs(
+            recon,
+            csv_rows_by_id["gamlp_observaciones"],
+            catalogo_sit_indice_rows=csv_rows_by_id["catalogo_sit_indice"],
+        )
         rule_index_lines = ["# Reglas de Calidad y Normalización", ""]
         for spec in rule_specs:
             slug = spec["slug"]
@@ -3472,7 +4719,7 @@ def build_odkn_package(
         _write_text_lf(rules_dir / "index.md", "\n".join(rule_index_lines))
 
         # ------------------------------------------------------------------
-        # 5. VARIABLES (10 selective DRY concepts; variables/index.md synced by odkn schema-index)
+        # 5. VARIABLES (15 selective DRY concepts; variables/index.md synced by odkn schema-index)
         # ------------------------------------------------------------------
         var_dir = stage / "variables"
         var_dir.mkdir(parents=True, exist_ok=True)
@@ -3511,7 +4758,7 @@ def build_odkn_package(
         _write_text_lf(var_dir / "index.md", "\n".join(var_index_lines))
 
         # ------------------------------------------------------------------
-        # 6. ATTESTED COMPUTATIONS (4 real DuckDB SQL queries)
+        # 6. ATTESTED COMPUTATIONS (5 real DuckDB SQL queries)
         # ------------------------------------------------------------------
         comp_dir = stage / "computations"
         comp_dir.mkdir(parents=True, exist_ok=True)
@@ -3560,14 +4807,19 @@ def build_odkn_package(
         # ------------------------------------------------------------------
         # 7. ROOT index.md (ONLY index.md with YAML frontmatter) & log.md (NO frontmatter)
         # ------------------------------------------------------------------
+        total_obs = len(csv_rows_by_id["gamlp_observaciones"])
+        total_sit_obs = len(csv_rows_by_id["catalogo_sit_observaciones"])
+        total_metas = len(csv_rows_by_id["dataton_metas_u4ssc"])
+        total_fed = len(csv_rows_by_id["federado_indicadores"])
         root_fm = {
             "okf_version": "0.3",
             "title": "La Paz Datos — Paquete Federado ODKN del Municipio de Nuestra Señora de La Paz (020101)",
             "description": (
                 "Paquete de conocimiento abierto ODKN v0.4 sobre OKF v0.3 que integra las 60 series "
-                "del Anuario Estadístico Municipal del GAMLP, cartografía oficial de 9 Macrodistritos "
-                "y 23 Distritos, monitoreo de calidad del aire e indicadores federados del ecosistema "
-                "datos-bo para el Municipio de Nuestra Señora de La Paz (020101)."
+                "del Anuario Estadístico Municipal del GAMLP, el Catálogo Estadístico SIT, "
+                "cartografía oficial de 9 Macrodistritos y 23 Distritos, monitoreo de calidad del aire, "
+                "metas U4SSC y educación urbana D5 del Datatón Punto Cero e indicadores federados del "
+                "ecosistema datos-bo para el Municipio de Nuestra Señora de La Paz (020101)."
             ),
             "license": "CC-BY-4.0",
             "x-odkn": {
@@ -3586,23 +4838,21 @@ def build_odkn_package(
             "Paquete autocontenido e interconectado de conocimiento abierto para el "
             "**Municipio de Nuestra Señora de La Paz** (código INE DPA `020101`, Wikidata `wd:Q1491`).\n\n"
             "## Secciones\n\n"
-            "* [Datasets](datasets/index.md) - 8 conjuntos tabulares normalizados con contratos Frictionless v2, Table Schema 2.0 y ODCS v3.2.\n"
-            "* [Clasificaciones](classifications/index.md) - 5 listas controladas territoriales, temáticas y de fuentes institucionales/ecosistema.\n"
-            "* [Correspondencias](crosswalks/index.md) - 4 tablas XKOS con vigencias semiabiertas, pesos de coautoría y residuos 1:0 explícitos.\n"
-            "* [Variables](variables/index.md) - 10 variables semánticas selectivas e índice Contract-First DRY generado por `odkn schema-index`.\n"
-            "* [Reglas](rules/index.md) - 7 reglas de calidad, normalización, geodesia y salvaguarda catastral.\n"
-            "* [Computaciones](computations/index.md) - 4 consultas DuckDB reproducibles sobre las distribuciones CSV vendoreadas.\n"
+            f"* [Datasets](datasets/index.md) - {len(DATASET_CONFIGS)} conjuntos tabulares normalizados con contratos Frictionless v2, Table Schema 2.0 y ODCS v3.2.\n"
+            f"* [Clasificaciones](classifications/index.md) - {len(cls_specs)} listas controladas territoriales, temáticas, editoriales SIT, desafíos U4SSC y fuentes.\n"
+            f"* [Correspondencias](crosswalks/index.md) - {len(cw_specs)} tablas XKOS con vigencias semiabiertas, pesos de coautoría, emparejamiento SIT↔Anuario y residuos 1:0 explícitos.\n"
+            f"* [Variables](variables/index.md) - {len(var_specs)} variables semánticas selectivas e índice Contract-First DRY generado por `odkn schema-index`.\n"
+            f"* [Reglas](rules/index.md) - {len(rule_specs)} reglas de calidad, normalización, deduplicación SIT, tope Datatón `0..5`, privacidad D5 y geodesia.\n"
+            f"* [Computaciones](computations/index.md) - {len(comp_specs)} consultas DuckDB reproducibles sobre las distribuciones CSV vendoreadas.\n"
             "* [Registro de cambios](log.md) - Historial cronológico de construcción del paquete."
         )
         _write_text_lf(stage / "index.md", _render_markdown_with_frontmatter(root_fm, root_body))
 
-        total_obs = len(csv_rows_by_id["gamlp_observaciones"])
-        total_fed = len(csv_rows_by_id["federado_indicadores"])
         log_md = (
             "# Registro de cambios\n\n"
             f"## {log_date}\n\n"
             f"- Generación determinista del paquete federado ODKN v0.4 / OKF v0.3 para el Municipio de Nuestra Señora de La Paz (`020101`) a partir del corte `{generated_at_iso}`.\n"
-            f"- Publicación de {len(DATASET_CONFIGS)} datasets normalizados (`{total_obs:,}` observaciones GAMLP y `{total_fed:,}` indicadores federados `datos-bo`), {len(cls_specs)} clasificaciones CSV, {len(cw_specs)} correspondencias XKOS, {len(var_specs)} variables selectivas, {len(rule_specs)} reglas de auditoría y {len(comp_specs)} computaciones DuckDB.\n"
+            f"- Publicación de {len(DATASET_CONFIGS)} datasets normalizados (`{total_obs:,}` observaciones GAMLP, `{total_sit_obs:,}` observaciones SIT, `{total_metas}` metas U4SSC/D5 y `{total_fed:,}` indicadores federados `datos-bo`), {len(cls_specs)} clasificaciones CSV, {len(cw_specs)} correspondencias XKOS, {len(var_specs)} variables selectivas, {len(rule_specs)} reglas de auditoría y {len(comp_specs)} computaciones DuckDB.\n"
             "- Sincronización de `variables/index.md` (`odkn schema-index`) y generación de sidecars `.odkn/{access,policy,drift}/` bajo frontera de confianza de agente (`status: draft`, sin `verified[]`).\n"
         )
         _write_text_lf(stage / "log.md", log_md)
