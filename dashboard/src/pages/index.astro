@@ -10,7 +10,7 @@ const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
 
 const resumenPath = path.resolve(process.cwd(), 'public', 'data', 'resumen.json');
 const resumenData = JSON.parse(fs.readFileSync(resumenPath, 'utf8'));
-const { kpis, meta, contexto, evolucionSeries } = resumenData;
+const { kpis, meta, contexto, evolucionSeries, macroSeries, metasResumen, totalesCatalogo } = resumenData;
 const defaultEvo = evolucionSeries?.[0];
 const defaultEvoMin = defaultEvo?.puntos?.[0]?.anio;
 const defaultEvoMax = defaultEvo?.puntos?.at(-1)?.anio;
@@ -22,16 +22,19 @@ const fmtEs = (n: number | null | undefined, digits = 0) => {
     maximumFractionDigits: digits,
   }).format(Number(n));
 };
+
+const totalMetas = (metasResumen || []).reduce((acc: number, m: { total?: number }) => acc + (m.total || 0), 0);
+const totalConDatos = (metasResumen || []).reduce((acc: number, m: { conDatos?: number }) => acc + (m.conDatos || 0), 0);
 ---
 <EditorialLayout
   title="Resumen"
-  description="Panorama municipal de Nuestra Señora de La Paz: población, servicios, territorio, calidad del aire y contexto económico."
+  description="Panorama municipal de Nuestra Señora de La Paz: población, servicios, territorio, calidad del aire, metas urbanas y contexto económico."
   activeNav="resumen"
 >
   <PageHeader
     title="Resumen"
-    subtitle="Panorama municipal de población, servicios básicos, territorio, calidad del aire y actividad económica con registros públicos verificables."
-    source="Anuario Estadístico Municipal (GAMLP), Censo 2024 (INE), SNIS, Red MoniCA, SEPREC y ASFI"
+    subtitle="Panorama municipal de población, servicios básicos, territorio, calidad del aire, metas urbanas y actividad económica con registros públicos verificables."
+    source="Catálogo GAMLP, Censo 2024 (INE), SENAMHI, SNIS, Red MoniCA, SEPREC, ASFI y AGETIC"
     updatedAt={`Corte ${meta.fechaCorte}`}
   />
 
@@ -46,19 +49,19 @@ const fmtEs = (n: number | null | undefined, digits = 0) => {
         </div>
         <div class="control-field control-field--compact">
           <label for="resumen-evo-select" class="sr-only">Serie histórica</label>
-          <select id="resumen-evo-select" aria-label="Seleccionar serie histórica municipal">
-            <option value="residuos">Residuos sólidos recolectados (GAMLP)</option>
-            <option value="snis">Consultas externas en salud (SNIS)</option>
-            <option value="museos">Visitas a museos municipales (GAMLP)</option>
+          <select id="resumen-evo-select" aria-label="Seleccionar serie histórica">
+            {(evolucionSeries || []).map((s: { id: string; label: string }) => (
+              <option value={s.id}>{s.label}</option>
+            ))}
           </select>
         </div>
       </div>
       <p class="card-subtitle" id="resumen-evo-subtitle">
-        Residuos sólidos recolectados en el municipio ({defaultEvoMin}–{defaultEvoMax}, toneladas por año).
+        {defaultEvo?.label || 'Serie histórica'} ({defaultEvoMin}–{defaultEvoMax}).
       </p>
       <div class="chart-host" id="chart-resumen-evolucion"></div>
       <div class="card-footer">
-        <span id="resumen-evo-source">Fuente: Anuario Estadístico Municipal GAMLP</span>
+        <span id="resumen-evo-source">Fuente: {defaultEvo?.fuente || 'Anuario Estadístico Municipal GAMLP'}</span>
         <span id="resumen-evo-latest">Último dato disponible</span>
       </div>
     </section>
@@ -72,10 +75,9 @@ const fmtEs = (n: number | null | undefined, digits = 0) => {
         <div class="control-field control-field--compact">
           <label for="resumen-macro-select" class="sr-only">Indicador por macrodistrito</label>
           <select id="resumen-macro-select" aria-label="Seleccionar indicador por macrodistrito">
-            <option value="poblacionProyectada">Población proyectada (2025)</option>
-            <option value="empresas">Empresas formales (SEPREC)</option>
-            <option value="robos2025">Denuncias por robo (2025)</option>
-            <option value="precioM2Usd">Precio mediano (USD/m²)</option>
+            {(macroSeries || []).map((m: { id: string; label: string }) => (
+              <option value={m.id}>{m.label}</option>
+            ))}
           </select>
         </div>
       </div>
@@ -84,7 +86,7 @@ const fmtEs = (n: number | null | undefined, digits = 0) => {
       </p>
       <div class="chart-host" id="chart-resumen-macro"></div>
       <div class="card-footer">
-        <span id="resumen-macro-source">Fuente: Anuario GAMLP {meta.totales.gamlpAnioMax}, SEPREC, Ministerio Público e Inmobiliaria</span>
+        <span id="resumen-macro-source">Fuente: Anuario GAMLP {meta.totales.gamlpAnioMax}, SEPREC, Ministerio Público, Inmobiliaria y Educación</span>
         <a href={`${base}territorio/`}>Ver mapa</a>
       </div>
     </section>
@@ -126,9 +128,50 @@ const fmtEs = (n: number | null | undefined, digits = 0) => {
     <section class="editorial-card span-12">
       <div class="card-head">
         <div class="card-head-left">
+          <h2>Metas</h2>
+          <span class="scope-badge scope-badge--municipal">{fmtEs(totalConDatos)} de {fmtEs(totalMetas)} con datos</span>
+        </div>
+        <a class="editorial-btn" href={`${base}metas/`}>Ver metas</a>
+      </div>
+      <p class="card-subtitle">
+        Cobertura y avance de preparación de datos en los {(metasResumen || []).length} desafíos de ciudad sostenible y educación urbana.
+      </p>
+      <div class="chart-host" id="chart-resumen-metas"></div>
+      <div class="scorecard-grid" style="grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));">
+        {(metasResumen || []).map((m: {
+          id: string;
+          tituloCorto: string;
+          conDatos: number;
+          total: number;
+          nivelAntes: number;
+          nivelActual: number;
+          nivelActualNombre: string;
+        }) => (
+          <a
+            class="scorecard-item"
+            href={`${base}metas/?desafio=${encodeURIComponent(m.id)}`}
+            style="text-decoration: none; color: inherit;"
+          >
+            <div class="scorecard-item-head">
+              <h3 class="scorecard-item-label" style="margin: 0; font-family: var(--font-sans);">{m.tituloCorto}</h3>
+              <span class="scorecard-item-delta">{m.id}</span>
+            </div>
+            <p class="scorecard-item-value">{fmtEs(m.conDatos)} / {fmtEs(m.total)}</p>
+            <p class="scorecard-item-note">Nivel {m.nivelAntes} → {m.nivelActual} · {m.nivelActualNombre}</p>
+          </a>
+        ))}
+      </div>
+    </section>
+
+    <section class="editorial-card span-12">
+      <div class="card-head">
+        <div class="card-head-left">
           <h2>Contexto</h2>
         </div>
-        <a class="editorial-btn" href={`${base}datos/`}>Abrir tablas y descargas</a>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+          <a class="editorial-btn" href={`${base}indicadores/`}>Explorar catálogo</a>
+          <a class="editorial-btn" href={`${base}datos/`}>Abrir tablas y descargas</a>
+        </div>
       </div>
       <p class="card-subtitle">
         Separación transparente entre el núcleo municipal de Nuestra Señora de La Paz y los indicadores de referencia departamental o nacional.
@@ -140,9 +183,9 @@ const fmtEs = (n: number | null | undefined, digits = 0) => {
             <span class="scope-badge scope-badge--municipal">Municipal</span>
           </div>
           <ul class="context-list">
-            <li><strong>{contexto.cobertura.seriesGamlp} series</strong> del Anuario Municipal GAMLP en {contexto.cobertura.categoriasGamlp} categorías.</li>
-            <li><strong>{contexto.cobertura.fuentesDisponibles} fuentes</strong> con datos locales verificados y descarga directa.</li>
-            <li><strong>{contexto.cobertura.fuentesReferencia} fuentes</strong> catalogadas con enlace externo (sin datos inventados).</li>
+            <li><strong>{fmtEs(totalesCatalogo?.totalCuadros ?? contexto.cobertura.catalogoCuadros)} cuadros</strong> en el catálogo municipal unificado ({fmtEs(totalesCatalogo?.conDatos)} con datos · {fmtEs(totalesCatalogo?.soloIndice)} solo índice).</li>
+            <li><strong>{fmtEs(totalesCatalogo?.observacionesTotal)} registros</strong> históricos consolidados entre el Anuario y el catálogo GAMLP.</li>
+            <li><strong>{contexto.cobertura.fuentesDisponibles} fuentes</strong> con datos locales verificados y <strong>{contexto.cobertura.fuentesReferencia} referencias</strong> externas.</li>
           </ul>
         </article>
 

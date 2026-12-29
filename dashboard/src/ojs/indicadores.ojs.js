@@ -1,6 +1,6 @@
 /**
  * Vista 2 — Indicadores (Observable JS Runtime + Inspector + Plot).
- * Anuario GAMLP + fuentes federadas + Contexto departamental y nacional.
+ * Catálogo unificado GAMLP (618 cuadros) + fuentes federadas + Contexto departamental y nacional.
  * Todos los gráficos declaran escalas y dominios explícitos (0 advertencias de Plot).
  */
 
@@ -11,9 +11,10 @@ import {
   createOjsRuntime,
   defineResponsivePlotCell,
   fetchJson,
+  getBasePath,
   truncateLabel,
 } from './runtime.js';
-import { escapeHtml, fmtCompact, fmtDec, fmtInt, fmtNumberSmart, initTabBar } from '../lib/ui.js';
+import { escapeHtml, fmtCompact, fmtDec, fmtInt, fmtNumberSmart, initTabBar, normalizeText } from '../lib/ui.js';
 
 const BADGE_CLASSES = {
   municipal: 'scope-badge--municipal',
@@ -25,10 +26,39 @@ const BADGE_CLASSES = {
   nacional: 'scope-badge--nacional',
 };
 
+const MULTI_PALETTE = [PALETTE.navy, PALETTE.ochre, PALETTE.terracotta, PALETTE.navyMid, PALETTE.slate, '#4B7A6B'];
+
+const TOPIC_PATTERNS = {
+  Clima: /\b(clima\w*|temperatura\w*|precipitacion\w*|humedad|lluvia\w*|viento\w*|radiacion|meteorolog\w*|ozono|pm10|pm2|dioxido|calidad del aire|monitoreo|ambiente|ambiental\w*|aire|san juan|forest\w*|arbol\w*|verde\w*|emision\w*)\b/,
+  Población: /\b(poblacion\w*|demograf\w*|habitante\w*|nacimient\w*|defuncion\w*|mortalidad|fecundidad|migracion|censo|grupos? de edad|esperanza de vida)\b/,
+  Pobreza: /\b(pobreza\w*|gini|nbi|necesidades basicas|desigualdad|linea de pobreza|indigencia|vulnerab\w*)\b/,
+  Empleo: /\b(empleo\w*|desempleo|ocupacion\w*|laboral\w*|trabajador\w*|trabajo|salario\w*|ingreso\w*|remuneracion\w*|desocupad\w*|actividad economica|pib|producto interno|empresa\w*|feria\w*)\b/,
+  Educación: /\b(educa\w*|escuel\w*|colegio\w*|estudiant\w*|docent\w*|matricula\w*|alfabet\w*|desayuno escolar|alimento complementario|biblioteca\w*|universidad\w*|aula\w*|primaria|secundaria|beca\w*)\b/,
+  Salud: /\b(salud|hospital\w*|medic\w*|enferm\w*|vacuna\w*|nutricion\w*|discapacidad|seguro de salud|matern\w*|infantil|consulta\w*|covid|epidemi\w*|farmac\w*|sanitar\w*|odontolog\w*|parto\w*|embarazo\w*|mortalidad|morbilidad|centro de salud)\b/,
+  Residuos: /\b(residuo\w*|basura|relleno\w*|recicl\w*|aseo|limpieza|desech\w*|alpacoma|saka churu|sak´a churu|compost\w*)\b/,
+  Seguridad: /\b(seguridad|polici\w*|delit\w*|robo\w*|violencia|accidente\w*|transito|felcc|felcv|alumbrado|iluminacion|luminaria\w*|camara\w*|modulo\w*|estacion\w* integral\w*|defensoria|intenden\w*|decomis\w*)\b/,
+  Cultura: /\b(cultura\w*|museo\w*|teatro\w*|patrimonio|turism\w*|mirador\w*|biblioteca\w*|festival\w*|arte|artistic\w*|folkl\w*|danza|musica|libro\w*|casa de la cultura|espacio interactivo|cinemateca|fiesta|entrada)\b/,
+};
+
+const RATE_UNIT_RE = /(%|°c|grados?\s+cent|tasa|índice|indice|promedio|por\s+100|bs\/|usd\/|µg|μg|mg\/|hab\/|km2|km²|en porcentaje)/i;
+const TOTAL_CAT_RE = /^(total|general|municipio de la paz)$/i;
+
 function setBadge(el, nivelTipo, nivelLabel) {
   if (!el) return;
   el.className = `scope-badge ${BADGE_CLASSES[nivelTipo] || 'scope-badge--municipal'}`;
   el.textContent = nivelLabel || 'Municipal';
+}
+
+function sanitizeExternalUrl(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return null;
+  try {
+    const u = new URL(s);
+    if (u.protocol !== 'https:') return null;
+    return u.toString();
+  } catch {
+    return null;
+  }
 }
 
 function compactScopeLabel(r) {
@@ -36,10 +66,10 @@ function compactScopeLabel(r) {
     .replace(/^Municipio de La Paz$/i, 'La Paz (Mun.)')
     .replace(/^BOLIVIA URBANA$/i, 'Bolivia urbana')
     .replace(/^BOLIVIA RURAL$/i, 'Bolivia rural');
-  const shortCat = (r.categoriaValor || '')
+  const shortCat = (r.categoria || '')
     .replace(/^LÍNEAS DE POBREZA EXTREMA$/i, 'Pobreza extrema')
     .replace(/^LÍNEAS DE POBREZA$/i, 'Pobreza moderada');
-  return shortCat && shortCat !== 'Total' ? `${shortUt} · ${shortCat}` : shortUt || 'Total';
+  return shortCat && !TOTAL_CAT_RE.test(shortCat.trim()) ? `${shortUt} · ${shortCat}` : shortUt || 'Total';
 }
 
 function formatPovertyLineName(raw) {
@@ -49,48 +79,198 @@ function formatPovertyLineName(raw) {
   return s || 'Serie';
 }
 
+function matchesTopic(item, topic) {
+  if (!topic || topic === 'Todos') return true;
+  const re = TOPIC_PATTERNS[topic];
+  if (!re) return true;
+  const titleNorm = normalizeText(item.titulo);
+  if (re.test(titleNorm)) return true;
+  if (topic === 'Clima' && /senamhi/i.test(item.fuente || '')) return true;
+  return false;
+}
+
+function computeSafeLinearDomain(minRaw, maxRaw, { includeZero = true, padNeg = 0.12, padPos = 0.12 } = {}) {
+  let minV = includeZero ? Math.min(0, minRaw) : minRaw;
+  let maxV = includeZero ? Math.max(0, maxRaw) : maxRaw;
+  if (!Number.isFinite(minV)) minV = 0;
+  if (!Number.isFinite(maxV)) maxV = 1;
+  if (minV < 0) minV *= 1 + padNeg;
+  if (maxV > 0) maxV *= 1 + padPos;
+  if (minV === maxV) {
+    if (minV === 0) return [0, 1];
+    return minV > 0 ? [0, minV * 1.15] : [minV * 1.15, 0];
+  }
+  return [minV, maxV];
+}
+
+function rankTopSeries(mapEntries, maxSeries = 6) {
+  const ranked = [...mapEntries].sort((a, b) => {
+    const aPriority = /^(total|promedio|temperatura ambiente promedio)/i.test(a.key.trim()) ? 1 : 0;
+    const bPriority = /^(total|promedio|temperatura ambiente promedio)/i.test(b.key.trim()) ? 1 : 0;
+    if (aPriority !== bPriority) return bPriority - aPriority;
+    if (b.yearsCount !== a.yearsCount) return b.yearsCount - a.yearsCount;
+    return Math.abs(b.latestAbs) - Math.abs(a.latestAbs);
+  });
+  return {
+    selected: ranked.slice(0, maxSeries).map((e) => e.key),
+    totalSeries: ranked.length,
+  };
+}
+
+function resolveCatalogItemFromParams(catalogIndex, seriesGamlp, params) {
+  const urlCatalogo = params.get('catalogo');
+  const urlCat = params.get('categoria');
+  const urlSerie = params.get('serie');
+
+  if (urlCatalogo) {
+    const raw = urlCatalogo.trim();
+    let hit = catalogIndex.find((c) => c.id === raw);
+    if (hit) return hit;
+    if (raw.startsWith('anuario:')) {
+      const code = raw.slice('anuario:'.length).trim();
+      hit = catalogIndex.find((c) => c.codigoTabla === code);
+      if (hit) return hit;
+    }
+    if (raw.startsWith('sit:')) {
+      const cdrId = raw.slice('sit:'.length).trim();
+      hit = catalogIndex.find((c) => String(c.cdrId) === cdrId);
+      if (hit) return hit;
+    }
+  }
+
+  if (urlSerie) {
+    const hit = catalogIndex.find((c) => c.codigoTabla === urlSerie.trim());
+    if (hit) return hit;
+  }
+
+  if (urlCat) {
+    const catSeries = seriesGamlp.filter((s) => String(s.categoriaId) === urlCat.trim());
+    if (catSeries.length) {
+      const targetCode = catSeries[0].codigoTabla;
+      const hit = catalogIndex.find((c) => c.codigoTabla === targetCode);
+      if (hit) return hit;
+    }
+  }
+
+  return null;
+}
+
+function normalizeRows(rawRows, item) {
+  return (rawRows || [])
+    .map((r) => ({
+      anio: r.anio !== null && r.anio !== undefined && Number.isFinite(Number(r.anio)) ? Number(r.anio) : null,
+      periodo: r.periodo || '',
+      estadoAnio: r.estadoAnio || '',
+      nivelTipo: r.nivelTipo || item.nivelTipo || 'municipal',
+      nivelLabel: r.nivelLabel || item.nivelLabel || 'Municipal',
+      macroNombre: r.macroNombre || '',
+      unidadTerritorial: r.unidadTerritorial || r.macroNombre || '',
+      categoria: String(r.categoriaValor ?? r.categoria ?? 'Total').trim() || 'Total',
+      indicador: r.indicador || '',
+      dimension: r.dimensionLabel ?? r.dimension ?? '',
+      unidad: r.unidad || item.unidad || '',
+      valor: r.valor === null || r.valor === undefined || r.valor === '' ? Number.NaN : Number(r.valor),
+    }))
+    .filter((r) => Number.isFinite(r.valor));
+}
+
+function scopeDisplayName(nivelTipo, fallback) {
+  if (nivelTipo === 'municipal') return 'Municipal';
+  if (nivelTipo === 'macrodistrito') return 'Macrodistrito';
+  if (nivelTipo === 'distrito-municipal') return 'Distrito municipal';
+  if (nivelTipo === 'distrito-catastral') return 'Distrito catastral';
+  if (nivelTipo === 'estacion') return 'Estación de monitoreo';
+  if (nivelTipo === 'departamental') return 'Contexto departamental';
+  if (nivelTipo === 'nacional') return 'Contexto nacional';
+  return fallback || 'Municipal';
+}
+
+function formatCatalogCode(item) {
+  if (item.codigoTabla) return `Tabla ${item.codigoTabla}`;
+  if (item.cdrId) return `Cuadro ${item.cdrId}`;
+  return '';
+}
+
+function unitShort(unit) {
+  const u = String(unit || '').trim();
+  if (!u || u === 'N/D' || u === 'unidades') return u === 'N/D' ? '' : u;
+  if (/^grados?\s+cent/i.test(u)) return '°C';
+  if (/^porcentaje$/i.test(u)) return '%';
+  return u;
+}
+
 async function initIndicadores() {
   const tabList = document.getElementById('indicadores-tabs');
   if (!tabList) return;
 
+  const basePath = document.getElementById('panel-ind-catalogo')?.dataset?.base || getBasePath();
   const data = await fetchJson('data/indicadores.json');
-  const catCache = new Map();
 
-  const loadCategoryObs = async (catId) => {
-    if (catCache.has(catId)) return catCache.get(catId);
-    const slice = await fetchJson(`data/gamlp/cat-${catId}.json`);
-    catCache.set(catId, slice.observaciones || []);
-    return catCache.get(catId);
+  // --- Lazy catalog index & slice cache ---
+  let catalogIndex = null;
+  let catalogPromise = null;
+  const sliceCache = new Map();
+
+  const ensureCatalogIndex = async () => {
+    if (catalogIndex) return catalogIndex;
+    if (!catalogPromise) {
+      catalogPromise = fetchJson('data/catalogo-index.json').then((arr) => {
+        catalogIndex = Array.isArray(arr) ? arr : [];
+        return catalogIndex;
+      });
+    }
+    return catalogPromise;
   };
 
-  // --- Panel switching ---
+  const loadSliceRows = async (item) => {
+    if (!item?.tieneDatos || !item.sliceKey) return [];
+    let payload = sliceCache.get(item.sliceKey);
+    if (!payload) {
+      payload = await fetchJson(`data/${item.sliceKey}`);
+      sliceCache.set(item.sliceKey, payload);
+    }
+    if (item.sliceKey.startsWith('gamlp/')) {
+      const matched = (payload.observaciones || []).filter((r) => r.codigoTabla === item.codigoTabla);
+      return normalizeRows(matched, item);
+    }
+    const raw = payload.cuadros?.[String(item.cdrId)] || [];
+    return normalizeRows(raw, item);
+  };
+
+  // --- Panels & Tabs ---
   const panels = {
-    anuario: document.getElementById('panel-ind-anuario'),
+    catalogo: document.getElementById('panel-ind-catalogo'),
     federados: document.getElementById('panel-ind-federados'),
     contexto: document.getElementById('panel-ind-contexto'),
   };
 
-  const tabCtrl = initTabBar(tabList, (activeTab) => {
-    const target = activeTab.dataset.panel;
-    for (const [k, el] of Object.entries(panels)) {
-      if (el) el.hidden = k !== target;
-    }
-  });
+  // --- Catalog DOM ---
+  const chipBar = document.getElementById('ind-cat-chips');
+  const capSelect = document.getElementById('ind-cat-capitulo');
+  const desafioSelect = document.getElementById('ind-cat-desafio');
+  const searchInput = document.getElementById('ind-cat-search');
+  const onlyDataCheck = document.getElementById('ind-cat-only-data');
+  const cuadroSelect = document.getElementById('ind-cat-cuadro');
+  const countEl = document.getElementById('ind-cat-count');
+  const guardBox = document.getElementById('ind-cat-guard');
 
-  // --- Controls ---
-  const catSelect = document.getElementById('ind-gamlp-cat');
-  const serieSelect = document.getElementById('ind-gamlp-serie');
-  const guardBox = document.getElementById('ind-gamlp-guard');
-  const badgeEl = document.getElementById('ind-gamlp-badge');
-  const codeEl = document.getElementById('ind-gamlp-code');
-  const titleEl = document.getElementById('ind-gamlp-title');
-  const sourceEl = document.getElementById('ind-gamlp-source');
-  const spanEl = document.getElementById('ind-gamlp-span');
-  const factsEl = document.getElementById('ind-gamlp-facts');
-  const breakSubEl = document.getElementById('ind-gamlp-breakdown-sub');
-  const chartHost = document.getElementById('chart-ind-gamlp');
-  const breakHost = document.getElementById('chart-ind-gamlp-breakdown');
+  const badgeEl = document.getElementById('ind-cat-badge');
+  const codeEl = document.getElementById('ind-cat-code');
+  const titleEl = document.getElementById('ind-cat-title');
+  const noteEl = document.getElementById('ind-cat-note');
+  const sourceEl = document.getElementById('ind-cat-source');
+  const spanEl = document.getElementById('ind-cat-span');
+  const emptyBox = document.getElementById('ind-cat-empty');
+  const emptyText = document.getElementById('ind-cat-empty-text');
+  const emptyLink = document.getElementById('ind-cat-empty-link');
+  const factsEl = document.getElementById('ind-cat-facts');
+  const breakSubEl = document.getElementById('ind-cat-breakdown-sub');
+  const chartHost = document.getElementById('chart-ind-cat');
+  const breakHost = document.getElementById('chart-ind-cat-breakdown');
+  const desafioLinkWrap = document.getElementById('ind-cat-desafio-link');
+  const desafioAnchor = document.getElementById('ind-cat-desafio-anchor');
 
+  // --- Federados DOM (preserved IDs) ---
   const fedTemaSel = document.getElementById('ind-fed-tema');
   const fedFuenteSel = document.getElementById('ind-fed-fuente');
   const fedIndSel = document.getElementById('ind-fed-indicador');
@@ -101,6 +281,7 @@ async function initIndicadores() {
   const fedFacts = document.getElementById('ind-fed-facts');
   const fedHost = document.getElementById('chart-ind-fed');
 
+  // --- Contexto DOM (preserved IDs) ---
   const ctxDeptSel = document.getElementById('ind-ctx-dept-select');
   const ctxDeptSub = document.getElementById('ind-ctx-dept-sub');
   const ctxDeptSrc = document.getElementById('ind-ctx-dept-source');
@@ -111,38 +292,103 @@ async function initIndicadores() {
   const ctxNacSrc = document.getElementById('ind-ctx-nac-source');
   const ctxNacHost = document.getElementById('chart-ind-ctx-nac');
 
-  // --- Populate selectors respecting URL params BEFORE defining Observable cells ---
+  // --- URL Params ---
   const params = new URLSearchParams(window.location.search);
   const urlVista = params.get('vista');
-  const urlCat = params.get('categoria');
-  const urlSerie = params.get('serie');
   const urlTema = params.get('tema');
+  const urlDesafio = params.get('desafio');
 
-  if (catSelect) {
-    catSelect.innerHTML = data.categoriasGamlp
-      .map((c) => `<option value="${c.id}">${c.id}. ${escapeHtml(c.nombre)} (${c.cantidadSeries} series)</option>`)
-      .join('');
-  }
+  let activeTopic = 'Todos';
+  let catalogHydrated = false;
+  let catReqId = 0;
 
-  const populateSeriesForCat = (catId, preferredCode = null) => {
-    const list = data.seriesGamlp.filter((s) => s.categoriaId === Number(catId));
-    if (serieSelect) {
-      serieSelect.innerHTML = list
-        .map(
-          (s) =>
-            `<option value="${escapeHtml(s.codigoTabla)}">${escapeHtml(s.codigoTabla)} · ${escapeHtml(s.titulo)} (${s.anioMin}–${s.anioMax})</option>`,
-        )
-        .join('');
-      if (preferredCode && list.some((s) => s.codigoTabla === preferredCode)) {
-        serieSelect.value = preferredCode;
+  const getFilteredCatalog = () => {
+    const list = catalogIndex || [];
+    const capVal = capSelect?.value || 'Todos';
+    const desVal = desafioSelect?.value || 'Todos';
+    const onlyData = Boolean(onlyDataCheck?.checked);
+    const qTokens = normalizeText(searchInput?.value || '')
+      .split(/\s+/)
+      .filter(Boolean);
+
+    return list.filter((item) => {
+      if (onlyData && !item.tieneDatos) return false;
+      if (capVal !== 'Todos' && String(item.capitulo) !== capVal) return false;
+      if (desVal !== 'Todos' && item.desafioId !== desVal) return false;
+      if (!matchesTopic(item, activeTopic)) return false;
+      if (qTokens.length) {
+        const hay = normalizeText(`${item.searchText || ''} ${item.titulo || ''} ${item.codigoTabla || ''} ${item.cdrId || ''}`);
+        if (!qTokens.every((tok) => hay.includes(tok))) return false;
       }
+      return true;
+    });
+  };
+
+  const renderCuadroOptions = (preferredId = null) => {
+    const totalAll = catalogIndex?.length || 0;
+    const filtered = getFilteredCatalog();
+    const withDataCount = filtered.filter((c) => c.tieneDatos).length;
+
+    if (countEl) {
+      if (filtered.length === 0) {
+        countEl.textContent = '· 0 cuadros coinciden';
+      } else if (onlyDataCheck?.checked) {
+        countEl.textContent = `· ${fmtInt(filtered.length)} cuadros con datos (de ${fmtInt(totalAll)})`;
+      } else {
+        countEl.textContent = `· Mostrando ${fmtInt(filtered.length)} de ${fmtInt(totalAll)} (${fmtInt(withDataCount)} con datos)`;
+      }
+    }
+
+    if (!cuadroSelect) return '';
+
+    if (!filtered.length) {
+      cuadroSelect.innerHTML = '<option value="">Sin cuadros para los filtros actuales</option>';
+      cuadroSelect.disabled = true;
+      return '';
+    }
+
+    cuadroSelect.disabled = false;
+    cuadroSelect.innerHTML = filtered
+      .map((item) => {
+        const prefix = item.codigoTabla ? `${item.codigoTabla}` : `#${item.cdrId}`;
+        const years = item.tieneDatos && item.anioMin ? ` (${item.anioMin}${item.anioMax && item.anioMax !== item.anioMin ? `–${item.anioMax}` : ''})` : ' (índice)';
+        return `<option value="${escapeHtml(item.id)}">${escapeHtml(prefix)} · ${escapeHtml(truncateLabel(item.titulo, 92))}${escapeHtml(years)}</option>`;
+      })
+      .join('');
+
+    if (preferredId && filtered.some((c) => c.id === preferredId)) {
+      cuadroSelect.value = preferredId;
+    } else if (filtered.some((c) => c.id === 'sit:215')) {
+      cuadroSelect.value = 'sit:215';
+    } else {
+      cuadroSelect.value = filtered[0].id;
+    }
+    return cuadroSelect.value;
+  };
+
+  const populateCatalogInitial = async (ojsMain = null) => {
+    const idx = await ensureCatalogIndex();
+    if (catalogHydrated) return;
+    catalogHydrated = true;
+
+    const targetItem = resolveCatalogItemFromParams(idx, data.seriesGamlp, params);
+
+    if (urlDesafio && data.desafiosU4ssc?.some((d) => d.id === urlDesafio) && !targetItem) {
+      if (desafioSelect) desafioSelect.value = urlDesafio;
+    }
+
+    // If URL targets an index-only cuadro, automatically show index-only entries so it renders cleanly.
+    if (targetItem && !targetItem.tieneDatos && onlyDataCheck) {
+      onlyDataCheck.checked = false;
+    }
+
+    const selectedId = renderCuadroOptions(targetItem?.id || null);
+    if (ojsMain) {
+      ojsMain.redefine('catalogId', [], () => selectedId);
     }
   };
 
-  const initialCat = urlCat && data.categoriasGamlp.some((c) => String(c.id) === urlCat) ? Number(urlCat) : 9;
-  if (catSelect) catSelect.value = String(initialCat);
-  populateSeriesForCat(initialCat, urlSerie);
-
+  // --- Populate Federados BEFORE creating Observable cells ---
   if (fedTemaSel) {
     fedTemaSel.innerHTML = [
       `<option value="Todos">Todos los temas (${data.federados.length} registros)</option>`,
@@ -178,22 +424,38 @@ async function initIndicadores() {
 
   populateFedFuentes();
 
-  // Activar pestaña de URL ANTES de crear celdas Plot para que el contenedor activo tenga ancho > 0
-  if (urlVista === 'federados') {
-    tabCtrl?.activateByValue('panel', 'federados');
-  } else if (urlVista === 'contexto') {
-    tabCtrl?.activateByValue('panel', 'contexto');
-  }
+  // --- Determine initial active tab (activate BEFORE defining Plot cells) ---
+  const initialTab = urlVista === 'federados' ? 'federados' : urlVista === 'contexto' ? 'contexto' : 'catalogo';
 
-  // =========================================================================
-  // OBSERVABLE JS RUNTIME + INSPECTOR (5 gráficos reactivos)
-  // =========================================================================
   const ojs = createOjsRuntime();
   const { main } = ojs;
 
+  const tabCtrl = initTabBar(tabList, async (activeTab) => {
+    const target = activeTab.dataset.panel;
+    for (const [k, el] of Object.entries(panels)) {
+      if (el) el.hidden = k !== target;
+    }
+    if (target === 'catalogo' && !catalogHydrated) {
+      catReqId += 1;
+      await populateCatalogInitial(main);
+    }
+  });
+
+  if (initialTab === 'federados') {
+    tabCtrl?.activateByValue('panel', 'federados');
+  } else if (initialTab === 'contexto') {
+    tabCtrl?.activateByValue('panel', 'contexto');
+  } else {
+    // Default tab is Catálogo: load catalogo-index.json immediately for first paint
+    await populateCatalogInitial(null);
+  }
+
+  // =========================================================================
+  // OBSERVABLE JS RUNTIME + INSPECTOR
+  // =========================================================================
   main.define('indicadoresData', [], () => data);
-  main.define('gamlpCategory', [], () => Number(catSelect?.value || initialCat));
-  main.define('gamlpSeries', [], () => serieSelect?.value || '');
+  main.define('catalogId', [], () => cuadroSelect?.value || '');
+  main.define('catalogFilterKey', [], () => `${desafioSelect?.value || 'Todos'}|${capSelect?.value || 'Todos'}|${activeTopic}`);
   main.define('fedTheme', [], () => fedTemaSel?.value || 'Todos');
   main.define('fedSource', [], () => fedFuenteSel?.value || '');
   main.define('fedIndicator', [], () => fedIndSel?.value || '');
@@ -201,198 +463,554 @@ async function initIndicadores() {
   main.define('ctxNac', [], () => ctxNacSel?.value || 'ipc');
 
   // =========================================================================
-  // PANEL 1: ANUARIO GAMLP (Serie histórica + Desglose último corte)
+  // PANEL 1: CATÁLOGO UNIFICADO GAMLP (618 cuadros)
   // =========================================================================
-  let gamlpReqId = 0;
+  const setEmptyState = (show, text = '', url = null, ctaLabel = 'Abrir en portal GAMLP') => {
+    if (emptyBox) emptyBox.hidden = !show;
+    if (chartHost) chartHost.hidden = show;
+    if (emptyText) emptyText.textContent = text;
+    if (emptyLink) {
+      const safe = sanitizeExternalUrl(url);
+      if (show && safe) {
+        emptyLink.hidden = false;
+        emptyLink.href = safe;
+        emptyLink.textContent = ctaLabel;
+      } else if (show && url && url.startsWith(basePath)) {
+        emptyLink.hidden = false;
+        emptyLink.href = url;
+        emptyLink.textContent = ctaLabel;
+      } else {
+        emptyLink.hidden = true;
+        emptyLink.removeAttribute('href');
+      }
+    }
+  };
 
-  main.define('gamlpSeriesBundle', ['indicadoresData', 'gamlpCategory', 'gamlpSeries'], async (d, _catId, code) => {
-    const reqId = gamlpReqId;
-    const meta = d.seriesGamlp.find((s) => s.codigoTabla === code) || d.seriesGamlp[0];
-    if (!meta) return null;
+  main.define('catalogBundle', ['indicadoresData', 'catalogId', 'catalogFilterKey'], async (d, selectedId) => {
+    const reqId = catReqId;
+    if (!catalogHydrated) return null;
 
-    const summary = d.gamlpSeriesResumen[meta.codigoTabla];
-    const effectiveUnit = summary?.unidadResumen || meta.unidad;
-    const annual = (summary?.serie || []).filter(
-      (pt) => Number.isFinite(Number(pt.anio)) && Number.isFinite(Number(pt.valor)),
-    );
-    const latestPoint = annual.at(-1);
+    if (!selectedId) {
+      const desVal = desafioSelect?.value || 'Todos';
+      if (guardBox) {
+        guardBox.hidden = true;
+        guardBox.textContent = '';
+      }
+      if (badgeEl) setBadge(badgeEl, 'municipal', 'Catálogo');
+      if (codeEl) codeEl.textContent = '';
+      if (titleEl) titleEl.textContent = 'Ningún cuadro coincide con los filtros actuales.';
+      if (noteEl) {
+        noteEl.hidden = true;
+        noteEl.textContent = '';
+      }
+      if (sourceEl) sourceEl.textContent = 'Fuente: Catálogo Estadístico Municipal GAMLP';
+      if (spanEl) spanEl.textContent = '';
+      if (factsEl) factsEl.innerHTML = '<dt>Resultados</dt><dd>0 cuadros</dd>';
+      if (breakSubEl) breakSubEl.textContent = 'Ajuste el filtro de capítulo, desafío, tema o búsqueda.';
+      if (desafioLinkWrap) desafioLinkWrap.hidden = true;
 
-    const catObs = await loadCategoryObs(meta.categoriaId);
-    if (
-      reqId !== gamlpReqId ||
-      (serieSelect?.value && serieSelect.value !== meta.codigoTabla) ||
-      (catSelect?.value && String(catSelect.value) !== String(meta.categoriaId))
-    ) {
+      if (desVal !== 'Todos') {
+        const desMeta = d.desafiosU4ssc?.find((x) => x.id === desVal);
+        setEmptyState(
+          true,
+          `No hay cuadros del catálogo municipal directamente asignados a ${desVal}${desMeta ? ` (${desMeta.tituloCorto})` : ''}. Puede revisar las fuentes y metas en la vista Metas.`,
+          `${basePath}metas/?desafio=${encodeURIComponent(desVal)}`,
+          `Ver ${desVal} en Metas`,
+        );
+      } else {
+        setEmptyState(true, 'Pruebe limpiando el texto de búsqueda o desactivando "Solo con datos" para ver también los registros de índice.');
+      }
+      return { empty: true };
+    }
+
+    const item = catalogIndex?.find((c) => c.id === selectedId);
+    if (!item) return null;
+
+    const gamlpMeta = item.codigoTabla ? d.seriesGamlp.find((s) => s.codigoTabla === item.codigoTabla) : null;
+    const summary = item.codigoTabla ? d.gamlpSeriesResumen[item.codigoTabla] : null;
+
+    // Fetch slice lazily with race guard
+    const rows = await loadSliceRows(item);
+    if (reqId !== catReqId || (cuadroSelect?.value && cuadroSelect.value !== item.id)) {
       return null;
     }
-    const seriesObs = catObs.filter((r) => r.codigoTabla === meta.codigoTabla && r.valor !== null);
 
-    if (meta.tieneContextoNacional) {
-      setBadge(badgeEl, 'nacional', 'Municipal · Contexto nacional');
-    } else {
-      setBadge(badgeEl, meta.nivelTipo, meta.nivelLabel);
+    // Common header metadata
+    if (codeEl) codeEl.textContent = formatCatalogCode(item);
+    if (titleEl) titleEl.textContent = item.titulo;
+    if (sourceEl) sourceEl.textContent = `Fuente: ${item.fuente || gamlpMeta?.fuenteNombre || 'GAMLP'}`;
+
+    if (desafioLinkWrap && desafioAnchor) {
+      if (item.desafioId) {
+        desafioLinkWrap.hidden = false;
+        desafioAnchor.href = `${basePath}metas/?desafio=${encodeURIComponent(item.desafioId)}`;
+        desafioAnchor.textContent = `Ver desafío ${item.desafioId} en Metas`;
+      } else {
+        desafioLinkWrap.hidden = true;
+      }
     }
-    if (codeEl) codeEl.textContent = `Tabla ${meta.codigoTabla}`;
-    if (titleEl) titleEl.textContent = meta.titulo;
-    if (sourceEl) sourceEl.textContent = `Fuente: ${meta.fuenteNombre}`;
-    if (spanEl) spanEl.textContent = `Cobertura: ${meta.anioMin}–${meta.anioMax} · Unidad: ${effectiveUnit}`;
+
+    // Directory / index-only cuadro (no tabular series)
+    if (!item.tieneDatos || !rows.length) {
+      setBadge(badgeEl, item.nivelTipo, item.nivelLabel);
+      if (guardBox) {
+        guardBox.hidden = true;
+        guardBox.textContent = '';
+      }
+      if (noteEl) {
+        noteEl.hidden = true;
+        noteEl.textContent = '';
+      }
+      if (spanEl) spanEl.textContent = 'Registro de índice · Sin serie numérica local';
+      if (breakSubEl) breakSubEl.textContent = 'Ficha catalogada sin tabla numérica descargable.';
+      if (factsEl) {
+        factsEl.innerHTML = [
+          `<dt>Estado</dt><dd>Solo índice</dd>`,
+          `<dt>Capítulo</dt><dd>${escapeHtml(item.capituloNombre)}</dd>`,
+          `<dt>Ámbito</dt><dd>${escapeHtml(item.nivelLabel)}</dd>`,
+          item.desafioId ? `<dt>Desafío</dt><dd>${escapeHtml(item.desafioId)}</dd>` : '',
+        ].filter(Boolean).join('');
+      }
+      setEmptyState(
+        true,
+        'Este cuadro figura como referencia de índice o directorio en el portal estadístico del GAMLP y no cuenta con una serie numérica tabular local.',
+        item.portalUrl,
+        'Abrir en portal GAMLP',
+      );
+      return { empty: true };
+    }
+
+    setEmptyState(false);
+
+    // 1. Analytical guards (catastral, mixed national 2.02.01, departamental, nacional)
+    const isMixedPoverty = Boolean(gamlpMeta?.tieneContextoNacional);
+    const isCatastral = Boolean(gamlpMeta?.esCatastral || item.nivelTipo === 'distrito-catastral');
+    const isDepartamental = Boolean(gamlpMeta?.esDepartamental || item.nivelTipo === 'departamental');
+    const isNacional = item.nivelTipo === 'nacional';
 
     if (guardBox) {
-      if (meta.esCatastral) {
+      if (isCatastral) {
         const catDistCount = d.resumenConteos?.distritosCatastrales;
         const munDistCount = d.resumenConteos?.distritosMunicipales;
         guardBox.hidden = false;
         guardBox.textContent =
           catDistCount && munDistCount
-            ? `Aviso catastral: esta serie emplea los ${fmtInt(catDistCount)} distritos catastrales del GAMLP y no se cruza espacialmente con los ${fmtInt(munDistCount)} distritos municipales.`
-            : 'Aviso catastral: esta serie emplea distritos catastrales del GAMLP y no se cruza espacialmente con los distritos municipales.';
-      } else if (meta.tieneContextoNacional) {
+            ? `Aviso catastral: este cuadro emplea los ${fmtInt(catDistCount)} distritos catastrales del GAMLP y no se cruza espacialmente con los ${fmtInt(munDistCount)} distritos municipales.`
+            : 'Aviso catastral: este cuadro emplea distritos catastrales del GAMLP y no se cruza espacialmente con los distritos municipales.';
+      } else if (isMixedPoverty) {
         guardBox.hidden = false;
         guardBox.textContent =
-          'Contexto nacional: esta serie incluye referencias nacionales (Bolivia urbana y rural) separadas del ámbito municipal. La serie histórica muestra exclusivamente el Municipio de La Paz y el desglose separa cada línea de pobreza por ámbito.';
-      } else if (meta.esDepartamental) {
+          'Contexto nacional: este cuadro incluye referencias nacionales (Bolivia urbana y rural) separadas del ámbito municipal. El gráfico muestra exclusivamente el Municipio de La Paz y el desglose separa cada línea de pobreza por ámbito.';
+      } else if (isDepartamental) {
         guardBox.hidden = false;
         guardBox.textContent =
-          'Contexto departamental: esta serie oficial del Anuario corresponde al departamento de La Paz y se presenta separada de los totales municipales.';
+          'Contexto departamental: este cuadro corresponde al ámbito departamental y se presenta separado de los totales municipales.';
+      } else if (isNacional) {
+        guardBox.hidden = false;
+        guardBox.textContent =
+          'Contexto nacional: este cuadro corresponde a una referencia nacional y no representa una cifra exclusiva del municipio de La Paz.';
       } else {
         guardBox.hidden = true;
         guardBox.textContent = '';
       }
     }
 
-    const maxYear = latestPoint?.anio ?? Math.max(...seriesObs.map((r) => r.anio || 0));
-    const latestRows = seriesObs.filter((r) => r.anio === maxYear);
+    // 2. Unit consistency guard (never blend incompatible units like %, Bs, miles de personas)
+    const unitCounts = new Map();
+    for (const r of rows) {
+      const u = String(r.unidad || '').trim();
+      if (u) unitCounts.set(u, (unitCounts.get(u) || 0) + 1);
+    }
+    let effectiveUnit = unitShort(summary?.unidadResumen || item.unidad || '');
+    let scopedRows = rows;
+    if (unitCounts.size > 1) {
+      const preferred = summary?.unidadResumen && unitCounts.has(summary.unidadResumen)
+        ? summary.unidadResumen
+        : [...unitCounts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'es'))[0][0];
+      effectiveUnit = unitShort(preferred);
+      scopedRows = rows.filter((r) => String(r.unidad || '').trim() === preferred);
+    } else if (summary?.unidadResumen && !item.sliceKey.startsWith('catalogo/')) {
+      effectiveUnit = unitShort(summary.unidadResumen);
+    }
 
-    // Pure municipal lines for mixed municipal + national series (e.g. 2.02.01)
-    let municipalLines = null;
-    if (meta.tieneContextoNacional) {
-      const munRows = seriesObs
-        .filter((r) => r.nivelTipo !== 'nacional' && Number.isFinite(r.anio) && Number.isFinite(r.valor))
+    const distinctNiveles = [...new Set(scopedRows.map((r) => r.nivelTipo).filter(Boolean))];
+    const hasMixedScope = distinctNiveles.length > 1;
+    if (isMixedPoverty) {
+      setBadge(badgeEl, 'nacional', 'Municipal · Contexto nacional');
+    } else if (hasMixedScope) {
+      const hasMun = distinctNiveles.includes('municipal');
+      const hasSub = distinctNiveles.some((n) => n === 'macrodistrito' || n === 'distrito-municipal');
+      setBadge(badgeEl, distinctNiveles[0], hasMun && hasSub ? 'Municipal y desagregado' : scopeDisplayName(distinctNiveles[0], item.nivelLabel));
+    } else {
+      setBadge(badgeEl, item.nivelTipo, item.nivelLabel);
+    }
+
+    const unitSuffix = effectiveUnit ? ` ${effectiveUnit}` : '';
+    const years = [...new Set(scopedRows.map((r) => r.anio).filter((y) => Number.isFinite(y)))].sort((a, b) => a - b);
+    const maxYear = years.at(-1) ?? null;
+    if (spanEl) {
+      const cov = years.length >= 2 ? `${years[0]}–${years.at(-1)}` : years.length === 1 ? `${years[0]}` : 'Sin año';
+      spanEl.textContent = effectiveUnit ? `Cobertura: ${cov} · Unidad: ${effectiveUnit}` : `Cobertura: ${cov}`;
+    }
+
+    const isNonAdditive = Boolean(
+      item.esTasaNoAditiva || summary?.agregacion === 'promedio' || RATE_UNIT_RE.test(item.unidad || '') || RATE_UNIT_RE.test(effectiveUnit),
+    );
+
+    if (noteEl) {
+      noteEl.hidden = true;
+      noteEl.textContent = '';
+    }
+
+    // 3A. Special case: 2.02.01 mixed municipal + national poverty lines
+    if (isMixedPoverty) {
+      const municipalLines = scopedRows
+        .filter((r) => r.nivelTipo !== 'nacional' && Number.isFinite(r.anio))
         .map((r) => ({
           anio: r.anio,
           estadoAnio: r.estadoAnio,
-          linea: formatPovertyLineName(r.categoriaValor),
+          linea: formatPovertyLineName(r.categoria),
           valor: r.valor,
         }))
         .sort((a, b) => a.anio - b.anio || a.linea.localeCompare(b.linea, 'es'));
 
-      if (munRows.length) {
-        municipalLines = munRows;
+      const latestYear = maxYear ?? municipalLines.at(-1)?.anio;
+      const latestAll = scopedRows.filter((r) => r.anio === latestYear);
+      const grouped = new Map();
+      for (const r of latestAll) {
+        const key = compactScopeLabel(r);
+        const prev = grouped.get(key) || { sum: 0, count: 0, nivelTipo: r.nivelTipo };
+        prev.sum += r.valor;
+        prev.count += 1;
+        grouped.set(key, prev);
       }
-    }
+      const topBars = [...grouped.entries()]
+        .map(([etiqueta, b]) => ({
+          etiqueta,
+          valor: Number((b.sum / b.count).toFixed(2)),
+          nivelTipo: b.nivelTipo,
+        }))
+        .sort((a, b) => b.valor - a.valor)
+        .slice(0, 10);
 
-    if (factsEl) {
-      if (meta.tieneContextoNacional && municipalLines) {
-        const latestMun = municipalLines.filter((r) => r.anio === maxYear);
+      if (factsEl) {
+        const latestMun = municipalLines.filter((r) => r.anio === latestYear);
         const modRow = latestMun.find((r) => r.linea === 'Pobreza moderada');
         const extRow = latestMun.find((r) => r.linea === 'Pobreza extrema');
-        factsEl.innerHTML = `
-          <dt>Último año</dt><dd>${escapeHtml(String(maxYear))}</dd>
-          ${modRow ? `<dt>Pobreza moderada (La Paz)</dt><dd>${fmtNumberSmart(modRow.valor)} ${escapeHtml(effectiveUnit)}</dd>` : ''}
-          ${extRow ? `<dt>Pobreza extrema (La Paz)</dt><dd>${fmtNumberSmart(extRow.valor)} ${escapeHtml(effectiveUnit)}</dd>` : ''}
-          <dt>Ámbito territorial</dt><dd>Municipal y contexto nacional</dd>
-          <dt>Observaciones</dt><dd>${fmtInt(meta.filas)} (${fmtInt(meta.filasMunicipales)} municipal · ${fmtInt(meta.filasNacionales)} nacional)</dd>
-        `;
-      } else {
-        const valLabel = summary?.indicadorResumen
-          ? `${summary.indicadorResumen} (${summary.agregacion === 'promedio' ? 'promedio' : 'total'})`
-          : `Valor (${summary?.agregacion === 'promedio' ? 'promedio' : 'total'})`;
-        factsEl.innerHTML = `
-          <dt>Último año</dt><dd>${latestPoint ? escapeHtml(String(latestPoint.anio)) : 'Sin dato'}</dd>
-          <dt>${escapeHtml(valLabel)}</dt><dd>${latestPoint ? `${fmtNumberSmart(latestPoint.valor)} ${escapeHtml(effectiveUnit)}` : 'Sin dato'}</dd>
-          <dt>Ámbito territorial</dt><dd>${escapeHtml(meta.nivelLabel)}</dd>
-          <dt>Observaciones</dt><dd>${fmtInt(meta.filas)}</dd>
-        `;
+        factsEl.innerHTML = [
+          `<dt>Último año</dt><dd>${escapeHtml(String(latestYear ?? 'Sin dato'))}</dd>`,
+          modRow ? `<dt>Pobreza moderada (La Paz)</dt><dd>${fmtNumberSmart(modRow.valor)}${escapeHtml(unitSuffix)}</dd>` : '',
+          extRow ? `<dt>Pobreza extrema (La Paz)</dt><dd>${fmtNumberSmart(extRow.valor)}${escapeHtml(unitSuffix)}</dd>` : '',
+          `<dt>Ámbito territorial</dt><dd>Municipal y contexto nacional</dd>`,
+          `<dt>Observaciones</dt><dd>${fmtInt(item.filas)} (${fmtInt(gamlpMeta.filasMunicipales)} municipal · ${fmtInt(gamlpMeta.filasNacionales)} nacional)</dd>`,
+        ].filter(Boolean).join('');
       }
+      if (breakSubEl) {
+        breakSubEl.textContent = `Comparación municipal y contexto nacional en ${latestYear} (${effectiveUnit}).`;
+      }
+
+      return {
+        mode: 'mixed-poverty',
+        item,
+        effectiveUnit,
+        municipalLines,
+        topBars,
+        isMixedScope: true,
+      };
     }
 
-    // Breakdown grouping (mean vs sum, unit-consistent, zero collapse on single-territory tables)
-    const isAvg = summary?.agregacion === 'promedio';
-    const scopedLatest = summary?.indicadorResumen
-      ? latestRows.filter((r) => r.indicador === summary.indicadorResumen)
-      : summary?.unidadResumen && summary.unidadResumen !== meta.unidad
-        ? latestRows.filter((r) => r.unidad === summary.unidadResumen)
-        : latestRows;
+    // 3B. Temporal series (>= 2 distinct years)
+    if (years.length >= 2) {
+      // For mixed territorial scopes (municipal + macro/distrito), isolate municipal rows for annual totals/lines
+      const temporalRows = hasMixedScope && scopedRows.some((r) => r.nivelTipo === 'municipal')
+        ? scopedRows.filter((r) => r.nivelTipo === 'municipal')
+        : scopedRows;
 
-    const distinctMacros = new Set(scopedLatest.map((r) => r.macroNombre).filter(Boolean));
-    const distinctTerr = new Set(scopedLatest.map((r) => r.unidadTerritorial).filter(Boolean));
-    const distinctCats = new Set(
-      scopedLatest.map((r) => r.categoriaValor).filter((c) => c && c !== 'Total'),
-    );
-    const distinctNiveles = new Set(scopedLatest.map((r) => r.nivelTipo).filter(Boolean));
-    const isMixedScope = distinctNiveles.size > 1;
+      // Filter to summary indicador if present (Anuario tables with multiple sub-indicators)
+      const indicatorFiltered = summary?.indicadorResumen
+        ? temporalRows.filter((r) => r.indicador === summary.indicadorResumen)
+        : temporalRows;
+      const activeTemporal = indicatorFiltered.length ? indicatorFiltered : temporalRows;
 
-    let groupMode = 'fallback';
-    if (isMixedScope && distinctCats.size > 1) {
-      groupMode = 'mixed-compound';
-    } else if (isAvg && distinctCats.size > 1 && (distinctMacros.size > 1 || distinctTerr.size > 1)) {
-      groupMode = 'category';
-    } else if (distinctMacros.size > 1) {
-      groupMode = 'macro';
-    } else if (distinctTerr.size > 1) {
-      groupMode = 'territory';
-    } else if (distinctCats.size > 1) {
-      groupMode = 'category';
+      const distinctCats = [...new Set(activeTemporal.map((r) => r.categoria).filter((c) => c && !TOTAL_CAT_RE.test(c)))];
+      const distinctTerrs = [...new Set(activeTemporal.map((r) => r.unidadTerritorial).filter(Boolean))];
+      const hasExplicitTotal = activeTemporal.some((r) => TOTAL_CAT_RE.test(r.categoria));
+
+      let chartMode = 'single-line';
+      let seriesPoints = [];
+      let seriesDomain = [];
+      let annualPoints = [];
+
+      // Non-additive (rates, °C, %, indices, averages): NEVER sum across categories or territories
+      if (isNonAdditive) {
+        const useCat = distinctCats.length >= 2;
+        const useTerr = !useCat && distinctTerrs.length >= 2;
+
+        if (useCat || useTerr) {
+          const keyOf = (r) => (useCat ? r.categoria : r.unidadTerritorial || 'Total');
+          const byKeyYear = new Map();
+          const metaMap = new Map();
+          for (const r of activeTemporal) {
+            if (!Number.isFinite(r.anio)) continue;
+            const k = keyOf(r);
+            const mk = `${k}::${r.anio}`;
+            const prev = byKeyYear.get(mk) || { serie: k, anio: r.anio, sum: 0, count: 0 };
+            prev.sum += r.valor;
+            prev.count += 1;
+            byKeyYear.set(mk, prev);
+
+            const mm = metaMap.get(k) || { key: k, years: new Set(), latestAnio: -Infinity, latestAbs: 0 };
+            mm.years.add(r.anio);
+            if (r.anio >= mm.latestAnio) {
+              mm.latestAnio = r.anio;
+              mm.latestAbs = Math.abs(prev.sum / prev.count);
+            }
+            metaMap.set(k, mm);
+          }
+
+          const { selected, totalSeries } = rankTopSeries(
+            [...metaMap.values()].map((m) => ({ key: m.key, yearsCount: m.years.size, latestAbs: m.latestAbs })),
+            6,
+          );
+          const selectedSet = new Set(selected);
+          seriesPoints = [...byKeyYear.values()]
+            .filter((p) => selectedSet.has(p.serie))
+            .map((p) => ({ serie: p.serie, anio: p.anio, valor: Number((p.sum / p.count).toFixed(2)) }))
+            .sort((a, b) => a.anio - b.anio || a.serie.localeCompare(b.serie, 'es'));
+          seriesDomain = selected.filter((k) => seriesPoints.some((p) => p.serie === k));
+          chartMode = seriesDomain.length >= 2 ? 'multi-line' : 'single-line';
+
+          if (chartMode === 'single-line') {
+            annualPoints = seriesPoints.map((p) => ({ anio: p.anio, valor: p.valor, estadoAnio: '' }));
+          } else if (totalSeries > selected.length && noteEl) {
+            noteEl.hidden = false;
+            noteEl.textContent = `Mostrando las ${selected.length} desagregaciones principales de ${totalSeries} (valores promediados, nunca sumados).`;
+          }
+        } else {
+          const byYear = new Map();
+          for (const r of activeTemporal) {
+            if (!Number.isFinite(r.anio)) continue;
+            const prev = byYear.get(r.anio) || { anio: r.anio, sum: 0, count: 0, estadoAnio: r.estadoAnio };
+            prev.sum += r.valor;
+            prev.count += 1;
+            byYear.set(r.anio, prev);
+          }
+          annualPoints = [...byYear.values()]
+            .sort((a, b) => a.anio - b.anio)
+            .map((p) => ({ anio: p.anio, valor: Number((p.sum / p.count).toFixed(2)), estadoAnio: p.estadoAnio }));
+        }
+      } else if (summary?.serie?.length >= 2) {
+        // Additive Anuario series: preserve authoritative summary annual series
+        annualPoints = summary.serie
+          .filter((pt) => Number.isFinite(Number(pt.anio)) && Number.isFinite(Number(pt.valor)))
+          .map((pt) => ({ anio: Number(pt.anio), valor: Number(pt.valor), estadoAnio: pt.estadoAnio || '' }));
+      } else if (distinctCats.length >= 2 && distinctCats.length <= 5 && !hasExplicitTotal) {
+        const byKeyYear = new Map();
+        for (const r of activeTemporal) {
+          if (!Number.isFinite(r.anio)) continue;
+          const k = r.categoria || 'Total';
+          const mk = `${k}::${r.anio}`;
+          const prev = byKeyYear.get(mk) || { serie: k, anio: r.anio, sum: 0 };
+          prev.sum += r.valor;
+          byKeyYear.set(mk, prev);
+        }
+        seriesPoints = [...byKeyYear.values()]
+          .map((p) => ({ serie: p.serie, anio: p.anio, valor: Number(p.sum.toFixed(2)) }))
+          .sort((a, b) => a.anio - b.anio || a.serie.localeCompare(b.serie, 'es'));
+        seriesDomain = [...new Set(seriesPoints.map((p) => p.serie))];
+        chartMode = seriesDomain.length >= 2 ? 'multi-line' : 'single-line';
+        if (chartMode === 'single-line') {
+          annualPoints = seriesPoints.map((p) => ({ anio: p.anio, valor: p.valor, estadoAnio: '' }));
+        }
+      } else {
+        // Additive total: isolate explicit Total rows or sum within single consistent territorial level
+        let sumSource = hasExplicitTotal ? activeTemporal.filter((r) => TOTAL_CAT_RE.test(r.categoria)) : activeTemporal;
+        if (!hasExplicitTotal && hasMixedScope) {
+          const levelOrder = ['municipal', 'macrodistrito', 'distrito-municipal', 'estacion', 'departamental', 'nacional'];
+          const chosenLevel = levelOrder.find((lv) => sumSource.some((r) => r.nivelTipo === lv));
+          if (chosenLevel) sumSource = sumSource.filter((r) => r.nivelTipo === chosenLevel);
+        }
+        const byYear = new Map();
+        for (const r of sumSource) {
+          if (!Number.isFinite(r.anio)) continue;
+          const prev = byYear.get(r.anio) || { anio: r.anio, sum: 0, estadoAnio: r.estadoAnio };
+          prev.sum += r.valor;
+          byYear.set(r.anio, prev);
+        }
+        annualPoints = [...byYear.values()]
+          .sort((a, b) => a.anio - b.anio)
+          .map((p) => ({ anio: p.anio, valor: Number(p.sum.toFixed(2)), estadoAnio: p.estadoAnio }));
+      }
+
+      // Breakdown for latest year (mean when non-additive, sum when additive)
+      const latestYear = maxYear;
+      const latestRowsRaw = scopedRows.filter((r) => r.anio === latestYear);
+      const latestByInd = summary?.indicadorResumen
+        ? latestRowsRaw.filter((r) => r.indicador === summary.indicadorResumen)
+        : latestRowsRaw;
+      let breakRows = latestByInd.length ? latestByInd : latestRowsRaw;
+
+      // For mixed scopes in breakdown, prefer granular sub-units over duplicate municipal total
+      if (hasMixedScope) {
+        const subPriority = ['distrito-municipal', 'macrodistrito', 'estacion', 'distrito-catastral'];
+        const chosen = subPriority.find((lv) => breakRows.some((r) => r.nivelTipo === lv));
+        if (chosen) breakRows = breakRows.filter((r) => r.nivelTipo === chosen);
+      }
+
+      const bMacros = new Set(breakRows.map((r) => r.macroNombre).filter(Boolean));
+      const bTerrs = new Set(breakRows.map((r) => r.unidadTerritorial).filter(Boolean));
+      const bCats = new Set(breakRows.map((r) => r.categoria).filter((c) => c && !TOTAL_CAT_RE.test(c)));
+
+      let groupMode = 'fallback';
+      if (isNonAdditive && bCats.size > 1 && (bMacros.size > 1 || bTerrs.size > 1)) groupMode = 'category';
+      else if (bMacros.size > 1) groupMode = 'macro';
+      else if (bTerrs.size > 1) groupMode = 'territory';
+      else if (bCats.size > 1) groupMode = 'category';
+
+      const grouped = new Map();
+      for (const r of breakRows) {
+        let key = 'Total';
+        if (groupMode === 'macro') key = r.macroNombre || r.unidadTerritorial || 'Otro';
+        else if (groupMode === 'territory') key = r.unidadTerritorial || r.categoria || 'Total';
+        else if (groupMode === 'category') key = r.categoria || r.indicador || 'Total';
+        else key = r.indicador || r.categoria || 'Total';
+
+        const prev = grouped.get(key) || { sum: 0, count: 0 };
+        prev.sum += r.valor;
+        prev.count += 1;
+        grouped.set(key, prev);
+      }
+
+      const topBars = [...grouped.entries()]
+        .map(([etiqueta, b]) => ({
+          etiqueta,
+          valor: Number((isNonAdditive ? b.sum / b.count : b.sum).toFixed(2)),
+        }))
+        .filter((r) => Number.isFinite(r.valor))
+        .sort((a, b) => b.valor - a.valor)
+        .slice(0, 10);
+
+      // Build facts
+      if (factsEl) {
+        const latestPt = annualPoints.at(-1);
+        const latestVals = seriesPoints.filter((p) => p.anio === latestYear);
+        let valRowHtml = '';
+        if (chartMode === 'single-line' && latestPt) {
+          const valLabel = isNonAdditive ? 'Valor (promedio)' : 'Valor (total)';
+          valRowHtml = `<dt>${valLabel}</dt><dd>${fmtNumberSmart(latestPt.valor)}${escapeHtml(unitSuffix)}</dd>`;
+        } else if (latestVals.length) {
+          const topLatest = [...latestVals].sort((a, b) => b.valor - a.valor).slice(0, 3);
+          valRowHtml = topLatest
+            .map((p) => `<dt>${escapeHtml(truncateLabel(p.serie, 28))} (${p.anio})</dt><dd>${fmtNumberSmart(p.valor)}${escapeHtml(unitSuffix)}</dd>`)
+            .join('');
+        }
+        factsEl.innerHTML = [
+          `<dt>Último año</dt><dd>${escapeHtml(String(latestYear ?? 'Sin dato'))}</dd>`,
+          valRowHtml,
+          `<dt>Capítulo</dt><dd>${escapeHtml(item.capituloNombre)}</dd>`,
+          `<dt>Ámbito territorial</dt><dd>${escapeHtml(item.nivelLabel)}</dd>`,
+          `<dt>Observaciones</dt><dd>${fmtInt(item.filas)}</dd>`,
+        ].filter(Boolean).join('');
+      }
+
+      if (breakSubEl) {
+        if (topBars.length >= 2) {
+          breakSubEl.textContent = isNonAdditive
+            ? `Promedio por desagregación en ${latestYear}${effectiveUnit ? ` (${effectiveUnit})` : ''}.`
+            : `Principales desagregaciones en ${latestYear}${effectiveUnit ? ` (${effectiveUnit})` : ''}.`;
+        } else {
+          breakSubEl.textContent = `Corte ${latestYear} del cuadro${effectiveUnit ? ` (${effectiveUnit})` : ''}.`;
+        }
+      }
+
+      return {
+        mode: chartMode,
+        item,
+        effectiveUnit,
+        years,
+        annualPoints,
+        seriesPoints,
+        seriesDomain,
+        topBars,
+        isMixedScope: false,
+      };
     }
 
+    // 3C. Single-year / cross-section (horizontal bar chart)
+    let crossRows = scopedRows;
+    if (hasMixedScope) {
+      const subPriority = ['distrito-municipal', 'macrodistrito', 'estacion', 'distrito-catastral'];
+      const chosen = subPriority.find((lv) => crossRows.some((r) => r.nivelTipo === lv));
+      if (chosen) crossRows = crossRows.filter((r) => r.nivelTipo === chosen);
+    }
+
+    const cTerrs = new Set(crossRows.map((r) => r.unidadTerritorial).filter(Boolean));
+    const cCats = new Set(crossRows.map((r) => r.categoria).filter((c) => c && !TOTAL_CAT_RE.test(c)));
+    const useTerr = cTerrs.size >= 2;
     const grouped = new Map();
-    for (const r of scopedLatest) {
-      let key = 'Total';
-      if (groupMode === 'mixed-compound') key = compactScopeLabel(r);
-      else if (groupMode === 'category') key = r.categoriaValor || r.indicador || 'Total';
-      else if (groupMode === 'macro') key = r.macroNombre || r.unidadTerritorial || 'Otro';
-      else if (groupMode === 'territory') key = r.unidadTerritorial || r.categoriaValor || 'Total';
-      else key = r.indicador || r.categoriaValor || 'Total';
-
-      const prev = grouped.get(key) || { sum: 0, count: 0, nivelTipo: r.nivelTipo };
-      prev.sum += Number(r.valor);
+    for (const r of crossRows) {
+      const key = useTerr
+        ? r.unidadTerritorial || r.categoria || 'Total'
+        : cCats.size >= 1
+          ? r.categoria || 'Total'
+          : r.indicador || String(r.anio || 'Total');
+      const prev = grouped.get(key) || { sum: 0, count: 0 };
+      prev.sum += r.valor;
       prev.count += 1;
       grouped.set(key, prev);
     }
-
-    const topBars = [...grouped.entries()]
+    const barRows = [...grouped.entries()]
       .map(([etiqueta, b]) => ({
         etiqueta,
-        valor: Number((isAvg ? b.sum / b.count : b.sum).toFixed(2)),
-        nivelTipo: b.nivelTipo,
+        valor: Number((isNonAdditive ? b.sum / b.count : b.sum).toFixed(2)),
       }))
-      .filter((row) => Number.isFinite(row.valor))
-      .sort((a, b) => b.valor - a.valor)
-      .slice(0, 10);
+      .sort((a, b) => b.valor - a.valor);
+    const crossBars = barRows.slice(0, 12);
 
+    if (noteEl && barRows.length > crossBars.length) {
+      noteEl.hidden = false;
+      noteEl.textContent = `Mostrando los ${crossBars.length} valores principales de ${barRows.length}.`;
+    }
+
+    if (factsEl) {
+      const maxRow = barRows[0];
+      const minRow = barRows.at(-1);
+      factsEl.innerHTML = [
+        `<dt>Año de corte</dt><dd>${escapeHtml(String(maxYear ?? 'Sin dato'))}</dd>`,
+        maxRow ? `<dt>Mayor (${escapeHtml(truncateLabel(maxRow.etiqueta, 18))})</dt><dd>${fmtNumberSmart(maxRow.valor)}${escapeHtml(unitSuffix)}</dd>` : '',
+        minRow && barRows.length > 1 ? `<dt>Menor (${escapeHtml(truncateLabel(minRow.etiqueta, 18))})</dt><dd>${fmtNumberSmart(minRow.valor)}${escapeHtml(unitSuffix)}</dd>` : '',
+        `<dt>Capítulo</dt><dd>${escapeHtml(item.capituloNombre)}</dd>`,
+        `<dt>Ámbito territorial</dt><dd>${escapeHtml(item.nivelLabel)}</dd>`,
+        `<dt>Observaciones</dt><dd>${fmtInt(item.filas)}</dd>`,
+      ].filter(Boolean).join('');
+    }
     if (breakSubEl) {
-      if (isMixedScope) {
-        breakSubEl.textContent = `Comparación municipal y contexto nacional en ${maxYear} (${effectiveUnit}).`;
-      } else if (topBars.length > 1) {
-        breakSubEl.textContent = isAvg
-          ? `Promedio por desagregación en ${maxYear} (${effectiveUnit}).`
-          : `Principales desagregaciones en ${maxYear} (${effectiveUnit}).`;
-      } else {
-        breakSubEl.textContent = `Corte ${maxYear} de la serie (${effectiveUnit}).`;
-      }
+      breakSubEl.textContent = `Resumen estadístico del corte ${maxYear ?? ''}${effectiveUnit ? ` (${effectiveUnit})` : ''}.`;
     }
 
     return {
-      meta,
-      summary,
+      mode: 'cross-bar',
+      item,
       effectiveUnit,
-      annual,
-      municipalLines,
-      topBars,
-      isMixedScope,
+      crossBars,
+      topBars: [],
     };
   });
 
-  defineResponsivePlotCell(ojs, chartHost, 'gamlpChart', ['gamlpSeriesBundle'], (width, bundle) => {
-    if (!bundle) return null;
-    const { meta, effectiveUnit, annual, municipalLines } = bundle;
+  defineResponsivePlotCell(ojs, chartHost, 'catalogChart', ['catalogBundle'], (width, bundle) => {
+    if (!bundle || bundle.empty) return null;
     const compact = width < 460;
+    const unitSuffix = bundle.effectiveUnit ? ` ${bundle.effectiveUnit}` : '';
 
-    if (meta.tieneContextoNacional && municipalLines?.length) {
-      const years = municipalLines.map((d) => d.anio);
-      const maxV = Math.max(...municipalLines.map((d) => d.valor), 1) * 1.12;
-      const lineDomain = [...new Set(municipalLines.map((d) => d.linea))];
-      const lineColors = [PALETTE.navy, PALETTE.ochre, PALETTE.terracotta, PALETTE.slate];
+    if (bundle.mode === 'mixed-poverty' && bundle.municipalLines?.length) {
+      const pts = bundle.municipalLines;
+      const ys = pts.map((d) => d.anio);
+      const [minV, maxV] = computeSafeLinearDomain(
+        Math.min(...pts.map((d) => d.valor)),
+        Math.max(...pts.map((d) => d.valor)),
+        { includeZero: true },
+      );
+      const lineDomain = [...new Set(pts.map((d) => d.linea))];
       return Plot.plot({
         width,
         height: compact ? 250 : 300,
@@ -403,45 +1021,92 @@ async function initIndicadores() {
         style: PLOT_STYLE,
         x: {
           type: 'linear',
-          domain: [Math.min(...years), Math.max(...years)],
-          ticks: Math.min(new Set(years).size, compact ? 5 : 8),
+          domain: [Math.min(...ys), Math.max(...ys)],
+          ticks: Math.min(new Set(ys).size, compact ? 5 : 8),
           tickFormat: (d) => String(Math.round(d)),
           label: null,
         },
-        y: {
-          type: 'linear',
-          domain: [0, maxV],
-          grid: true,
-          label: null,
-          tickFormat: fmtCompact,
-        },
+        y: { type: 'linear', domain: [minV, maxV], grid: true, label: null, tickFormat: fmtCompact },
         color: {
           type: 'categorical',
           domain: lineDomain,
-          range: lineDomain.map((_, i) => lineColors[i % lineColors.length]),
+          range: lineDomain.map((_, i) => MULTI_PALETTE[i % MULTI_PALETTE.length]),
           legend: true,
         },
         marks: [
           Plot.ruleY([0], { stroke: PALETTE.borderStrong }),
-          Plot.lineY(municipalLines, { x: 'anio', y: 'valor', stroke: 'linea', strokeWidth: 2 }),
-          Plot.dot(municipalLines, {
+          Plot.lineY(pts, { x: 'anio', y: 'valor', stroke: 'linea', strokeWidth: 2 }),
+          Plot.dot(pts, {
             x: 'anio',
             y: 'valor',
             r: 3.2,
             fill: 'linea',
             stroke: PALETTE.surface,
             strokeWidth: 1,
-            title: (d) => `La Paz · ${d.linea} (${d.anio}): ${fmtNumberSmart(d.valor)} ${effectiveUnit}`,
+            title: (d) => `La Paz · ${d.linea} (${d.anio}): ${fmtNumberSmart(d.valor)}${unitSuffix}`,
           }),
         ],
       });
     }
 
-    if (annual.length >= 2) {
-      const years = annual.map((d) => d.anio);
-      const rawMin = Math.min(0, ...annual.map((d) => d.valor));
-      const minV = rawMin < 0 ? rawMin * 1.12 : 0;
-      const maxV = Math.max(...annual.map((d) => d.valor), 1) * 1.12;
+    if (bundle.mode === 'multi-line' && bundle.seriesPoints?.length) {
+      const pts = bundle.seriesPoints;
+      const ys = pts.map((d) => d.anio);
+      const minX = Math.min(...ys);
+      const maxX = Math.max(...ys);
+      const rawMin = Math.min(...pts.map((d) => d.valor));
+      const rawMax = Math.max(...pts.map((d) => d.valor));
+      const [minV, maxV] = computeSafeLinearDomain(rawMin, rawMax, { includeZero: rawMin >= 0 });
+      const domain = bundle.seriesDomain;
+      if (minX === maxX) return null;
+      return Plot.plot({
+        width,
+        height: compact ? 260 : 305,
+        marginLeft: compact ? 52 : 64,
+        marginRight: 18,
+        marginTop: 14,
+        marginBottom: 34,
+        style: PLOT_STYLE,
+        x: {
+          type: 'linear',
+          domain: [minX, maxX],
+          ticks: Math.min(new Set(ys).size, compact ? 5 : 8),
+          tickFormat: (d) => String(Math.round(d)),
+          label: null,
+        },
+        y: { type: 'linear', domain: [minV, maxV], grid: true, label: null, tickFormat: fmtCompact },
+        color: {
+          type: 'categorical',
+          domain,
+          range: domain.map((_, i) => MULTI_PALETTE[i % MULTI_PALETTE.length]),
+          legend: true,
+        },
+        marks: [
+          Plot.ruleY([0], { stroke: PALETTE.borderStrong }),
+          Plot.lineY(pts, { x: 'anio', y: 'valor', stroke: 'serie', strokeWidth: 2 }),
+          Plot.dot(pts, {
+            x: 'anio',
+            y: 'valor',
+            r: 3,
+            fill: 'serie',
+            stroke: PALETTE.surface,
+            strokeWidth: 1,
+            title: (d) => `${d.serie} (${d.anio}): ${fmtNumberSmart(d.valor)}${unitSuffix}`,
+          }),
+        ],
+      });
+    }
+
+    if (bundle.mode === 'single-line' && bundle.annualPoints?.length >= 2) {
+      const pts = bundle.annualPoints;
+      const ys = pts.map((d) => d.anio);
+      const minX = Math.min(...ys);
+      const maxX = Math.max(...ys);
+      const [minV, maxV] = computeSafeLinearDomain(
+        Math.min(...pts.map((d) => d.valor)),
+        Math.max(...pts.map((d) => d.valor)),
+        { includeZero: true },
+      );
       return Plot.plot({
         width,
         height: compact ? 250 : 300,
@@ -452,58 +1117,110 @@ async function initIndicadores() {
         style: PLOT_STYLE,
         x: {
           type: 'linear',
-          domain: [Math.min(...years), Math.max(...years)],
-          ticks: Math.min(annual.length, compact ? 5 : 8),
+          domain: [minX, maxX],
+          ticks: Math.min(pts.length, compact ? 5 : 8),
           tickFormat: (d) => String(Math.round(d)),
           label: null,
         },
-        y: {
-          type: 'linear',
-          domain: [minV, maxV],
-          grid: true,
-          label: null,
-          tickFormat: fmtCompact,
-        },
+        y: { type: 'linear', domain: [minV, maxV], grid: true, label: null, tickFormat: fmtCompact },
         marks: [
           Plot.ruleY([0], { stroke: PALETTE.borderStrong }),
-          Plot.areaY(annual, { x: 'anio', y: 'valor', fill: PALETTE.navy, fillOpacity: 0.1 }),
-          Plot.lineY(annual, { x: 'anio', y: 'valor', stroke: PALETTE.navy, strokeWidth: 2 }),
-          Plot.dot(annual, {
+          Plot.areaY(pts, { x: 'anio', y: 'valor', fill: PALETTE.navy, fillOpacity: 0.1 }),
+          Plot.lineY(pts, { x: 'anio', y: 'valor', stroke: PALETTE.navy, strokeWidth: 2 }),
+          Plot.dot(pts, {
             x: 'anio',
             y: 'valor',
             r: 3.2,
             fill: PALETTE.navy,
             stroke: PALETTE.surface,
             strokeWidth: 1,
-            title: (d) => `${d.anio} (${d.estadoAnio}): ${fmtNumberSmart(d.valor)} ${effectiveUnit}`,
+            title: (d) => `${d.anio}${d.estadoAnio ? ` (${d.estadoAnio})` : ''}: ${fmtNumberSmart(d.valor)}${unitSuffix}`,
           }),
         ],
       });
     }
 
-    const single = annual.map((d) => ({ etiqueta: String(d.anio), valor: d.valor }));
-    if (!single.length) return null;
-    const maxV = Math.max(...single.map((d) => d.valor), 1) * 1.15;
-    return Plot.plot({
-      width,
-      height: 220,
-      marginLeft: 56,
-      marginRight: 20,
-      style: PLOT_STYLE,
-      x: { type: 'band', domain: single.map((d) => d.etiqueta), label: null },
-      y: { type: 'linear', domain: [0, maxV], grid: true, tickFormat: fmtCompact },
-      marks: [Plot.barY(single, { x: 'etiqueta', y: 'valor', fill: PALETTE.navy })],
-    });
+    if (bundle.mode === 'cross-bar' && bundle.crossBars?.length) {
+      const bars = bundle.crossBars;
+      const domainLabels = bars.map((d) => d.etiqueta);
+      const rawMin = Math.min(...bars.map((d) => d.valor));
+      const rawMax = Math.max(...bars.map((d) => d.valor));
+      const hasNeg = rawMin < 0;
+      const hasPos = rawMax > 0;
+      const span = Math.max(Math.abs(rawMin), Math.abs(rawMax), 0.1);
+      const domainMin = hasNeg ? rawMin - span * 0.45 : 0;
+      const domainMax = hasPos ? rawMax * 1.18 : hasNeg ? span * 0.25 : 1;
+      const posBars = bars.filter((d) => d.valor >= 0);
+      const negBars = bars.filter((d) => d.valor < 0);
+
+      return Plot.plot({
+        width,
+        height: Math.max(200, bars.length * 28 + 38),
+        marginLeft: compact ? 112 : 168,
+        marginRight: 52,
+        marginTop: 10,
+        marginBottom: 28,
+        style: PLOT_STYLE,
+        x: { type: 'linear', domain: [domainMin, domainMax], ticks: 4, tickFormat: fmtCompact, grid: true, label: null },
+        y: { type: 'band', domain: domainLabels, label: null, tickFormat: (d) => truncateLabel(d, compact ? 16 : 26) },
+        marks: [
+          Plot.ruleX([0], { stroke: PALETTE.borderStrong }),
+          ...(posBars.length
+            ? [
+                Plot.barX(posBars, {
+                  x: 'valor',
+                  y: 'etiqueta',
+                  fill: bundle.item.nivelTipo === 'departamental' ? PALETTE.ochre : PALETTE.navy,
+                  rx: 2,
+                  title: (d) => `${d.etiqueta}: ${fmtNumberSmart(d.valor)}${unitSuffix}`,
+                }),
+                Plot.text(posBars, {
+                  x: 'valor',
+                  y: 'etiqueta',
+                  text: (d) => fmtNumberSmart(d.valor),
+                  dx: 5,
+                  textAnchor: 'start',
+                  fill: PALETTE.slate,
+                  fontSize: 11,
+                }),
+              ]
+            : []),
+          ...(negBars.length
+            ? [
+                Plot.barX(negBars, {
+                  x: 'valor',
+                  y: 'etiqueta',
+                  fill: PALETTE.terracotta,
+                  rx: 2,
+                  title: (d) => `${d.etiqueta}: ${fmtNumberSmart(d.valor)}${unitSuffix}`,
+                }),
+                Plot.text(negBars, {
+                  x: 'valor',
+                  y: 'etiqueta',
+                  text: (d) => fmtNumberSmart(d.valor),
+                  dx: -5,
+                  textAnchor: 'end',
+                  fill: PALETTE.terracotta,
+                  fontSize: 11,
+                }),
+              ]
+            : []),
+        ],
+      });
+    }
+
+    return null;
   });
 
-  defineResponsivePlotCell(ojs, breakHost, 'gamlpBreakdownChart', ['gamlpSeriesBundle'], (width, bundle) => {
-    if (!bundle || !bundle.topBars || bundle.topBars.length < 2) return null;
+  defineResponsivePlotCell(ojs, breakHost, 'catalogBreakdownChart', ['catalogBundle'], (width, bundle) => {
+    if (!bundle || bundle.empty || !bundle.topBars || bundle.topBars.length < 2) return null;
     const { topBars, effectiveUnit, isMixedScope } = bundle;
+    const unitSuffix = effectiveUnit ? ` ${effectiveUnit}` : '';
     const domainLabels = topBars.map((d) => d.etiqueta);
     const rawMin = Math.min(...topBars.map((d) => d.valor));
     const rawMax = Math.max(...topBars.map((d) => d.valor));
     const span = Math.max(Math.abs(rawMin), Math.abs(rawMax), 1);
-    const domainMin = rawMin < 0 ? rawMin - span * 0.25 : 0;
+    const domainMin = rawMin < 0 ? rawMin - span * 0.28 : 0;
     const domainMax = rawMax > 0 ? rawMax * 1.18 : rawMin < 0 ? span * 0.2 : 1;
     const compact = width < 360;
 
@@ -518,7 +1235,7 @@ async function initIndicadores() {
             y: 'etiqueta',
             fill: PALETTE.navy,
             rx: 2,
-            title: (d) => `${d.etiqueta}: ${fmtNumberSmart(d.valor)} ${effectiveUnit}`,
+            title: (d) => `${d.etiqueta}: ${fmtNumberSmart(d.valor)}${unitSuffix}`,
           }),
         );
       }
@@ -529,7 +1246,7 @@ async function initIndicadores() {
             y: 'etiqueta',
             fill: PALETTE.terracotta,
             rx: 2,
-            title: (d) => `${d.etiqueta}: ${fmtNumberSmart(d.valor)} ${effectiveUnit}`,
+            title: (d) => `${d.etiqueta}: ${fmtNumberSmart(d.valor)}${unitSuffix}`,
           }),
         );
       }
@@ -543,7 +1260,7 @@ async function initIndicadores() {
             y: 'etiqueta',
             fill: PALETTE.navyMid,
             rx: 2,
-            title: (d) => `${d.etiqueta}: ${fmtNumberSmart(d.valor)} ${effectiveUnit}`,
+            title: (d) => `${d.etiqueta}: ${fmtNumberSmart(d.valor)}${unitSuffix}`,
           }),
         );
       }
@@ -554,7 +1271,7 @@ async function initIndicadores() {
             y: 'etiqueta',
             fill: PALETTE.terracotta,
             rx: 2,
-            title: (d) => `${d.etiqueta}: ${fmtNumberSmart(d.valor)} ${effectiveUnit}`,
+            title: (d) => `${d.etiqueta}: ${fmtNumberSmart(d.valor)}${unitSuffix}`,
           }),
         );
       }
@@ -579,15 +1296,32 @@ async function initIndicadores() {
     });
   });
 
-  catSelect?.addEventListener('change', () => {
-    gamlpReqId += 1;
-    populateSeriesForCat(catSelect.value);
-    main.redefine('gamlpCategory', [], () => Number(catSelect.value));
-    main.redefine('gamlpSeries', [], () => serieSelect?.value || '');
+  // Wire Catálogo filter controls with synchronous race guard
+  const refreshCatalogList = () => {
+    catReqId += 1;
+    const prevId = cuadroSelect?.value || null;
+    const nextId = renderCuadroOptions(prevId);
+    main.redefine('catalogFilterKey', [], () => `${desafioSelect?.value || 'Todos'}|${capSelect?.value || 'Todos'}|${activeTopic}`);
+    main.redefine('catalogId', [], () => nextId);
+  };
+
+  chipBar?.addEventListener('click', (ev) => {
+    const btn = ev.target?.closest?.('button.chip-btn');
+    if (!btn) return;
+    activeTopic = btn.dataset.topic || 'Todos';
+    for (const el of chipBar.querySelectorAll('button.chip-btn')) {
+      el.setAttribute('aria-pressed', el === btn ? 'true' : 'false');
+    }
+    refreshCatalogList();
   });
-  serieSelect?.addEventListener('change', () => {
-    gamlpReqId += 1;
-    main.redefine('gamlpSeries', [], () => serieSelect.value);
+
+  capSelect?.addEventListener('change', refreshCatalogList);
+  desafioSelect?.addEventListener('change', refreshCatalogList);
+  onlyDataCheck?.addEventListener('change', refreshCatalogList);
+  searchInput?.addEventListener('input', refreshCatalogList);
+  cuadroSelect?.addEventListener('change', () => {
+    catReqId += 1;
+    main.redefine('catalogId', [], () => cuadroSelect.value);
   });
 
   // =========================================================================
@@ -663,7 +1397,6 @@ async function initIndicadores() {
     const { rows, sample, effectiveUnit, hasMixedScope, years, useTimeSeries } = state;
     const compact = width < 460;
     const isRate = /(%|tasa|índice|promedio|por\s+100|bs\/|usd\/)/i.test(effectiveUnit);
-    const multiPalette = [PALETTE.navy, PALETTE.ochre, PALETTE.terracotta, PALETTE.navyMid, PALETTE.slate, '#4B7A6B'];
 
     if (useTimeSeries) {
       const renderMultiLine = (seriesPts, seriesDomain) => {
@@ -689,7 +1422,7 @@ async function initIndicadores() {
           color: {
             type: 'categorical',
             domain: seriesDomain,
-            range: seriesDomain.map((_, i) => multiPalette[i % multiPalette.length]),
+            range: seriesDomain.map((_, i) => MULTI_PALETTE[i % MULTI_PALETTE.length]),
             legend: true,
           },
           marks: [
@@ -708,7 +1441,7 @@ async function initIndicadores() {
         });
       };
 
-      // Case A: Mixed territorial scopes (e.g. departamental + municipal) -> distinct scope lines, never summed
+      // Case A: Mixed territorial scopes (e.g. departamental + municipal / nacional) -> distinct scope lines, never summed
       if (hasMixedScope) {
         const scopeName = (r) =>
           r.nivelTipo === 'municipal'

@@ -4,58 +4,134 @@ import path from 'node:path';
 import EditorialLayout from '../../layouts/EditorialLayout.astro';
 import PageHeader from '../../components/PageHeader.astro';
 
+const rawBase = import.meta.env.BASE_URL || '/lapaz-datos/';
+const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
+
 const metaPath = path.resolve(process.cwd(), 'public', 'data', 'meta.json');
+const indPath = path.resolve(process.cwd(), 'public', 'data', 'indicadores.json');
 const meta = JSON.parse(fs.readFileSync(metaPath, 'utf8'));
+const indMeta = JSON.parse(fs.readFileSync(indPath, 'utf8'));
 const fmtInt = (n: number) => new Intl.NumberFormat('es-BO', { maximumFractionDigits: 0 }).format(n);
+
+const totalCuadros = meta.totales.catalogoCuadros ?? indMeta.catalogoTotal ?? 0;
+const conDatos = meta.totales.catalogoConDatos ?? indMeta.catalogoConDatos ?? 0;
+const capitulos = indMeta.capitulosSit ?? [];
+const desafios = indMeta.desafiosU4ssc ?? [];
+
+const TOPIC_CHIPS = [
+  'Todos',
+  'Clima',
+  'Población',
+  'Pobreza',
+  'Empleo',
+  'Educación',
+  'Salud',
+  'Residuos',
+  'Seguridad',
+  'Cultura',
+];
 ---
 <EditorialLayout
   title="Indicadores"
-  description={`Exploración interactiva de las ${fmtInt(meta.totales.seriesGamlp)} series del Anuario Estadístico Municipal del GAMLP e indicadores sectoriales de La Paz.`}
+  description={`Exploración interactiva de los ${fmtInt(totalCuadros)} cuadros del catálogo municipal del GAMLP e indicadores sectoriales de La Paz.`}
   activeNav="indicadores"
 >
   <PageHeader
     title="Indicadores"
-    subtitle={`Exploración interactiva de las ${fmtInt(meta.totales.seriesGamlp)} series del Anuario Municipal y de los indicadores sectoriales de salud, economía, seguridad, vivienda, educación y ambiente.`}
-    source="GAMLP, INE, SNIS, SERECÍ, SEPREC, ASFI, Ministerio Público, Órgano Judicial, ANH y Mi Teleférico"
+    subtitle={`Catálogo unificado de ${fmtInt(totalCuadros)} cuadros municipales (${fmtInt(conDatos)} con series verificadas) e indicadores sectoriales de salud, economía, seguridad, vivienda, educación y ambiente.`}
+    source="GAMLP, INE, SENAMHI, SNIS, SERECÍ, SEPREC, ASFI, AGETIC, Ministerio Público, Órgano Judicial, ANH y Mi Teleférico"
     updatedAt={`Corte ${meta.fechaCorte}`}
   />
 
   <div class="tab-bar" role="tablist" aria-label="Bloques de indicadores" id="indicadores-tabs">
-    <button type="button" role="tab" id="tab-ind-anuario" aria-selected="true" aria-controls="panel-ind-anuario" data-panel="anuario">Anuario</button>
+    <button type="button" role="tab" id="tab-ind-catalogo" aria-selected="true" aria-controls="panel-ind-catalogo" data-panel="catalogo">Catálogo</button>
     <button type="button" role="tab" id="tab-ind-federados" aria-selected="false" aria-controls="panel-ind-federados" data-panel="federados" tabindex="-1">Federados</button>
     <button type="button" role="tab" id="tab-ind-contexto" aria-selected="false" aria-controls="panel-ind-contexto" data-panel="contexto" tabindex="-1">Contexto</button>
   </div>
 
-  <!-- Panel 1: Anuario GAMLP (9 categorías, 60 series) -->
-  <div id="panel-ind-anuario" class="tab-panel" role="tabpanel" aria-labelledby="tab-ind-anuario">
+  <!-- Panel 1: Catálogo unificado GAMLP (618 cuadros: 510 con datos + 108 solo índice) -->
+  <div id="panel-ind-catalogo" class="tab-panel" role="tabpanel" aria-labelledby="tab-ind-catalogo" data-base={base}>
     <div class="editorial-card" style="margin-bottom: 18px;">
+      <div class="chip-bar" role="group" aria-label="Filtrar catálogo por tema" id="ind-cat-chips">
+        {TOPIC_CHIPS.map((topic, idx) => (
+          <button
+            type="button"
+            class="chip-btn"
+            data-topic={topic}
+            aria-pressed={idx === 0 ? 'true' : 'false'}
+          >{topic}</button>
+        ))}
+      </div>
+
       <div class="controls-bar">
-        <div class="control-field">
-          <label for="ind-gamlp-cat">Categoría temática ({fmtInt(meta.totales.categoriasGamlp)})</label>
-          <select id="ind-gamlp-cat" aria-label="Categoría del Anuario GAMLP"></select>
+        <div class="control-field control-field--compact">
+          <label for="ind-cat-capitulo">Capítulo</label>
+          <select id="ind-cat-capitulo" aria-label="Filtrar catálogo por capítulo">
+            <option value="Todos">Todos los capítulos ({fmtInt(totalCuadros)})</option>
+            {capitulos.map((cap: { id: number; nombre: string; total: number }) => (
+              <option value={String(cap.id)}>{cap.id}. {cap.nombre} ({fmtInt(cap.total)})</option>
+            ))}
+          </select>
         </div>
+
+        <div class="control-field control-field--compact">
+          <label for="ind-cat-desafio">Desafío</label>
+          <select id="ind-cat-desafio" aria-label="Filtrar catálogo por desafío urbano">
+            <option value="Todos">Todos los desafíos</option>
+            {desafios.map((d: { id: string; tituloCorto: string }) => (
+              <option value={d.id}>{d.id} · {d.tituloCorto}</option>
+            ))}
+          </select>
+        </div>
+
         <div class="control-field">
-          <label for="ind-gamlp-serie">Serie oficial ({fmtInt(meta.totales.seriesGamlp)})</label>
-          <select id="ind-gamlp-serie" aria-label="Serie del Anuario GAMLP"></select>
+          <label for="ind-cat-search">Buscar en catálogo</label>
+          <input
+            type="search"
+            id="ind-cat-search"
+            placeholder="Ej.: temperatura, empleo, salud, 2.02.01…"
+            aria-label="Buscar cuadros en el catálogo municipal"
+            autocomplete="off"
+          />
+        </div>
+
+        <label class="checkbox-pill" for="ind-cat-only-data">
+          <input type="checkbox" id="ind-cat-only-data" checked />
+          <span>Solo con datos</span>
+        </label>
+      </div>
+
+      <div class="controls-bar">
+        <div class="control-field" style="flex: 1 1 100%;">
+          <label for="ind-cat-cuadro">
+            Cuadro <span id="ind-cat-count" role="status" aria-live="polite" style="font-weight: 400; text-transform: none; letter-spacing: 0;">· {fmtInt(conDatos)} cuadros con datos</span>
+          </label>
+          <select id="ind-cat-cuadro" aria-label="Seleccionar cuadro del catálogo municipal"></select>
         </div>
       </div>
-      <div id="ind-gamlp-guard" class="editorial-callout" hidden></div>
+
+      <div id="ind-cat-guard" class="editorial-callout" hidden></div>
     </div>
 
     <div class="editorial-grid">
       <section class="editorial-card span-8">
         <div class="card-head">
           <div class="card-head-left">
-            <h2>Serie</h2>
-            <span id="ind-gamlp-badge" class="scope-badge scope-badge--municipal">Municipal</span>
+            <h2>Gráfico</h2>
+            <span id="ind-cat-badge" class="scope-badge scope-badge--municipal">Municipal</span>
           </div>
-          <span id="ind-gamlp-code" class="card-subtitle"></span>
+          <span id="ind-cat-code" class="card-subtitle"></span>
         </div>
-        <p class="card-subtitle" id="ind-gamlp-title">Seleccione una categoría y serie para visualizar la evolución histórica.</p>
-        <div class="chart-host" id="chart-ind-gamlp"></div>
+        <p class="card-subtitle" id="ind-cat-title">Seleccione un cuadro para visualizar la serie o distribución disponible.</p>
+        <p class="card-subtitle" id="ind-cat-note" hidden></p>
+        <div class="chart-host" id="chart-ind-cat"></div>
+        <div id="ind-cat-empty" class="editorial-callout editorial-callout--neutral" hidden>
+          <p id="ind-cat-empty-text" style="margin: 0 0 10px;"></p>
+          <a id="ind-cat-empty-link" class="editorial-btn" href="#" target="_blank" rel="noopener noreferrer" hidden>Abrir en portal GAMLP</a>
+        </div>
         <div class="card-footer">
-          <span id="ind-gamlp-source">Fuente: Anuario Estadístico Municipal GAMLP</span>
-          <span id="ind-gamlp-span"></span>
+          <span id="ind-cat-source">Fuente: Catálogo Estadístico Municipal GAMLP</span>
+          <span id="ind-cat-span"></span>
         </div>
       </section>
 
@@ -63,14 +139,17 @@ const fmtInt = (n: number) => new Intl.NumberFormat('es-BO', { maximumFractionDi
         <div class="card-head">
           <h2>Desglose</h2>
         </div>
-        <p class="card-subtitle" id="ind-gamlp-breakdown-sub">Último corte disponible de la serie seleccionada.</p>
-        <dl class="fact-list" id="ind-gamlp-facts"></dl>
-        <div class="chart-host" id="chart-ind-gamlp-breakdown"></div>
+        <p class="card-subtitle" id="ind-cat-breakdown-sub">Resumen y desagregación del cuadro seleccionado.</p>
+        <dl class="fact-list" id="ind-cat-facts"></dl>
+        <div class="chart-host" id="chart-ind-cat-breakdown"></div>
+        <div id="ind-cat-desafio-link" hidden>
+          <a id="ind-cat-desafio-anchor" class="editorial-btn" href={`${base}metas/`}>Ver en Metas</a>
+        </div>
       </section>
     </div>
   </div>
 
-  <!-- Panel 2: Indicadores Federados (14 temas, 21 fuentes) -->
+  <!-- Panel 2: Indicadores Federados (temas y fuentes públicas + Base Digital, CPV 2012 y Educación) -->
   <div id="panel-ind-federados" class="tab-panel" role="tabpanel" aria-labelledby="tab-ind-federados" hidden>
     <div class="editorial-card" style="margin-bottom: 18px;">
       <div class="controls-bar">
