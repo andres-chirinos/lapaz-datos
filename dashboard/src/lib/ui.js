@@ -26,6 +26,11 @@ export function fmtInt(n) {
   return INT_FMT.format(Math.round(Number(n)));
 }
 
+export function fmtYear(y) {
+  if (y === null || y === undefined || !Number.isFinite(Number(y))) return 'Sin dato';
+  return String(Math.round(Number(y)));
+}
+
 export function fmtDec(n, digits = 1) {
   if (n === null || n === undefined || !Number.isFinite(Number(n))) return 'Sin dato';
   const num = Number(n);
