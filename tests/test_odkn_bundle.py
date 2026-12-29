@@ -510,7 +510,10 @@ def test_attested_computations_duckdb_execution(monkeypatch: pytest.MonkeyPatch)
         assert len(rows4) == 4
         levels = {r[0]: r[2] for r in rows4}
         assert set(levels.keys()) == {"departamental", "macrodistrito", "municipal", "nacional"}
-        assert sum(levels.values()) == 1192
+        with (ODKN_DIR / "datasets" / "federado_indicadores.csv").open("r", encoding="utf-8", newline="") as f:
+            expected_fed_rows = sum(1 for _ in csv.DictReader(f))
+        assert expected_fed_rows >= 1000
+        assert sum(levels.values()) == expected_fed_rows
     finally:
         con.close()
 
